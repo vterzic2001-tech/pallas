@@ -3,25 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    
-    
+    <title>PALLAS - Cognitive Trainer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="manifest" href="/static/manifest.json">
     <meta name="theme-color" content="#ec4899">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="/static/icon-192.png">
-    <title>PALLAS - Cognitive Trainer</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Nunito', sans-serif; }
         [x-cloak] { display: none !important; }
         .hide-scroll::-webkit-scrollbar { display: none; }
     </style>
 </head>
-<body class="bg-[#f7f8fa] text-gray-800 h-screen overflow-hidden flex justify-center"
-      x-data="pallasApp()" x-init="init()" x-cloak>
+<body class="bg-[#f7f8fa] text-gray-800 h-screen overflow-hidden flex justify-center" x-data="pallasApp()" x-init="init()" x-cloak>
 
 <div class="w-full max-w-md bg-white h-full relative flex flex-col shadow-2xl overflow-hidden">
     
@@ -39,182 +36,321 @@
         </div>
     </header>
 
-    <!-- Main Scroll Area -->
-    <main class="flex-1 overflow-y-auto hide-scroll pb-24 relative bg-[#f7f8fa]">
+    <main class="flex-1 overflow-y-auto hide-scroll pb-32 relative bg-[#f7f8fa]">
         
-        <!-- TRAIN TAB -->
-        <div x-show="activeTab === 'train'" class="p-5 space-y-5">
+        <!-- WELCOME -->
+        <div x-show="view === 'welcome'" class="p-6 pt-12 flex flex-col items-center text-center space-y-6">
             
-            <!-- Mode Toggle -->
-            <div class="flex bg-gray-200 rounded-2xl p-1 mb-2">
-                <button @click="mode = 'practice'" class="flex-1 py-2 rounded-xl text-sm font-bold transition-all"
-                        :class="mode === 'practice' ? 'bg-white shadow text-pink-500' : 'text-gray-500'">Practice</button>
-                <button @click="mode = 'test'" class="flex-1 py-2 rounded-xl text-sm font-bold transition-all"
-                        :class="mode === 'test' ? 'bg-white shadow text-pink-500' : 'text-gray-500'">IQ Test</button>
-            </div>
-
-            <!-- PRACTICE MODE -->
-            <div x-show="mode === 'practice'" class="space-y-5">
-                <div class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100">
-                    <div class="flex justify-between items-center mb-3">
-                        <span class="font-bold text-gray-800">Day <span x-text="Math.min(daysPracticed, 14)"></span> of 14</span>
-                        <span class="text-xs font-bold text-pink-500 bg-pink-50 px-3 py-1 rounded-full" x-text="totalTasks + ' tasks'"></span>
-                    </div>
-                    <div class="h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                        <div class="h-full bg-pink-500 rounded-full transition-all duration-500" :style="'width: ' + Math.min(daysPracticed/14*100, 100) + '%'"></div>
-                    </div>
-                </div>
-
-                <div class="flex gap-2 overflow-x-auto hide-scroll py-1">
-                    <template x-for="c in categories" :key="c.slug">
-                        <button @click="selectCategory(c.slug)" class="px-5 py-2.5 rounded-2xl font-bold text-sm transition-all whitespace-nowrap"
-                                :class="category === c.slug ? 'bg-pink-500 text-white shadow-md shadow-pink-500/30' : 'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50'"
-                                x-text="c.name"></button>
-                    </template>
-                </div>
-            </div>
-
-            <!-- TEST MODE START -->
-            <div x-show="mode === 'test' && !testFinished" class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 text-center space-y-4">
-                <img src="/static/avatars/male_think.jpg" class="w-20 h-20 rounded-full object-cover border-4 border-pink-100 shadow-md mx-auto">
-                <h2 class="text-xl font-extrabold text-gray-800">Official IQ Test</h2>
-                <p class="text-gray-500 text-sm font-medium">12 questions. Mixed categories. No hints.</p>
-                <button @click="startTest()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold text-lg transition-colors shadow-lg shadow-pink-500/30 mt-2">Start Test</button>
-            </div>
-
-            <!-- TEST MODE RESULTS (Always Happy + Encouraging) -->
-            <div x-show="mode === 'test' && testFinished" class="bg-white rounded-3xl p-6 pt-8 shadow-sm border border-gray-100 text-center space-y-4 mt-4">
-                <h2 class="text-2xl font-extrabold text-gray-800">Test Complete!</h2>
-                
-                <!-- UVIJEK NASMIJANI MUDRAC -->
-                <div class="flex justify-center my-4">
-                    <img src="/static/avatars/male_happy.jpg" class="w-24 h-24 rounded-full object-cover border-4 border-pink-200 shadow-xl">
-                </div>
-
-                <div class="text-6xl font-black text-pink-500 py-2" x-text="estimatedIQ"></div>
-                <p class="font-bold text-gray-600">Estimated IQ Score</p>
-                <p class="text-sm text-gray-500 font-medium">You got <span x-text="testScore" class="font-bold text-gray-800"></span> out of 12 correct.</p>
-
-                <!-- POTICAJNA PORUKA -->
-                <div class="bg-blue-50 text-blue-800 text-sm font-medium p-4 rounded-2xl border border-blue-100 italic my-4">
-                    <span x-show="testScore >= 8">Outstanding! Your logical reasoning is incredibly sharp. Keep challenging yourself!</span>
-                    <span x-show="testScore < 8">Every master was once a beginner. That was just a baseline. Let's practice together and boost this score!</span>
-                </div>
-                
-                <div x-show="!comparisonData" class="pt-2">
-                    <button @click="compareWithPallas()" :disabled="loadingCompare" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-2xl font-bold text-lg transition-colors shadow-lg shadow-indigo-500/30 flex justify-center items-center gap-2">
-                        <img src="/static/avatars/male.jpg" class="w-6 h-6 rounded-full object-cover border border-white/30" x-show="!loadingCompare">
-                        <span x-text="loadingCompare ? 'Analyzing...' : 'Compare with PALLAS'"></span>
-                    </button>
-                </div>
-
-                <div x-show="comparisonData" class="bg-gray-50 rounded-2xl p-4 border border-gray-200 text-left space-y-3 mt-4">
-                    <h3 class="font-extrabold text-gray-800 text-center mb-2">Head-to-Head</h3>
-                    <div class="flex justify-between items-center bg-white p-3 rounded-xl shadow-sm">
-                        <span class="font-bold text-gray-700">👤 You</span>
-                        <div class="text-right">
-                            <div class="text-pink-500 font-bold" x-text="comparisonData?.user.score + '/' + comparisonData?.user.total"></div>
-                            <div class="text-xs text-gray-500" x-text="(comparisonData?.user.time_ms/1000).toFixed(1) + 's'"></div>
-                        </div>
-                    </div>
-                    <div class="flex justify-between items-center bg-white p-3 rounded-xl shadow-sm border-2 border-indigo-100">
-                        <span class="font-bold text-indigo-600 flex items-center gap-2">
-                            <img src="/static/avatars/male.jpg" class="w-6 h-6 rounded-full object-cover"> PALLAS
-                        </span>
-                        <div class="text-right">
-                            <div class="text-indigo-600 font-bold" x-text="comparisonData?.pallas.score + '/' + comparisonData?.pallas.total"></div>
-                            <div class="text-xs text-gray-500" x-text="(comparisonData?.pallas.time_ms/1000).toFixed(1) + 's'"></div>
+            <img src="/static/avatars/male_happy.jpg" class="w-32 h-32 rounded-full object-cover border-4 border-pink-200 shadow-xl mb-2">
+            
+            <h2 class="text-3xl font-extrabold text-gray-800">Welcome to PALLAS!</h2>
+            <p class="text-gray-600 font-medium">I'm your cognitive trainer. Let's start by finding your baseline.</p>
+            
+            <div class="w-full space-y-4 pt-4">
+                <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-4 text-left">
+                    <div class="flex items-start gap-3">
+                        <span class="text-2xl">🧠</span>
+                        <div>
+                            <p class="font-bold text-gray-800 text-sm">First: Take the IQ Test</p>
+                            <p class="text-xs text-gray-600 mt-1">15 questions, 15 minutes. This will set your starting level across 3 categories.</p>
                         </div>
                     </div>
                 </div>
-
-                <button @click="mode = 'practice'; testFinished = false;" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-4 rounded-2xl font-bold text-lg transition-colors shadow-lg shadow-pink-500/30 mt-4">
-                    Let's Practice & Improve!
+                
+                <button @click="mode = 'test'; view = 'train'; startTest();" 
+                        class="w-full bg-pink-500 hover:bg-pink-600 text-white py-4 rounded-2xl font-bold text-lg transition-colors shadow-lg shadow-pink-500/30">
+                    Start Your First IQ Test
                 </button>
             </div>
+        </div>
 
-            <!-- SHARED TASK CARD -->
+        <!-- DASHBOARD -->
+        <div x-show="activeTab === 'train' && view === 'dashboard'" class="p-5 space-y-5 pt-8">
+            
+            <!-- Welcome -->
+            <div class="flex flex-col items-center text-center mb-4">
+                <img src="/static/avatars/male_happy.jpg" class="w-24 h-24 rounded-full object-cover border-4 border-pink-200 shadow-xl mb-3">
+                <h2 class="text-2xl font-extrabold text-gray-800" x-text="totalTasks === 0 ? 'Welcome to PALLAS!' : 'Welcome back!'"></h2>
+                <p class="text-sm text-gray-500 font-medium" x-text="email"></p>
+            </div>
+
+            <!-- STATUS CARD -->
+            <div class="bg-gradient-to-br from-pink-500 to-rose-500 rounded-3xl p-6 text-center shadow-lg text-white">
+                <template x-if="totalTasks === 0">
+                    <div>
+                        <p class="text-xs font-bold opacity-90 uppercase tracking-wider mb-2">Let's Begin</p>
+                        <p class="text-lg font-bold mb-1">Your baseline is unknown yet</p>
+                        <p class="text-sm opacity-90">Take your first IQ Test to find your starting point.</p>
+                    </div>
+                </template>
+                <template x-if="totalTasks > 0">
+                    <div>
+                        <p class="text-xs font-bold opacity-90 uppercase tracking-wider mb-1">Overall Status</p>
+                        <div class="text-4xl font-black mb-1">Level <span x-text="getAverageLevel()"></span></div>
+                        <p class="text-sm font-medium opacity-90" x-text="overallIQ ? ('Practice IQ: ' + overallIQ) : ''"></p>
+                    </div>
+                </template>
+            </div>
+
+            <!-- SUGGESTIONS -->
+            <template x-if="totalTasks === 0">
+                <div class="space-y-3">
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+                        <div class="relative">
+                            <div class="absolute -top-8 right-0 bg-pink-100 text-pink-600 text-[10px] font-bold px-3 py-1 rounded-bl-lg rounded-tl-lg">PALLAS SUGGESTS</div>
+                        </div>
+                        <h3 class="font-extrabold text-gray-800 text-lg mb-2 mt-1">Take your first IQ Test</h3>
+                        <p class="text-sm text-gray-500 font-medium mb-4">15 questions, 15 minutes. This will set your baseline across 3 cognitive categories.</p>
+                        <button @click="mode = 'test'; view = 'train'; startTest();" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold transition-colors">Start IQ Test</button>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 gap-3">
+                        <button @click="view = 'practice_setup'" class="bg-white border-2 border-gray-100 text-gray-600 py-3 rounded-2xl font-bold hover:bg-gray-50 transition-colors text-sm">Custom Practice (Choose Level)</button>
+                    </div>
+                </div>
+            </template>
+
+            <template x-if="totalTasks > 0">
+                <div class="space-y-3">
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+                        <div class="relative">
+                            <div class="absolute -top-8 right-0 bg-pink-100 text-pink-600 text-[10px] font-bold px-3 py-1 rounded-bl-lg rounded-tl-lg">PALLAS SUGGESTS</div>
+                        </div>
+                        <h3 class="font-extrabold text-gray-800 text-lg mb-1 mt-1">Focus on <span x-text="getWeakestCategory().name" class="text-pink-500 capitalize"></span></h3>
+                        <p class="text-sm text-gray-500 font-medium mb-4">Accuracy: <span x-text="getWeakestCategory().accuracy + '%'" class="font-bold"></span>. A few rounds will boost this.</p>
+                        <button @click="startSuggestedPractice()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold transition-colors">Start Practice (Level <span x-text="getWeakestCategory().level"></span>)</button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <button @click="view = 'train'; category = 'sequences'; nextTask();" class="bg-white border-2 border-gray-100 text-gray-600 py-3 rounded-2xl font-bold hover:bg-gray-50 transition-colors text-sm">Choose Manually</button>
+                        <button @click="mode = 'test'; view = 'train'; startTest();" class="bg-indigo-50 border-2 border-indigo-100 text-indigo-600 py-3 rounded-2xl font-bold hover:bg-indigo-100 transition-colors text-sm">Take IQ Test</button>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <!-- PRACTICE SETUP -->
+        <div x-show="view === 'practice_setup'" class="p-5 space-y-5 pt-8">
+            
+            <div class="text-center mb-2">
+                <img src="/static/avatars/male_think.jpg" class="w-20 h-20 rounded-full object-cover border-4 border-pink-100 shadow-md mx-auto mb-3">
+                <h2 class="text-2xl font-extrabold text-gray-800">Choose Level</h2>
+                <p class="text-sm text-gray-500 mt-1">Which difficulty would you like to start with?</p>
+            </div>
+
+            <div class="grid grid-cols-5 gap-2">
+                <template x-for="i in 10" :key="i">
+                    <button @click="setupLevel = i; startFromLevel();"
+                            class="py-3 rounded-2xl font-bold flex flex-col items-center justify-center border-2 transition-all hover:scale-105"
+                            :class="i <= 3 ? 'border-green-200 text-green-700 hover:bg-green-50' : (i <= 7 ? 'border-yellow-200 text-yellow-700 hover:bg-yellow-50' : 'border-red-200 text-red-700 hover:bg-red-50')">
+                        <span class="text-lg" x-text="i"></span>
+                        <span class="text-[9px] font-semibold opacity-70" x-text="'IQ ' + [85,90,95,100,105,110,115,120,130,140][i-1]"></span>
+                    </button>
+                </template>
+            </div>
+
+            <button @click="view = 'welcome'" class="w-full text-gray-400 font-bold hover:text-gray-600 text-sm py-2">
+                ← Back
+            </button>
+        </div>
+
+        <!-- TRAIN TAB -->
+        <div x-show="activeTab === 'train' && view === 'train'" class="p-5 space-y-5">
+            
+            <div class="flex bg-gray-200 rounded-2xl p-1 mb-2">
+                <button @click="mode = 'practice'; task = null; answered = false; view = 'dashboard';" class="flex-1 py-2 rounded-xl text-sm font-bold transition-all" :class="mode === 'practice' ? 'bg-white shadow text-pink-500' : 'text-gray-500'">Practice</button>
+                <button @click="mode = 'test'; startTest();" class="flex-1 py-2 rounded-xl text-sm font-bold transition-all" :class="mode === 'test' ? 'bg-white shadow text-pink-500' : 'text-gray-500'">IQ Test</button>
+            </div>
+
+            <!-- TEST START SCREEN -->
+            <div x-show="mode === 'test' && !testActive && !testFinished" class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 text-center space-y-4">
+                <img src="/static/avatars/male_think.jpg" class="w-20 h-20 rounded-full object-cover border-4 border-pink-100 shadow-md mx-auto">
+                <h2 class="text-xl font-extrabold text-gray-800">Official IQ Test</h2>
+                <p class="text-gray-500 text-sm font-medium">15 questions. 15 min timer.</p>
+                <button @click="startTest()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold text-lg transition-colors shadow-lg mt-2">Start Test</button>
+            </div>
+
+            <!-- TEST RESULTS -->
+            <div x-show="mode === 'test' && testFinished" class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 text-center space-y-4">
+                <h2 class="text-2xl font-extrabold text-gray-800">Test Complete!</h2>
+                <div class="flex justify-center my-4"><img src="/static/avatars/male_happy.jpg" class="w-24 h-24 rounded-full object-cover border-4 border-pink-200 shadow-xl"></div>
+                <div class="text-6xl font-black text-pink-500 py-2" x-text="estimatedIQ"></div>
+                <p class="font-bold text-gray-600">Estimated IQ Score</p>
+                <p class="text-sm text-gray-500 font-medium">Score: <span x-text="testScore" class="font-bold text-gray-800"></span> / 45 pts</p>
+                <button @click="mode = 'practice'; testFinished = false; testActive = false; view = 'dashboard'; refreshProgress();" class="w-full bg-pink-500 text-white py-4 rounded-2xl font-bold text-lg mt-4 shadow-lg">Back to Dashboard</button>
+            </div>
+
+            <!-- TASK CARD -->
+            
+            <!-- CATEGORY SELECTOR -->
+            <div x-show="mode === 'practice'" class="flex gap-2 overflow-x-auto hide-scroll py-1 mb-2">
+                <template x-for="c in categories" :key="c.slug">
+                    <button @click="selectCategory(c.slug)"
+                            class="px-5 py-2.5 rounded-2xl font-bold text-sm transition-all whitespace-nowrap"
+                            :class="category === c.slug ? 'bg-pink-500 text-white shadow-md shadow-pink-500/30' : 'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50'"
+                            x-text="c.name"></button>
+                </template>
+            </div>
+
             <div x-show="((mode === 'practice' && !loading && task) || (mode === 'test' && testActive && task))" class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 space-y-5">
                 <div class="flex justify-between items-center text-xs font-bold">
-                    <span x-show="mode === 'test'" class="px-3 py-1 bg-gray-100 text-gray-600 rounded-full">Q <span x-text="testIndex + 1"></span> / 12</span>
+                    <span x-show="mode === 'test'" class="px-3 py-1 bg-gray-100 text-gray-600 rounded-full">Q <span x-text="testIndex + 1"></span> / 15</span>
+                    <span x-show="mode === 'test'" class="px-3 py-1 bg-red-100 text-red-600 rounded-full font-mono" x-text="Math.floor(testTimeLeft/60) + ':' + String(testTimeLeft%60).padStart(2, '0')"></span>
                     <span x-show="mode === 'practice'" class="px-3 py-1 bg-gray-100 text-gray-600 rounded-full" x-text="task && task.category"></span>
                     <span class="text-gray-400" x-text="task && ('Level ' + task.difficulty + ' / 10')"></span>
                 </div>
 
-                <div class="flex gap-3 items-start mb-4">
+                <div class="flex gap-3 items-start mb-4" :class="task && task.category === 'matrices' ? 'min-h-[200px]' : ''">
                     <img src="/static/avatars/male.jpg" class="w-10 h-10 rounded-full object-cover border-2 border-white shadow-md mt-1 shrink-0">
-                    <div class="text-xl leading-relaxed font-bold text-gray-800 whitespace-pre-wrap" x-text="task && task.stem"></div>
+                    <div x-show="task && task.category !== 'matrices'" class="text-xl leading-relaxed font-bold text-gray-800" x-text="task && task.stem"></div>
+                    <div x-show="task && task.category === 'matrices'" class="w-full flex flex-col items-center">
+                        <p class="font-bold text-gray-800 mb-4">What shape belongs in the missing cell?</p>
+                        <div class="grid grid-cols-3 gap-1 bg-gray-300 p-1 rounded-xl shadow-inner" x-show="task && task.grid">
+                            <template x-for="i in 9" :key="i">
+                                <div class="bg-white w-16 h-16 flex items-center justify-center rounded-md">
+                                    <div x-html="renderShape((task && task.grid && task.grid.flat()) ? task.grid.flat()[i-1] : '?')"></div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="space-y-3">
                     <template x-for="(opt, i) in (task ? task.options : [])" :key="i">
                         <button @click="answer(i)" :disabled="answered && mode === 'practice'" class="w-full text-left px-5 py-4 rounded-2xl border-2 transition-all flex items-center gap-4" :class="optionClass(i)">
-                            <span class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm bg-white/50 text-gray-500" :class="mode === 'practice' && answered && i === result.correct_index ? 'bg-green-100 text-green-700' : ''" x-text="String.fromCharCode(65+i)"></span>
-                            <span class="font-semibold text-lg" x-text="opt"></span>
+                            <span class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center font-bold text-sm bg-white/50 text-gray-500" :class="mode === 'practice' && answered && i === result.correct_index ? 'bg-green-100 text-green-700' : ''" x-text="String.fromCharCode(65+i)"></span>
+                            <span x-show="task && task.category !== 'matrices'" class="font-semibold text-lg" x-text="opt"></span>
+                            <div x-show="task && task.category === 'matrices'" class="w-full flex justify-center py-1" x-html="renderShape(opt)"></div>
                         </button>
                     </template>
                 </div>
 
-                <!-- RESULT AREA (Practice Mode Only) -->
                 <div x-show="mode === 'practice' && answered" class="mt-4 pt-5 border-t border-gray-100 space-y-4">
                     <div class="flex flex-col items-center gap-2 text-lg font-extrabold mb-2" :class="result && result.is_correct ? 'text-green-500' : 'text-red-500'">
-                        <img x-show="result && result.is_correct" src="/static/avatars/male_happy.jpg" class="w-16 h-16 rounded-full object-cover border-2 border-green-400 shadow-md">
-                        <img x-show="result && !result.is_correct" src="/static/avatars/male_sad.jpg" class="w-16 h-16 rounded-full object-cover border-2 border-red-400 shadow-md">
+                        <img x-show="result && result.is_correct" src="/static/avatars/male_happy.jpg" class="w-12 h-12 rounded-full object-cover border-2 border-green-400 shadow-sm">
+                        <img x-show="result && !result.is_correct" src="/static/avatars/male_sad.jpg" class="w-12 h-12 rounded-full object-cover border-2 border-red-400 shadow-sm">
                         <span x-text="result && (result.is_correct ? 'Excellent work!' : 'Not quite...')"></span>
                     </div>
-                    
                     <div x-show="!result?.is_correct && result?.why_wrong" class="text-sm text-gray-600 bg-gray-50 rounded-2xl p-4 font-medium" x-text="result && ('Why ' + String.fromCharCode(65 + (lastAnswer ?? 0)) + ' was tempting: ' + result.why_wrong)"></div>
-                    
-                    <div class="flex gap-3 items-start">
-                        <img :src="result && result.is_correct ? '/static/avatars/male_happy.jpg' : '/static/avatars/male_sad.jpg'" class="w-10 h-10 rounded-full object-cover border-2 border-white shadow-md mt-1 shrink-0">
-                        <div class="text-sm text-gray-700 bg-pink-50 rounded-2xl p-4 border border-pink-100 flex-1">
-                            <span class="font-bold text-pink-600 block mb-1">The Rule:</span>
-                            <span x-text="result && result.rule" class="font-medium"></span>
-                        </div>
-                    </div>
-                    
+                    <div class="text-sm text-gray-700 bg-pink-50 rounded-2xl p-4 border border-pink-100"><span class="font-bold text-pink-600 block mb-1">The Rule:</span><span x-text="result && result.rule" class="font-medium"></span></div>
                     <div class="text-sm text-gray-600 font-medium whitespace-pre-wrap leading-relaxed" x-text="result && result.explanation"></div>
-                    
-                    <button @click="nextTask()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-4 rounded-2xl font-bold text-lg transition-colors shadow-lg shadow-pink-500/30 mt-2">Next Task</button>
+                    <button @click="openChat()" class="w-full bg-indigo-50 border-2 border-indigo-100 text-indigo-600 py-3 rounded-2xl font-bold hover:bg-indigo-100 transition-colors text-sm mb-2">💬 Ask PALLAS about this</button>
+                            <div x-show="result && result.calibration && !result.calibration.calibrated" class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3 mb-2 text-xs text-indigo-800 text-center">
+                            <b>🎯 Calibration Mode</b><br>
+                            Next question: <b>Level <span x-text="result?.calibration?.next_level"></span></b>
+                        </div>
+                        <div x-show="result && result.calibration && result.calibration.calibrated" class="bg-green-50 border border-green-200 rounded-2xl p-3 mb-2 text-xs text-green-800 text-center">
+                            <b>✅ Calibrated!</b><br>
+                            Your level is set to <b><span x-text="result?.calibration?.next_level"></span></b>. You can now progress normally.
+                        </div>
+                        <button @click="nextTask()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-4 rounded-2xl font-bold text-lg shadow-lg mt-2">Next Task</button>
                 </div>
             </div>
             
-            <!-- LOADING -->
             <div x-show="loading" class="bg-white rounded-3xl p-10 text-center shadow-sm border border-gray-100 flex flex-col items-center">
-                <img src="/static/avatars/male_think.jpg" class="w-20 h-20 rounded-full object-cover border-4 border-pink-100 mb-4 animate-pulse shadow-lg">
-                <p class="text-gray-600 font-bold">PALLAS is thinking...</p>
+                <img src="/static/avatars/male_think.jpg" class="w-20 h-20 rounded-full object-cover border-4 border-pink-100 mb-4 animate-pulse shadow-lg"><p class="text-gray-600 font-bold">PALLAS is thinking...</p>
             </div>
         </div>
 
         <!-- PROGRESS TAB -->
         <div x-show="activeTab === 'progress'" class="p-5 space-y-5">
-            <div class="flex items-center gap-3 mt-2 mb-2">
-                <img src="/static/avatars/male_happy.jpg" class="w-12 h-12 rounded-full object-cover border-2 border-pink-200 shadow-sm">
-                <h2 class="text-2xl font-extrabold text-gray-800">Your Progress</h2>
+            <div class="flex items-center gap-3 mt-2 mb-2"><img src="/static/avatars/male_happy.jpg" class="w-12 h-12 rounded-full object-cover border-2 border-pink-200 shadow-sm"><h2 class="text-2xl font-extrabold text-gray-800">Your Progress</h2></div>
+            
+            <div class="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-3xl p-6 text-center shadow-lg text-white relative">
+                <div class="absolute top-0 right-0 bg-white/20 text-white text-[10px] font-bold px-3 py-1 rounded-bl-lg uppercase">Personal Best</div>
+                <p class="text-sm font-bold opacity-90 mb-1 uppercase tracking-wider">Tested IQ Score</p>
+                <div class="text-6xl font-black" x-text="officialIQ || '--'"></div>
             </div>
+
+            <div class="bg-gradient-to-br from-pink-500 to-rose-500 rounded-3xl p-5 text-center shadow-lg text-white">
+                <p class="text-xs font-bold opacity-90 mb-1 uppercase tracking-wider">Practice Average</p>
+                <div class="text-4xl font-black" x-text="overallIQ"></div>
+                <p class="text-xs font-medium opacity-80 mt-1" x-text="'Based on ' + totalTasks + ' solved tasks'"></p>
+            </div>
+
             <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
                 <h3 class="text-sm font-bold text-gray-500 mb-4">Accuracy by Category</h3>
                 <div class="space-y-5">
                     <template x-for="p in progress" :key="p.category_slug">
-                        <div>
-                            <div class="flex justify-between items-center mb-2">
-                                <span class="font-bold text-gray-700 capitalize" x-text="p.category_slug"></span>
-                                <span class="text-sm font-bold text-pink-500" x-text="p.correct + '/' + p.total + ' (' + Math.round(p.correct/p.total*100) + '%)'"></span>
+                        <div class="mb-2">
+                            <div class="flex justify-between items-end mb-2">
+                                <div>
+                                    <span class="font-bold text-gray-800 capitalize text-lg block" x-text="p.category_slug"></span>
+                                    <span class="text-xs font-bold text-pink-600 bg-pink-50 px-2 py-1 rounded-md inline-block mt-1" x-text="'Level ' + (p.level || 1) + ' (' + (p.level >= 8 ? 'Master' : p.level >= 5 ? 'Advanced' : p.level >= 3 ? 'Intermediate' : 'Beginner') + ')'"></span>
+                                </div>
+                                <span class="text-sm font-bold text-gray-500" x-text="p.total > 0 ? (p.correct + '/' + p.total + ' (' + Math.round(p.correct/p.total*100) + '%)') : 'Not played yet'"></span>
                             </div>
-                            <div class="h-3 bg-gray-100 rounded-full overflow-hidden">
-                                <div class="h-full bg-pink-500 rounded-full" :style="'width: ' + (p.correct/p.total*100) + '%'"></div>
-                            </div>
+                            <div class="h-3 bg-gray-100 rounded-full overflow-hidden"><div class="h-full bg-pink-500 rounded-full" :style="'width: ' + (p.total > 0 ? (p.correct/p.total*100) : 0) + '%'"></div></div>
                         </div>
                     </template>
-                    <div x-show="progress.length === 0" class="text-center py-8">
-                        <p class="text-gray-400 font-medium">No attempts yet.</p>
-                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+                <h3 class="text-sm font-bold text-gray-500 mb-4">Past IQ Tests</h3>
+                <div class="space-y-3">
+                    <template x-for="test in testHistory" :key="test.id">
+                        <div @click="selectedTest = test; showTestModal = true; fetchTestDetails(test.id);" class="flex justify-between items-center p-3 bg-gray-50 rounded-2xl border border-gray-100 cursor-pointer hover:bg-gray-100 transition-colors">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-black" x-text="test.estimated_iq"></div>
+                                <div>
+                                    <div class="text-xs text-gray-500 font-bold" x-text="test.created_at ? test.created_at.substring(0, 10) : 'N/A'"></div>
+                                    <div class="text-xs font-medium text-gray-400" x-text="Math.floor(test.time_ms/60000) + 'm ' + Math.floor((test.time_ms%60000)/1000) + 's'"></div>
+                                </div>
+                            </div>
+                            <div class="text-right"><div class="text-sm font-bold text-pink-500" x-text="test.score + ' pts'"></div></div>
+                        </div>
+                    </template>
+                    <div x-show="testHistory.length === 0" class="text-center py-4"><p class="text-gray-400 text-sm font-medium">No tests taken yet.</p></div>
                 </div>
             </div>
         </div>
+    
+        <!-- TEST DETAILS MODAL -->
+        <div x-show="showTestModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" x-cloak>
+        <div @click.outside="showTestModal = false" class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-extrabold text-gray-800">Test Review</h3>
+                <button @click="showTestModal = false" class="text-gray-400 hover:text-gray-600 text-xl font-bold">✕</button>
+            </div>
+            
+            <div class="text-center mb-4">
+                <span class="text-5xl font-black text-indigo-500" x-text="selectedTest?.estimated_iq || '--'"></span>
+                <p class="text-xs text-gray-500 mt-1" x-text="(selectedTest?.score || 0) + ' / ' + (selectedTest?.total || 45) + ' pts'"></p>
+                <p class="text-xs text-gray-400" x-text="selectedTest?.created_at ? selectedTest.created_at.substring(0, 10) : ''"></p>
+            </div>
+            
+            <div class="space-y-2 max-h-64 overflow-y-auto">
+                <template x-for="(q, i) in testQuestions" :key="i">
+                    <div class="bg-gray-50 rounded-xl p-3 text-xs">
+                        <div class="font-bold text-gray-800 mb-1" x-text="'Q' + (i+1) + ': ' + q.stem"></div>
+                        <div class="flex flex-wrap gap-1 mt-2">
+                            <template x-for="(opt, j) in q.options" :key="j">
+                                <div class="px-2 py-1 rounded text-[10px] font-bold flex items-center gap-1"
+                                     :class="{
+                                        'bg-green-100 text-green-700 ring-1 ring-green-400': j === q.correct_index,
+                                        'bg-red-100 text-red-700 ring-1 ring-red-400': j === q.user_answer && j !== q.correct_index,
+                                        'bg-gray-100 text-gray-500': j !== q.correct_index && j !== q.user_answer
+                                     }">
+                                    <span x-text="String.fromCharCode(65+j) + ')'"></span>
+                                    <span x-show="q.category !== 'matrices'" x-text="' ' + opt"></span>
+                                    <span x-show="q.category === 'matrices'" x-html="renderShape(opt)" class="inline-block ml-1"></span>
+                                    <span x-show="j === q.correct_index" class="ml-1 text-green-600">✓</span>
+                                    <span x-show="j === q.user_answer && j !== q.correct_index" class="ml-1 text-red-600">✗</span>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+                <div x-show="loadingQuestions" class="text-center py-4 text-xs text-gray-400">Loading questions...</div>
+                <div x-show="!loadingQuestions && testQuestions.length === 0" class="text-center py-4 text-xs text-gray-400">No questions saved for this test.</div>
+            </div>
+            
+            <button @click="showTestModal = false" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-2xl font-bold mt-4">Close</button>
+        </div>
+    </div>
     </main>
 
-    <!-- Bottom Navigation -->
     <nav class="absolute bottom-0 w-full bg-white border-t border-gray-100 flex justify-around pt-3 pb-6 z-20">
         <button @click="activeTab = 'train'" class="flex flex-col items-center gap-1 w-20 transition-colors" :class="activeTab === 'train' ? 'text-pink-500' : 'text-gray-400'">
             <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
@@ -227,20 +363,74 @@
     </nav>
 </div>
 
-<script>
+
+    <!-- CHAT PANEL -->
+    <div x-show="showChat" class="fixed inset-0 bg-black/50 z-50 flex items-end justify-center sm:items-center p-0 sm:p-4" x-cloak>
+        <div @click.outside="showChat = false" class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md h-[80vh] flex flex-col shadow-2xl">
+            <!-- Header -->
+            <div class="flex justify-between items-center p-4 border-b border-gray-100 flex-shrink-0">
+                <div class="flex items-center gap-2">
+                    <img src="/static/avatars/male.jpg" class="w-10 h-10 rounded-full object-cover border-2 border-pink-200">
+                    <div>
+                        <div class="font-bold text-gray-800 text-sm">PALLAS</div>
+                        <div class="text-xs text-gray-500">Ask about this task</div>
+                    </div>
+                </div>
+                <button @click="showChat = false" class="text-gray-400 hover:text-gray-600 text-xl font-bold">✕</button>
+            </div>
+            
+            <!-- Messages -->
+            <div x-ref="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-3">
+                <template x-for="(msg, i) in chatMessages" :key="i">
+                    <div :class="msg.role === 'user' ? 'flex justify-end' : 'flex justify-start'">
+                        <div :class="msg.role === 'user' ? 'bg-pink-500 text-white rounded-2xl rounded-br-sm px-4 py-2 max-w-[85%] text-sm' : 'bg-gray-100 text-gray-800 rounded-2xl rounded-bl-sm px-4 py-2 max-w-[85%] text-sm'" x-text="msg.content"></div>
+                    </div>
+                </template>
+                <div x-show="chatLoading" class="flex justify-start">
+                    <div class="bg-gray-100 text-gray-500 rounded-2xl px-4 py-2 text-sm">
+                        <span class="inline-block animate-pulse">PALLAS is thinking...</span>
+                    </div>
+                </div>
+                
+                <!-- Suggestions -->
+                <div x-show="chatMessages.length === 0 && !chatLoading" class="space-y-2 pt-2">
+                    <button x-show="!result?.is_correct" @click="sendChat('Why is my answer wrong?')" class="w-full text-left bg-gray-50 hover:bg-gray-100 rounded-xl px-3 py-2 text-sm text-gray-700 transition-colors">Why is my answer wrong?</button>
+                    <button @click="sendChat('Explain this in simpler terms')" class="w-full text-left bg-gray-50 hover:bg-gray-100 rounded-xl px-3 py-2 text-sm text-gray-700 transition-colors">Explain this simpler</button>
+                    <button @click="sendChat('Show me a similar example')" class="w-full text-left bg-gray-50 hover:bg-gray-100 rounded-xl px-3 py-2 text-sm text-gray-700 transition-colors">Show me a similar example</button>
+                    <button x-show="result?.is_correct" @click="sendChat('What is the general strategy for this type of problem?')" class="w-full text-left bg-gray-50 hover:bg-gray-100 rounded-xl px-3 py-2 text-sm text-gray-700 transition-colors">What's the general strategy?</button>
+                </div>
+            </div>
+            
+            <!-- Input -->
+            <div class="p-3 border-t border-gray-100 flex-shrink-0">
+                <form @submit.prevent="sendChat(chatInput)" class="flex gap-2">
+                    <input x-model="chatInput" type="text" placeholder="Ask PALLAS..." maxlength="500" class="flex-1 px-4 py-3 rounded-2xl bg-gray-50 border border-gray-200 focus:border-pink-500 outline-none text-sm">
+                    <button type="submit" :disabled="chatLoading || !chatInput.trim()" class="bg-pink-500 hover:bg-pink-600 disabled:bg-gray-300 text-white px-4 py-3 rounded-2xl font-bold transition-colors">→</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
 function pallasApp() {
     return {
-        email: '', activeTab: 'train', mode: 'practice',
+        email: '', activeTab: 'train', mode: 'practice', view: 'welcome', manualDifficulty: null,
+        setupCategory: 'sequences', setupLevel: 3,
+        showCalibrationModal: false, calibrationStatus: {}, calibrationModalInfo: null,
         categories: [{slug: 'sequences', name: 'Sequences'}, {slug: 'analogies', name: 'Analogies'}, {slug: 'matrices', name: 'Matrices'}],
         category: 'sequences', task: null, result: null, answered: false, loading: false, lastAnswer: null,
         elapsedMs: 0, startTime: 0, timerHandle: null, progress: [], daysPracticed: 0, totalTasks: 0,
         testActive: false, testFinished: false, testIndex: 0, testScore: 0, estimatedIQ: 100,
-        testTaskIds: [], testTotalTime: 0, loadingCompare: false, comparisonData: null,
+        testTaskIds: [],
+        testUserAnswers: [], testTotalTime: 0, loadingCompare: false, comparisonData: null,
+        overallIQ: 100, officialIQ: null, testHistory: [],
+        selectedTest: null, showTestModal: false, testQuestions: [], loadingQuestions: false, testTimeLeft: 900, testTimerHandle: null,
+        showChat: false, chatMessages: [], chatInput: '', chatLoading: false,
+        
         testSequence: [
-            {cat:'sequences', diff:1}, {cat:'analogies', diff:1}, {cat:'matrices', diff:1},
-            {cat:'sequences', diff:2}, {cat:'analogies', diff:2}, {cat:'matrices', diff:2},
-            {cat:'sequences', diff:3}, {cat:'analogies', diff:3}, {cat:'matrices', diff:3},
-            {cat:'sequences', diff:4}, {cat:'analogies', diff:4}, {cat:'matrices', diff:4}
+            {cat:'sequences', diff:1}, {cat:'sequences', diff:2}, {cat:'sequences', diff:3}, {cat:'sequences', diff:4}, {cat:'sequences', diff:5},
+            {cat:'analogies', diff:1}, {cat:'analogies', diff:2}, {cat:'analogies', diff:3}, {cat:'analogies', diff:4}, {cat:'analogies', diff:5},
+            {cat:'matrices', diff:1}, {cat:'matrices', diff:2}, {cat:'matrices', diff:3}, {cat:'matrices', diff:4}, {cat:'matrices', diff:5}
         ],
 
         async init() {
@@ -248,16 +438,30 @@ function pallasApp() {
             if (!me) { window.location.href = '/login'; return; }
             this.email = me.email;
             await this.refreshProgress();
-            await this.nextTask();
+            
+            const hasVisited = localStorage.getItem('pallas_visited');
+            if (me.total_attempts > 0 || hasVisited === 'true') {
+                this.view = 'dashboard';
+            }
         },
 
         async refreshProgress() {
-            const r = await fetch('/api/progress');
-            if (!r.ok) return;
-            const d = await r.json();
-            this.progress = d.progress || [];
-            this.daysPracticed = d.days_practiced || 0;
-            this.totalTasks = this.progress.reduce((s, p) => s + p.total, 0);
+            try {
+                const r = await fetch('/api/progress');
+                if (r.ok) {
+                    const d = await r.json();
+                    this.progress = Array.isArray(d.progress) ? d.progress : [];
+                    this.daysPracticed = d.days_practiced || 0;
+                    this.totalTasks = d.total_attempts || 0;
+                    this.overallIQ = d.overall_iq || 100;
+                    this.officialIQ = d.official_iq || null;
+                }
+                const hRes = await fetch('/api/test/history');
+                if (hRes.ok) {
+                    const hData = await hRes.json();
+                    this.testHistory = hData.history || [];
+                }
+            } catch (e) { console.error(e); }
         },
 
         async selectCategory(slug) {
@@ -266,18 +470,37 @@ function pallasApp() {
         },
 
         async startTest() {
+            localStorage.setItem('pallas_visited', 'true');
             this.testActive = true; this.testFinished = false; this.testIndex = 0; this.testScore = 0;
-            this.testTaskIds = []; this.testTotalTime = 0; this.comparisonData = null;
+            this.testTaskIds = []; this.testUserAnswers = []; this.testTotalTime = 0; this.comparisonData = null;
+            this.testTimeLeft = 900;
+            if (this.testTimerHandle) clearInterval(this.testTimerHandle);
+            this.testTimerHandle = setInterval(() => {
+                this.testTimeLeft--;
+                if (this.testTimeLeft <= 0) { clearInterval(this.testTimerHandle); this.finishTest(); }
+            }, 1000);
             await this.nextTask();
         },
 
         async nextTask() {
+            this.showChat = false;
+            this.chatMessages = [];
+            this.chatInput = '';
+            localStorage.setItem('pallas_visited', 'true');
             this.loading = true; this.answered = false; this.result = null;
             try {
-                let url = this.mode === 'practice' ? '/api/task/new?category=' + this.category : '/api/task/new?category=' + this.testSequence[this.testIndex].cat + '&difficulty=' + this.testSequence[this.testIndex].diff;
+                let url = '';
+                if (this.mode === 'test') {
+                    const q = this.testSequence[this.testIndex];
+                    url = '/api/task/new?category=' + q.cat + '&difficulty=' + q.diff;
+                } else {
+                    url = '/api/task/new?category=' + this.category;
+                    if (this.manualDifficulty) { url += '&difficulty=' + this.manualDifficulty; }
+                }
                 const r = await fetch(url);
                 if (!r.ok) { const d = await r.json().catch(() => ({})); alert('Task generation failed: ' + (d.error || r.status)); return; }
                 this.task = await r.json();
+                this.manualDifficulty = null;
                 if (this.mode === 'practice') { this.category = this.task.category; }
                 this.elapsedMs = 0; this.startTime = performance.now();
                 if (this.timerHandle) clearInterval(this.timerHandle);
@@ -287,19 +510,58 @@ function pallasApp() {
 
         async answer(idx) {
             if (this.answered && this.mode === 'practice') return;
-            this.lastAnswer = idx; this.elapsedMs = performance.now() - this.startTime;
+            this.lastAnswer = idx;
+            this.elapsedMs = performance.now() - this.startTime;
             if (this.timerHandle) clearInterval(this.timerHandle);
-            const r = await fetch('/api/task/answer', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ task_id: this.task.id, user_index: idx, time_ms: Math.round(this.elapsedMs) }) });
+            const r = await fetch('/api/task/answer', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    task_id: this.task.id,
+                    user_index: idx,
+                    time_ms: Math.round(this.elapsedMs)
+                })
+            });
             if (!r.ok) { alert('Failed to submit answer'); return; }
-            this.result = await r.json(); this.answered = true;
+            this.result = await r.json();
+            this.answered = true;
+            console.log('[ANSWER] Result:', this.result);
+            
             if (this.mode === 'test') {
-                if (this.result.is_correct) this.testScore++;
-                this.testTaskIds.push(this.task.id); this.testTotalTime += this.elapsedMs;
+                if (this.result.is_correct) this.testScore += this.task.difficulty;
+                this.testTaskIds.push(this.task.id);
+                this.testUserAnswers.push(idx);
+                this.testTotalTime += this.elapsedMs;
                 setTimeout(async () => {
                     this.testIndex++;
-                    if (this.testIndex >= this.testSequence.length) { this.finishTest(); } else { await this.nextTask(); }
+                    if (this.testIndex >= 15) { this.finishTest(); } else { await this.nextTask(); }
                 }, 300);
-            } else { await this.refreshProgress(); }
+            } else {
+                await this.refreshProgress();
+                
+                // KALIBRACIJA - provjeri je li završila
+                if (this.result && this.result.calibration_complete) {
+                    console.log('[CALIBRATION] Complete!', this.result.calibration_complete);
+                    const info = this.result.calibration_complete;
+                    this.calibrationStatus = info.all_calibrations || {};
+                    
+                    const remaining = Object.entries(this.calibrationStatus)
+                        .filter(([cat, i]) => !i.calibrated)
+                        .map(([cat]) => cat);
+                    
+                    this.calibrationModalInfo = {
+                        category: info.category,
+                        level: info.level,
+                        remaining: remaining,
+                        all_done: info.all_done
+                    };
+                    console.log('[CALIBRATION] Modal info:', this.calibrationModalInfo);
+                    this.showCalibrationModal = true;
+                    console.log('[CALIBRATION] showCalibrationModal set to', this.showCalibrationModal);
+                } else {
+                    console.log('[CALIBRATION] No calibration_complete in result');
+                }
+            }
         },
 
         async compareWithPallas() {
@@ -311,10 +573,109 @@ function pallasApp() {
         },
 
         finishTest() {
+            if (this.testTimerHandle) clearInterval(this.testTimerHandle);
             this.testActive = false; this.testFinished = true;
-            let iq = 100 + (this.testScore - 6) * 5; 
-            this.estimatedIQ = Math.round(Math.max(85, Math.min(145, iq)));
+            const T = [70,73,76,79,82,85,88,91,94,96,98,100,102,105,108,111,114,117,120,123,126,129,132,135,138,141,145];
+            let iqIndex = Math.min(26, Math.round((Math.min(45, this.testScore)/45) * 26));
+            this.estimatedIQ = T[iqIndex];
             this.refreshProgress();
+            fetch('/api/test/save', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ score: this.testScore, total: 45, time_ms: this.testTotalTime, estimated_iq: this.estimatedIQ, task_ids: this.testTaskIds, user_answers: this.testUserAnswers }) });
+        },
+
+        openChat() {
+            this.showChat = true;
+            this.chatInput = '';
+        },
+
+        async sendChat(message) {
+            const text = (message || '').trim();
+            if (!text || this.chatLoading || !this.task) return;
+            this.chatMessages.push({ role: 'user', content: text });
+            this.chatInput = '';
+            this.chatLoading = true;
+            try {
+                const history = this.chatMessages.slice(0, -1);
+                const r = await fetch('/api/task/chat', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        task_id: this.task.id,
+                        user_index: this.lastAnswer,
+                        message: text,
+                        history: history
+                    })
+                });
+                if (r.ok) {
+                    const data = await r.json();
+                    this.chatMessages.push({ role: 'assistant', content: data.response });
+                } else {
+                    const err = await r.json().catch(() => ({}));
+                    this.chatMessages.push({ role: 'assistant', content: err.error || 'Greška. Pokušaj ponovno.' });
+                }
+            } catch (e) {
+                this.chatMessages.push({ role: 'assistant', content: 'Connection error.' });
+            } finally {
+                this.chatLoading = false;
+                this.$nextTick(() => {
+                    if (this.$refs.chatMessages) {
+                        this.$refs.chatMessages.scrollTop = this.$refs.chatMessages.scrollHeight;
+                    }
+                });
+            }
+        },
+
+        renderShape(cell) {
+            if (!cell || cell === '?') return '<span class="text-3xl text-gray-400 font-bold">?</span>';
+            if (typeof cell !== 'string') return '<span class="text-red-500 font-bold text-xs">ERR</span>';
+            
+            let parts = cell.split('_');
+            let shape = parts[0] || 'circle';
+            let rotation = 0;
+            let fill = 'light';
+            
+            if (parts.length === 2) {
+                fill = parts[1];
+            } else if (parts.length === 3 && parts[1].startsWith('r')) {
+                rotation = parseInt(parts[1].substring(1)) || 0;
+                fill = parts[2];
+            }
+            
+            let fillColor = fill === 'light' ? '#ffffff' : '#374151';
+            let stroke = '#6b7280';
+            
+            let s = '<svg viewBox="0 0 100 100" class="w-10 h-10">';
+            s += '<g transform="rotate(' + rotation + ' 50 50)">';
+            
+            if (shape === 'circle') s += '<circle cx="50" cy="50" r="35" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="4"/>';
+            if (shape === 'square') s += '<rect x="15" y="15" width="70" height="70" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="4"/>';
+            if (shape === 'triangle') s += '<polygon points="50,10 90,85 10,85" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="4"/>';
+            if (shape === 'pentagon') s += '<polygon points="50,5 93,38 75,95 25,95 7,38" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="4"/>';
+            if (shape === 'hexagon') s += '<polygon points="50,5 93,25 93,75 50,95 7,75 7,25" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="4"/>';
+            if (shape === 'star') s += '<polygon points="50,5 61,35 95,35 68,55 78,85 50,65 22,85 32,55 5,35 39,35" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="4"/>';
+            
+            s += '</g></svg>';
+            return s;
+        },
+
+        async fetchTestDetails(testId) {
+            this.testQuestions = [];
+            this.loadingQuestions = true;
+            try {
+                const r = await fetch('/api/test/details/' + testId);
+                if (r.ok) {
+                    const d = await r.json();
+                    this.testQuestions = d.tasks || [];
+                }
+            } catch (e) { console.error(e); }
+            finally { this.loadingQuestions = false; }
+        },
+
+        startCustomPractice() {
+            this.category = this.setupCategory;
+            this.manualDifficulty = this.setupLevel;
+            this.mode = 'practice';
+            this.view = 'train';
+            this.nextTask();
         },
 
         optionClass(i) {
@@ -324,13 +685,154 @@ function pallasApp() {
             if (i === this.lastAnswer) return 'bg-red-50 border-red-500 text-red-900 opacity-90';
             return 'bg-white border-gray-100 opacity-50';
         },
-    };
+
+        getAverageLevel() {
+            if (!this.progress || this.progress.length === 0) return 1;
+            let sum = this.progress.reduce((acc, p) => acc + (p.level || 1), 0);
+            return Math.round(sum / this.progress.length);
+        },
+
+        getWeakestCategory() {
+            if (!this.progress || this.progress.length === 0) return { slug: 'sequences', name: 'Sequences', accuracy: 0, level: 1 };
+            let weakest = this.progress[0]; let lowestAcc = 100;
+            this.progress.forEach(p => {
+                let acc = p.total > 0 ? (p.correct / p.total) : 0;
+                if (acc < lowestAcc) { lowestAcc = acc; weakest = p; }
+            });
+            return { slug: weakest.category_slug, name: weakest.category_slug, accuracy: Math.round(lowestAcc * 100), level: weakest.level || 1 };
+        },
+
+        async startSuggestedPractice() {
+            let weak = this.getWeakestCategory();
+            this.category = weak.slug; this.mode = 'practice'; this.view = 'train';
+            this.manualDifficulty = weak.level;
+            await this.nextTask();
+        },
+
+        startFromLevel() {
+            console.log('[CALIBRATION] startFromLevel called, level=' + this.setupLevel);
+            this.startCategoryCalibration('sequences');
+        },
+
+        async startCategoryCalibration(category) {
+            console.log('[CALIBRATION] Starting for ' + category + ' at level ' + this.setupLevel);
+            try {
+                const r = await fetch('/api/calibration/start', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        category: category,
+                        starting_level: this.setupLevel
+                    })
+                });
+                console.log('[CALIBRATION] Response:', r.status);
+                if (!r.ok) {
+                    const err = await r.json().catch(() => ({}));
+                    alert('Calibration failed: ' + (err.error || r.status));
+                    return;
+                }
+            } catch (e) {
+                console.error('[CALIBRATION] Error:', e);
+                alert('Network error: ' + e.message);
+                return;
+            }
+            this.category = category;
+            this.mode = 'practice';
+            this.view = 'train';
+            await this.nextTask();
+        }
+    
+        async continueCalibration(nextCategory) {
+            console.log('[CALIBRATION] continueCalibration called with:', nextCategory);
+            console.log('[CALIBRATION] setupLevel is:', this.setupLevel);
+            this.showCalibrationModal = false;
+            
+            try {
+                console.log('[CALIBRATION] Sending start request...');
+                const res = await fetch('/api/calibration/start', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        category: nextCategory,
+                        starting_level: this.setupLevel
+                    })
+                });
+                console.log('[CALIBRATION] Start response status:', res.status);
+                
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    alert('Failed to start calibration: ' + (err.error || res.status));
+                    return;
+                }
+                
+                const data = await res.json();
+                console.log('[CALIBRATION] Start response:', data);
+                
+                this.category = nextCategory;
+                this.mode = 'practice';
+                this.view = 'train';
+                
+                console.log('[CALIBRATION] Loading task for category:', nextCategory);
+                await this.nextTask();
+                console.log('[CALIBRATION] Task loaded successfully');
+                
+            } catch (e) {
+                console.error('[CALIBRATION] Error:', e);
+                alert('Error: ' + e.message);
+            }
+        },
+
+        closeAllCalibrated() {
+            this.showCalibrationModal = false;
+            this.view = 'dashboard';
+            this.refreshProgress();
+        },
+
+};
 }
 </script>
-<script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/service-worker.js');
-  }
-</script>
+
+    <!-- CALIBRATION COMPLETE MODAL -->
+    <div x-show="showCalibrationModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" x-cloak>
+        <div class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl text-center space-y-4">
+            
+            <!-- Single category complete -->
+            <template x-if="calibrationModalInfo && !calibrationModalInfo.all_done">
+                <div>
+                    <div class="text-5xl mb-2">🎯</div>
+                    <h3 class="text-xl font-extrabold text-gray-800 capitalize">
+                        <span x-text="calibrationModalInfo.category"></span> Calibrated!
+                    </h3>
+                    <p class="text-gray-600 mt-1">Your level: <b class="text-pink-500" x-text="'Level ' + calibrationModalInfo.level"></b></p>
+                    <p class="text-sm text-gray-500 mt-3">Calibrate next category:</p>
+                    <div class="space-y-2 mt-2">
+                        <template x-for="cat in calibrationModalInfo.remaining" :key="cat">
+                            <button @click="continueCalibration(cat)" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold capitalize transition-colors" x-text="cat"></button>
+                        </template>
+                    </div>
+                    
+                </div>
+            </template>
+
+            <!-- All done -->
+            <template x-if="calibrationModalInfo && calibrationModalInfo.all_done">
+                <div>
+                    <div class="text-5xl mb-2">🎉</div>
+                    <h3 class="text-xl font-extrabold text-gray-800">All Calibrated!</h3>
+                    <p class="text-sm text-gray-500 mt-1">Your baseline:</p>
+                    <div class="space-y-2 mt-3 text-left">
+                        <template x-for="(info, cat) in calibrationStatus" :key="cat">
+                            <div class="flex justify-between p-3 bg-gray-50 rounded-xl">
+                                <span class="capitalize font-bold text-gray-700" x-text="cat"></span>
+                                <span class="text-pink-500 font-bold" x-text="'Level ' + info.level"></span>
+                            </div>
+                        </template>
+                    </div>
+                    <button @click="closeAllCalibrated()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold mt-4 transition-colors">Start Training</button>
+                </div>
+            </template>
+        </div>
+    </div>
+
 </body>
 </html>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pallas-v1';
+const CACHE_NAME = 'pallas-v2';
 const ASSETS = ['/', '/static/manifest.json'];
 
 self.addEventListener('install', (event) => {

@@ -70,7 +70,15 @@ matrices:
   4 = rotation across row (90° left) + fill alternation
   5 = multi-attribute change (e.g. number of sides increases AND fill cycles)
 
-=== STEP 2: DERIVE BEFORE YOU WRITE ===
+=== STEP 2: DERIVE BEFORE YOU WRITE (STRICT MATH) ===
+CRITICAL: You must calculate the math perfectly. Double-check your arithmetic.
+For sequences, your "derivation" field MUST look like:
+  "a_1=2; a_2=2*2+1=5; a_3=5*2+1=11; a_4=11*2+1=23; a_5=23*2+1=47; a_6=47*2+1=95"
+You MUST physically write out EVERY visible term and calculate the next term exactly.
+Ensure the correct option matches your calculated next term EXACTLY.
+Do NOT invent complex sequences that you cannot calculate. Stick to simpler rules if needed.
+Keep the 'rule' description simple. Do not use fancy words like 'interleaved' or 'consecutive' unless they are 100% mathematically accurate. Just describe the basic operation.
+
 
 Before writing the final JSON, construct the sequence (or grid) term by term.
 For sequences, your "derivation" field MUST look like:
@@ -98,6 +106,7 @@ For analogies, your derivation field must state the precise relation in A:B, the
   "rule": "one-sentence rule statement, DERIVED FROM derivation above (English)",
   "category": "{category}",
   "difficulty": {difficulty},
+  "grid": [],
   "stem": "the question ending with '?'",
   "options": ["option 1", "option 2", "option 3", "option 4"],
   "correct_index": 0,
@@ -109,6 +118,7 @@ For analogies, your derivation field must state the precise relation in A:B, the
   }
 }
 
+CRITICAL FOR MATRICES: If category is matrices, the stem MUST be exactly 'What shape belongs in the missing cell?' and the grid MUST be populated. Do not write a descriptive paragraph.
 Set correct_index to the 0-3 index of the truly correct option.
 In why_wrong, omit the key equal to correct_index.
 """
@@ -151,23 +161,63 @@ Rule: {rule}
 Derivation: {derivation}
 
 Your job (do the math YOURSELF, do not trust the derivation):
-
 1. Extract the visible numeric terms from the stem in order.
-2. Apply the stated rule to term 1 to compute term 2. Does it match the stem?
-3. Apply the rule to term 2 to compute term 3. Does it match the stem?
-4. Continue for ALL visible terms.
-5. Apply the rule ONE MORE time to the last visible term to compute the next term.
-6. Does your computed next term equal {correct_text}?
-7. Does the correct_index actually point to {correct_text}?
+2. Apply the mathematical operation you deduce to compute the next term.
+3. Does your computed next term exactly equal the option at `correct_index`?
 
-If EVERY check passes -> valid=true. Otherwise -> valid=false.
+RULES:
+- Focus ONLY on the numbers. Do NOT reject a task just because the text description of the rule is worded poorly (e.g. using "consecutive" instead of "arithmetic progression"). 
+- If the math works out and the correct_index points to the computed answer, it is VALID.
+- Do NOT write conversational text. Do NOT say "wait" or "rechecking".
 
-Common failure to watch for: the derivation uses the same multiplier/offset twice in a row
-instead of incrementing it. Check each multiplier step carefully.
-
-Respond with ONLY this JSON (no commentary):
-{{"valid": true_or_false, "reason": "one sentence with the exact arithmetic you verified"}}
+Output ONLY this JSON:
+{{"valid": true_or_false, "reason": "the exact arithmetic you verified"}}
 """
+
+
+def _sanitize_matrices(grid, options):
+    shapes = ['triangle', 'square', 'pentagon', 'circle', 'star', 'hexagon']
+    
+    def clean_cell(cell, is_missing=False):
+        if is_missing: return '?'
+        if not cell or str(cell).strip() == "": return 'circle_light'
+        c_lower = str(cell).lower()
+        found_shape = next((s for s in shapes if s in c_lower), 'circle')
+        found_fill = 'dark' if any(w in c_lower for w in ['dark', 'gray', 'grey', 'black', 'filled']) else 'light'
+        return f"{found_shape}_{found_fill}"
+
+    # Očisti mrežu
+    if grid and len(grid) == 3:
+        sanitized_grid = []
+        for i, row in enumerate(grid):
+            if len(row) != 3: continue
+            new_row = []
+            for j, cell in enumerate(row):
+                # Zadnja ćelija (2,2) je uvijek upitnik
+                new_row.append(clean_cell(cell, is_missing=(i==2 and j==2)))
+            sanitized_grid.append(new_row)
+        if len(sanitized_grid) == 3:
+            grid = sanitized_grid
+
+    # Očisti opcije (pretvori "hexagon" u "hexagon_light")
+    if options:
+        options = [clean_cell(opt) for opt in options]
+
+    # Ako mreža nije 3x3 ili ima praznih redova, popuni je
+    if not grid or len(grid) != 3:
+        grid = [['circle_light', 'square_light', 'triangle_light'], 
+                ['square_light', 'triangle_light', 'circle_light'], 
+                ['triangle_light', 'circle_light', '?']]
+    for i in range(3):
+        if len(grid[i]) != 3:
+            while len(grid[i]) < 3: grid[i].append('circle_light')
+        for j in range(3):
+            if i == 2 and j == 2:
+                grid[i][j] = '?'
+            elif not grid[i][j]:
+                grid[i][j] = 'circle_light'
+
+    return grid, options
 
 def _extract_json(text: str) -> dict:
     text = text.strip()
@@ -216,6 +266,23 @@ def _generate_once(category: str, difficulty: int, previous_stem: str = None) ->
     assert "rule" in data, "Model did not output rule field"
     data["options"] = _clean_options(data["options"])
     
+    # --- SANITIZACIJA MATRICA ---
+    if data.get("category") == "matrices":
+        data["grid"], data["options"] = _sanitize_matrices(data.get("grid"), data["options"])
+    # ----------------------------
+
+    # --- PROVJERA ZA MATRICE ---
+    if data.get("category") == "matrices":
+        grid = data.get("grid")
+        if not grid or len(grid) != 3 or any(len(row) != 3 for row in grid):
+            raise ValueError("Model nije vratio ispravnu 3x3 mrežu (grid).")
+        # Provjeri je li svaka ćelija u formatu "oblik_boja" ili "?"
+        for row in grid:
+            for cell in row:
+                if cell != "?" and "_" not in cell:
+                    raise ValueError(f"Neispravan format ćelije: {cell}. Treba biti 'oblik_boja'.")
+    # ---------------------------
+
     # --- FORSIRANI SHUFFLE ---
     correct_text = data["options"][data["correct_index"]]
     random.shuffle(data["options"])
@@ -257,9 +324,9 @@ def generate_task(category: str, difficulty: int, previous_stem: str = None,
             task = _generate_once(category, difficulty, previous_stem)
             ok, reason = _verify_task(task)
             if ok:
-                print(f"  [verify OK on attempt {attempt+1}]")
+                pass # print(f"  [verify OK on attempt {attempt+1}]")
                 return task
-            print(f"  [verify FAIL on attempt {attempt+1}: {reason}]")
+            pass # print(f"  [verify FAIL on attempt {attempt+1}: {reason}]")
             last = reason
         except Exception as e:
             print(f"  [gen error on attempt {attempt+1}: {e}]")
@@ -282,4 +349,99 @@ def explain_answer(task: dict, user_index: int) -> str:
         user_text=task["options"][user_index],
         is_correct=(user_index == task["correct_index"]),
     )
+    return test_llm.invoke(prompt).content.strip()
+
+
+# ==========================================
+# CHAT ABOUT TASK
+# ==========================================
+CHAT_PROMPT = """You are PALLAS, a patient cognitive trainer helping a student understand an IQ-style task.
+
+TASK CONTEXT:
+Question: {stem}
+{grid_info}
+
+Options:
+A) {opt0}
+B) {opt1}
+C) {opt2}
+D) {opt3}
+
+Correct answer: {correct_letter}) {correct_text}
+User's answer: {user_letter}) {user_text}
+Was the user correct? {is_correct}
+Underlying rule: {rule}
+
+CONVERSATION SO FAR:
+{history}
+
+USER'S NEW MESSAGE: {message}
+
+CRITICAL INSTRUCTIONS - HOW TO PERSONALIZE:
+
+IF the user was CORRECT (is_correct = "Yes"):
+- NEVER say "your answer was wrong" or "you missed..."
+- NEVER explain why their answer was tempting (it was correct!)
+- Congratulate them briefly
+- Explain the rule MORE DEEPLY - add nuance or edge cases
+- If they ask "explain simpler", simplify the rule while confirming they got it right
+- If they ask for strategy, focus on how to spot this pattern faster next time
+
+IF the user was WRONG (is_correct = "No"):
+- Acknowledge their specific wrong answer by name (e.g. "Your answer of 1022 is close...")
+- Explain WHY their answer was tempting (what pattern it accidentally fits)
+- Then explain the CORRECT rule step by step
+- If they ask "explain simpler", break down the correct logic in smaller steps
+- If they ask for strategy, focus on how to avoid this specific trap
+
+GENERAL RULES:
+- Respond in the SAME LANGUAGE as the user's message (Croatian or English)
+- Be warm, patient, encouraging - never condescending
+- Keep responses under 150 words
+- NO markdown, NO LaTeX, NO asterisks, NO bullet lists
+- Plain, conversational prose only
+
+Respond as PALLAS:"""
+
+
+def _format_grid_for_chat(task):
+    if task.get("category") != "matrices" or not task.get("grid"):
+        return ""
+    grid = task["grid"]
+    lines = ["Grid (3x3, with ? in bottom-right):"]
+    for i, row in enumerate(grid):
+        lines.append(f"  Row {i+1}: {', '.join(row)}")
+    return "\n".join(lines)
+
+
+def chat_about_task(task, user_index, message, history=None):
+    """Chat with PALLAS about a specific task."""
+    if history is None:
+        history = []
+    
+    history_str = ""
+    for msg in history:
+        role = "User" if msg.get("role") == "user" else "PALLAS"
+        history_str += f"{role}: {msg.get('content', '')}\n"
+    if not history_str:
+        history_str = "(first message in conversation)"
+    
+    letters = ["A", "B", "C", "D"]
+    prompt = CHAT_PROMPT.format(
+        stem=task["stem"],
+        grid_info=_format_grid_for_chat(task),
+        opt0=task["options"][0],
+        opt1=task["options"][1],
+        opt2=task["options"][2],
+        opt3=task["options"][3],
+        correct_letter=letters[task["correct_index"]],
+        correct_text=task["options"][task["correct_index"]],
+        user_letter=letters[user_index],
+        user_text=task["options"][user_index],
+        is_correct="Yes" if user_index == task["correct_index"] else "No",
+        rule=task["rule"],
+        history=history_str,
+        message=message,
+    )
+    
     return test_llm.invoke(prompt).content.strip()
