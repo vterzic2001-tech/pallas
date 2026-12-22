@@ -15,6 +15,7 @@ import storage
 import admin_stats
 from coach_agent import explain_answer, generate_task
 from practice_pages import get_hub as get_practice_hub, get_practice_page, HUB_ORDER as PRACTICE_SLUGS
+from numfmt import fmt_numbers, fmt_task
 
 app = Flask(__name__)
 
@@ -292,12 +293,13 @@ def api_task_new():
         return jsonify({"error": f"Task generation failed: {e}"}), 500
     
     task_id = storage.save_task(user_id, task)
+    shown = fmt_task(task)
     payload = {
         "id": task_id, 
         "category": task["category"], 
         "difficulty": task["difficulty"], 
-        "stem": task["stem"], 
-        "options": task["options"], 
+        "stem": shown["stem"], 
+        "options": shown["options"], 
         "grid": task.get("grid", [])
     }
     secs = _memory_seconds(task["category"], task["difficulty"])
@@ -529,20 +531,21 @@ def api_task_answer():
             return jsonify(blocked), 403
     
     # Za matrice NE koristimo LLM, nego direktno pravilo
+    shown = fmt_task(task)
     if user_index == -1:
-        explanation = f"Time ran out! The correct answer was: {task['options'][task['correct_index']]}. {task['rule']}"
+        explanation = f"Time ran out! The correct answer was: {shown['options'][shown['correct_index']]}. {shown['rule']}"
     elif is_test:
         # U test modu se objasnjenje ne prikazuje (pregled koristi pravilo) -> bez LLM poziva
-        explanation = task["rule"]
+        explanation = shown["rule"]
     elif task["category"] == "matrices":
-        explanation = _explain_matrix(task, user_index, is_correct)
+        explanation = _explain_matrix(shown, user_index, is_correct)
     elif task["category"] in ("working_memory", "processing_speed"):
         if is_correct:
-            explanation = f"Correct! {task['rule']}"
+            explanation = f"Correct! {shown['rule']}"
         else:
-            explanation = f"Not quite. {task['rule']} The correct answer was: {task['options'][task['correct_index']]}."
+            explanation = f"Not quite. {shown['rule']} The correct answer was: {shown['options'][shown['correct_index']]}."
     else:
-        try: explanation = explain_answer(task, user_index)
+        try: explanation = fmt_numbers(explain_answer(shown, user_index))
         except Exception as e: explanation = f"(Unavailable: {e})"
 
     cal_result = None
@@ -553,9 +556,9 @@ def api_task_answer():
         cal_result = storage.update_calibration(session["user_id"], task["category"], task["difficulty"], is_correct)
     
     why_wrong = ""
-    if not is_correct: why_wrong = task.get("why_wrong", {}).get(str(user_index), "")
+    if not is_correct: why_wrong = shown.get("why_wrong", {}).get(str(user_index), "")
 
-    response = {"is_correct": is_correct, "correct_index": task["correct_index"], "rule": task["rule"], "explanation": explanation, "why_wrong": why_wrong}
+    response = {"is_correct": is_correct, "correct_index": task["correct_index"], "rule": shown["rule"], "explanation": explanation, "why_wrong": why_wrong}
     
     if cal_result:
         new_level, calibrated = cal_result
@@ -663,12 +666,13 @@ def _memory_seconds(category, difficulty):
 
 
 def _task_payload(task_id, task, index=None, total=None):
+    shown = fmt_task(task)
     payload = {
         "id": task_id,
         "category": task["category"],
         "difficulty": task["difficulty"],
-        "stem": task["stem"],
-        "options": task["options"],
+        "stem": shown["stem"],
+        "options": shown["options"],
         "grid": task.get("grid", []),
     }
     secs = _memory_seconds(task["category"], task["difficulty"])
@@ -852,6 +856,7 @@ def api_test_details(test_id):
     for i, tid in enumerate(task_ids):
         t = storage.get_task_by_id(tid)
         if t:
+            t = fmt_task(t)
             t["user_answer"] = user_answers[i] if i < len(user_answers) else None
             tasks.append(t)
     return jsonify({"tasks": tasks})
@@ -892,7 +897,7 @@ def api_task_chat():
 
     try:
         from coach_agent import chat_about_task
-        response = chat_about_task(task, user_index, message, history)
+        response = chat_about_task(fmt_task(task), user_index, message, history)
     except Exception as e:
         print(f"Chat error: {e}")
         return jsonify({"error": "Chat service unavailable"}), 500

@@ -6,6 +6,7 @@ import re
 from markupsafe import Markup
 
 import storage
+from numfmt import fmt_numbers
 
 _SHAPES = {
     "circle": '<circle cx="50" cy="50" r="35" fill="{fill}" stroke="{stroke}" stroke-width="3"/>',
@@ -216,10 +217,10 @@ def get_practice_page(slug):
         item = {
             "n": i,
             "level": q["difficulty"],
-            "stem": q["stem"],
-            "rule": q["rule"],
+            "stem": fmt_numbers(q["stem"]),
+            "rule": fmt_numbers(q["rule"]),
             "answer_letter": letters[correct] if 0 <= correct < 4 else "?",
-            "answer_text": "" if is_matrix else (str(options[correct]) if 0 <= correct < len(options) else ""),
+            "answer_text": "" if is_matrix else fmt_numbers(str(options[correct]) if 0 <= correct < len(options) else ""),
             "is_matrix": is_matrix,
         }
         if is_matrix:
@@ -231,7 +232,7 @@ def get_practice_page(slug):
             item["grid_cells"] = cells
             item["options"] = [_svg_for_token(o) for o in options]
         else:
-            item["options"] = [str(o) for o in options]
+            item["options"] = [fmt_numbers(str(o)) for o in options]
         item["letters"] = [letters[j] for j in range(len(item["options"]))]
         items.append(item)
     others = [p for p in get_hub() if p["slug"] != slug]
