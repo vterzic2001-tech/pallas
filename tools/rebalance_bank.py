@@ -3,7 +3,8 @@
 """Rebalans razina u question_bank (bez mijenjanja broja pitanja) + novi seed JSON.
 
 Sto radi:
-  - sequences: 'Add 3 each time.' -> L1 (L1 = korak 2-3, L2 = korak 4-8)
+  - sequences: puna ljestvica L1..L10 po obitelji pravila (vidi SEQUENCE_LADDER)
+  - sve kategorije osim matrica: dedupe po stemu (isti stem s drugim redoslijedom opcija = isto pitanje)
   - matrices:  puna ljestvica L1..L10 po tezini (vidi MATRIX_LADDER):
       L1/L2  isti oblik + šahovnica, red/kolona-oblik + šahovnica
       L3     Latin kvadrat svijetli / Latin + cijeli redovi izmjenjuju ispunu
@@ -54,20 +55,58 @@ MATRIX_LADDER = [
 ]
 
 
+# sequences: (tocan rule ili LIKE uzorak, razina)
+SEQUENCE_LADDER = [
+    ("Add 2 each time.", 1),
+    ("Add 3 each time.", 1),
+    ("Add 4 each time.", 1),
+    ("Add 5 each time.", 1),
+    ("Add 6 each time.", 2),
+    ("Add 7 each time.", 2),
+    ("Add 8 each time.", 2),
+    ("Subtract % each time.", 2),
+    ("Add %, then add %, alternating.", 2),
+    ("Multiply by 2.", 3),
+    ("Multiply by 3.", 3),
+    ("Divide by % each time.", 3),
+    ("Multiply by %, then add %.", 4),
+    ("Multiply by 2, then subtract 1.", 4),
+    ("Multiply by 3, then subtract 2.", 4),
+    ("Add %, then multiply by 2, alternating.", 4),
+    ("Perfect squares%", 5),
+    ("Add the previous two terms to get the next number.", 5),
+    ("Differences increase by 1 each time%", 6),
+    ("Multiply by increasing factor, add increasing integer.", 7),
+    ("Two interleaved sequences: odd positions add %, even positions multiply by 2.", 7),
+    ("Perfect cubes (n\u00b3).", 7),
+    ("Add previous two terms plus incrementing offset.", 8),
+    ("Alternate between multiply by % and add increasing number.", 9),
+    ("Square numbers with an incrementing offset.", 10),
+]
+
+
 def dedupe_bank(con):
-    """Ukloni tocne duplikate pitanja (isti stem + opcije + odgovor; za matrice i ista mreza)."""
+    """Ukloni duplikate pitanja (za matrice ista mreza; za ostale isti stem, bez obzira na redoslijed opcija)."""
+    removed = 0
     cur = con.execute(
         "DELETE FROM question_bank WHERE id NOT IN ("
         " SELECT MIN(id) FROM question_bank GROUP BY category_slug, stem,"
         " CASE WHEN category_slug = 'matrices' THEN grid_json ELSE '' END, options_json, correct_index)"
     )
-    removed = cur.rowcount
+    removed += cur.rowcount
     # matrice: ista mreza (s razlicitim redoslijedom opcija) je isto pitanje -> zadrzi jedno
     cur = con.execute(
         "DELETE FROM question_bank WHERE category_slug = 'matrices' AND id NOT IN ("
         " SELECT MIN(id) FROM question_bank WHERE category_slug = 'matrices' GROUP BY grid_json)"
     )
-    return removed + cur.rowcount
+    removed += cur.rowcount
+    # ostale kategorije: isti stem s drugacijim redoslijedom opcija je isto pitanje -> zadrzi jedno
+    cur = con.execute(
+        "DELETE FROM question_bank WHERE category_slug != 'matrices' AND id NOT IN ("
+        " SELECT MIN(id) FROM question_bank WHERE category_slug != 'matrices' GROUP BY category_slug, stem)"
+    )
+    removed += cur.rowcount
+    return removed
 
 
 def reladder_matrices(con):
@@ -86,6 +125,16 @@ def reladder_matrices(con):
             for i, tid in enumerate(ids):
                 lvl = targets[0] if i < half else targets[1]
                 changed += con.execute("UPDATE question_bank SET difficulty = ? WHERE id = ? AND difficulty != ?", (lvl, tid, lvl)).rowcount
+    return changed
+
+
+def reladder_sequences(con):
+    changed = 0
+    for pattern, lvl in SEQUENCE_LADDER:
+        changed += con.execute(
+            "UPDATE question_bank SET difficulty = ? WHERE category_slug = 'sequences' AND rule LIKE ? AND difficulty != ?",
+            (lvl, pattern, lvl),
+        ).rowcount
     return changed
 
 
@@ -109,10 +158,8 @@ def main():
     before = con.execute("SELECT COUNT(*) FROM question_bank").fetchone()[0]
 
     changes = 0
-    # sequences
-    changes += con.execute(
-        "UPDATE question_bank SET difficulty = 1 WHERE category_slug = 'sequences' AND difficulty = 2 AND rule = 'Add 3 each time.'"
-    ).rowcount
+    # sequences ladder
+    changes += reladder_sequences(con)
     # matrices ladder
     changes += reladder_matrices(con)
     # ukloni tocne duplikate (npr. stari analogni parovi koji su se ponavljali)
@@ -122,7 +169,7 @@ def main():
     after = con.execute("SELECT COUNT(*) FROM question_bank").fetchone()[0]
     n = export_seed(con, args.seed)
     print(f"redaka promijenjeno: {changes} | uklonjeno duplikata: {removed_dups} | ukupno pitanja: {before} -> {after} | seed: {n} pitanja -> {args.seed}")
-    for cat in ("sequences", "matrices"):
+    for cat in ("sequences", "analogies", "matrices", "working_memory", "processing_speed"):
         dist = con.execute("SELECT difficulty, COUNT(*) FROM question_bank WHERE category_slug = ? GROUP BY difficulty ORDER BY difficulty", (cat,)).fetchall()
         print(f"  {cat}: " + ", ".join(f"L{d}:{c}" for d, c in dist))
     con.close()

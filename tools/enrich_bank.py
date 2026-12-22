@@ -312,21 +312,21 @@ def gen_sequences(rng):
         ans = 3 * a + 5 * b
         add(5, t, ans, "Add the previous two terms to get the next number.", [t[-1] + t[-2] + 2, ans + 1, ans - 1, ans + a, ans - b])
 
-    # S7 (L6): Multiply by 2, then subtract 1 (10)
+    # S7 (L4): Multiply by 2, then subtract 1 (10) - isti tip kao S4 (x pa +/-)
     for start in range(2, 12):
         t = [start]
         for _ in range(4):
             t.append(t[-1] * 2 - 1)
         ans = t[-1] * 2 - 1
-        add(6, t, ans, "Multiply by 2, then subtract 1.", [t[-1] * 2 + 1, t[-1] * 2, ans + 1, ans - 1, ans + 2])
+        add(4, t, ans, "Multiply by 2, then subtract 1.", [t[-1] * 2 + 1, t[-1] * 2, ans + 1, ans - 1, ans + 2])
 
-    # S8 (L7): Differences increase by 1 each time (10)
+    # S8 (L6): Differences increase by 1 each time (10)
     for i, (start, d0) in enumerate([(5, 1), (4, 1), (7, 1), (3, 2), (6, 2), (2, 2), (8, 2), (4, 3), (5, 3), (9, 1)]):
         t = [start]
         for gap in range(d0, d0 + 4):
             t.append(t[-1] + gap)
         ans = t[-1] + (d0 + 4)
-        add(7, t, ans, f"Differences increase by 1 each time (+{d0}, +{d0+1}, +{d0+2}, +{d0+3}, +{d0+4}).", [t[-1] + d0 + 3, ans + 1, ans - 1, ans + 2, t[-1] + d0])
+        add(6, t, ans, f"Differences increase by 1 each time (+{d0}, +{d0+1}, +{d0+2}, +{d0+3}, +{d0+4}).", [t[-1] + d0 + 3, ans + 1, ans - 1, ans + 2, t[-1] + d0])
 
     # S9 (L7): Two interleaved sequences: odd add a, even x2 (10)
     for i in range(10):
@@ -337,21 +337,21 @@ def gen_sequences(rng):
         ans = e0 * 4
         add(7, t, ans, f"Two interleaved sequences: odd positions add {a}, even positions multiply by 2.", [o0 + 3 * a, e0 * 3, ans + 2, ans - 2, e0 * 2 + 2])
 
-    # S10 (L9): Perfect cubes (10)
+    # S10 (L7): Perfect cubes (10)
     for i in range(10):
         k = 1 + i % 3
         terms = [(k + j) ** 3 for j in range(5)]
         ans = (k + 5) ** 3
-        add(9, terms, ans, "Perfect cubes (n³).", [ans - 1, ans + 2, terms[-1] + 24, ans - 8, terms[-1] + 20])
+        add(7, terms, ans, "Perfect cubes (n³).", [ans - 1, ans + 2, terms[-1] + 24, ans - 8, terms[-1] + 20])
 
-    # S11 (L10): Multiply by 3, then subtract 2 (10)
+    # S11 (L4): Multiply by 3, then subtract 2 (10) - isti tip kao S4
     for i in range(10):
         start = 2 + i % 4
         t = [start]
         for _ in range(4):
             t.append(t[-1] * 3 - 2)
         ans = t[-1] * 3 - 2
-        add(10, t, ans, "Multiply by 3, then subtract 2.", [t[-1] * 3 + 2, t[-1] * 3, ans + 1, ans - 1, ans + 3])
+        add(4, t, ans, "Multiply by 3, then subtract 2.", [t[-1] * 3 + 2, t[-1] * 3, ans + 1, ans - 1, ans + 3])
 
     return items
 
@@ -361,7 +361,13 @@ def gen_sequences(rng):
 # =====================================================================
 
 def _ps_item(rng, level, expr, ans, cands):
-    opts = [str(ans)] + [str(x) for x in pick3(cands, ans, rng)]
+    pool = []
+    for c in list(cands) + [ans + 1, ans - 1, ans + 2, ans - 2, ans + 3, ans - 3, ans + 10, ans - 10]:
+        if c != ans and c > 0 and c not in pool:
+            pool.append(c)
+        if len(pool) == 3:
+            break
+    opts = [str(ans)] + [str(x) for x in pool]
     assert len(set(opts)) == 4, (expr, ans, opts)
     rng.shuffle(opts)
     return {
@@ -373,56 +379,79 @@ def _ps_item(rng, level, expr, ans, cands):
 
 
 def gen_processing_speed(rng):
+    """L1..L10: svaka razina ima JEDNU vrstu racuna (40 razlicitih izraza po razini)."""
     items = []
+    seen = set()
 
-    # L2: a + b + c
-    for _ in range(8):
+    def fill(level, n, make):
+        got = 0
+        tries = 0
+        while got < n and tries < n * 80:
+            tries += 1
+            expr, ans, cands = make()
+            if expr in seen:
+                continue
+            seen.add(expr)
+            items.append(_ps_item(rng, level, expr, ans, cands))
+            got += 1
+
+    def l1():  # zbrajanje / oduzimanje do 20
+        if rng.random() < 0.5:
+            a, b = rng.randint(2, 9), rng.randint(2, 9)
+            return f"{a} + {b}", a + b, [a + b + 1, a + b - 1, a + b + 2, abs(a - b), a + b + 10]
+        a = rng.randint(6, 18)
+        b = rng.randint(1, min(9, a - 1))
+        return f"{a} - {b}", a - b, [a - b + 1, a - b - 1, a - b + 2, a + b, a - b + 10]
+
+    def l2():  # a + b + c
         a, b, c = rng.randint(10, 30), rng.randint(3, 9), rng.randint(3, 9)
         ans = a + b + c
-        items.append(_ps_item(rng, 2, f"{a} + {b} + {c}", ans, [ans + 1, ans - 1, ans + 10, ans - 10, ans + 2]))
-    # L3: a - b - c
-    for _ in range(8):
+        return f"{a} + {b} + {c}", ans, [ans + 1, ans - 1, ans + 10, ans - 10, ans + 2, a + b, a + c]
+
+    def l3():  # a - b - c
         a, b, c = rng.randint(35, 60), rng.randint(3, 9), rng.randint(2, 8)
         ans = a - b - c
-        items.append(_ps_item(rng, 3, f"{a} - {b} - {c}", ans, [ans + 1, ans - 1, ans + 10, ans - 10, ans + 2]))
-    # L4: a × 2 - b
-    for _ in range(8):
+        return f"{a} - {b} - {c}", ans, [ans + 1, ans - 1, ans + 10, ans - 10, ans + 2, a - b, a - c]
+
+    def l4():  # a x 2 - b
         a, b = rng.randint(6, 12), rng.randint(2, 7)
         ans = a * 2 - b
-        items.append(_ps_item(rng, 4, f"{a} × 2 - {b}", ans, [a * 2 + b, ans + 1, ans - 1, ans + 2, ans - 2]))
-    # L5: a × 3 + b
-    for _ in range(8):
+        return f"{a} \u00d7 2 - {b}", ans, [a * 2 + b, ans + 1, ans - 1, ans + 2, ans - 2]
+
+    def l5():  # a x 3 + b
         a, b = rng.randint(4, 9), rng.randint(2, 9)
         ans = a * 3 + b
-        items.append(_ps_item(rng, 5, f"{a} × 3 + {b}", ans, [ans + 1, ans - 1, a * 3 - b, ans + 3, ans - 2]))
-    # L6: a ÷ b
-    for div in [3, 4, 5, 6, 7, 8, 9, 4]:
-        q = rng.randint(3, 9)
-        a = div * q
-        items.append(_ps_item(rng, 6, f"{a} ÷ {div}", q, [q + 1, q - 1, q + 2, q * 2, div]))
-    # L7: a + b × c
-    for _ in range(8):
+        return f"{a} \u00d7 3 + {b}", ans, [ans + 1, ans - 1, a * 3 - b, ans + 3, ans - 2]
+
+    def l6():  # a / b (cijeli broj)
+        div, q = rng.randint(3, 9), rng.randint(3, 9)
+        return f"{div * q} \u00f7 {div}", q, [q + 1, q - 1, q + 2, q * 2, div]
+
+    def l7():  # a + b x c (prednost mnozenja)
         a, b, c = rng.randint(1, 20), rng.randint(2, 5), rng.randint(2, 5)
         ans = a + b * c
-        items.append(_ps_item(rng, 7, f"{a} + {b} × {c}", ans, [(a + b) * c, ans + 1, ans - 1, ans + 2, ans - 2]))
-    # L8: a × b - c
-    for _ in range(8):
+        return f"{a} + {b} \u00d7 {c}", ans, [(a + b) * c, ans + 1, ans - 1, ans + 2, ans - 2]
+
+    def l8():  # a x b - c
         a, b, c = rng.randint(11, 25), rng.randint(3, 6), rng.randint(2, 9)
         ans = a * b - c
-        items.append(_ps_item(rng, 8, f"{a} × {b} - {c}", ans, [ans + 1, ans - 1, ans + 10, ans - 10, a * b + c]))
-    # L9: a × b + c  (veci brojevi)
-    for _ in range(8):
+        return f"{a} \u00d7 {b} - {c}", ans, [ans + 1, ans - 1, ans + 10, ans - 10, a * b + c]
+
+    def l9():  # a x b + c (veci brojevi)
         a, b, c = rng.randint(12, 30), rng.randint(4, 9), rng.randint(5, 20)
         ans = a * b + c
-        items.append(_ps_item(rng, 9, f"{a} × {b} + {c}", ans, [ans + 1, ans - 1, ans + 10, ans - 10, a * b - c]))
-    # L10: a × b - c × d
-    for _ in range(8):
+        return f"{a} \u00d7 {b} + {c}", ans, [ans + 1, ans - 1, ans + 10, ans - 10, a * b - c]
+
+    def l10():  # a x b - c x d
         a, b, c, d = rng.randint(6, 15), rng.randint(2, 4), rng.randint(2, 6), rng.randint(2, 4)
         ans = a * b - c * d
         if ans <= 0:
             a += 5
             ans = a * b - c * d
-        items.append(_ps_item(rng, 10, f"{a} × {b} - {c} × {d}", ans, [ans + 1, ans - 1, ans + 2, a * b + c * d, ans - 2]))
+        return f"{a} \u00d7 {b} - {c} \u00d7 {d}", ans, [ans + 1, ans - 1, ans + 2, a * b + c * d, ans - 2]
+
+    for level, make in [(1, l1), (2, l2), (3, l3), (4, l4), (5, l5), (6, l6), (7, l7), (8, l8), (9, l9), (10, l10)]:
+        fill(level, 40, make)
     return items
 
 

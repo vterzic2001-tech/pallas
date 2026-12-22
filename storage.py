@@ -761,31 +761,42 @@ def generate_working_memory_python(difficulty):
         rule = f"Reversed: {', '.join(map(str, reversed_seq))}. The {pos_word} is {correct}."
         memory_seconds = 5
         
-    elif difficulty <= 9:
-        # Hard: sum of specific positions
+    elif difficulty == 8:
+        # L8: 5 numbers, zbroj (prvi + zadnji ili tri srednja)
         length = 5
         sequence = [random.randint(2, 9) for _ in range(length)]
-        
-        op = random.choice(['sum_endpoints', 'sum_middle', 'product_first_last'])
-        
+        op = random.choice(['sum_endpoints', 'sum_middle'])
         if op == 'sum_endpoints':
             correct = str(sequence[0] + sequence[-1])
             desc = "the sum of the first and last numbers"
             detail = f"{sequence[0]} + {sequence[-1]} = {correct}"
-        elif op == 'sum_middle':
+        else:
             correct = str(sequence[1] + sequence[2] + sequence[3])
             desc = "the sum of the three middle numbers"
             detail = f"{sequence[1]} + {sequence[2]} + {sequence[3]} = {correct}"
-        else:
-            correct = str(sequence[0] * sequence[-1])
-            desc = "the product of the first and last numbers"
-            detail = f"{sequence[0]} × {sequence[-1]} = {correct}"
-        
         seq_display = ", ".join(map(str, sequence))
         question = f"What is {desc}?"
         rule = f"In the sequence, {detail}."
         memory_seconds = 6
-        
+
+    elif difficulty == 9:
+        # L9: 6 numbers, umnozak prvog i zadnjeg ili zbroj prvog, drugog i zadnjeg
+        length = 6
+        sequence = [random.randint(2, 9) for _ in range(length)]
+        op = random.choice(['product_ends', 'sum_first_second_last'])
+        if op == 'product_ends':
+            correct = str(sequence[0] * sequence[-1])
+            desc = "the product of the first and last numbers"
+            detail = f"{sequence[0]} \u00d7 {sequence[-1]} = {correct}"
+        else:
+            correct = str(sequence[0] + sequence[1] + sequence[-1])
+            desc = "the sum of the first, second, and last numbers"
+            detail = f"{sequence[0]} + {sequence[1]} + {sequence[-1]} = {correct}"
+        seq_display = ", ".join(map(str, sequence))
+        question = f"What is {desc}?"
+        rule = f"In the sequence, {detail}."
+        memory_seconds = 6
+
     else:
         # Level 10: hardest - reverse and manipulate
         length = 6
@@ -840,77 +851,68 @@ def generate_working_memory_python(difficulty):
     }
 
 def generate_processing_speed_python(difficulty):
-    """Testira brzinu procesiranja - brzi matematički zadaci."""
-    
-    if difficulty <= 3:
-        # Simple addition/subtraction
-        a = random.randint(5, 20)
-        b = random.randint(3, 15)
+    """Testira brzinu procesiranja - jedan tip racuna po razini (L1..L10), isto kao u banci."""
+    d = max(1, min(10, int(difficulty)))
+    if d == 1:
         if random.random() < 0.5:
-            correct = str(a + b)
-            stem = f"Quick math: {a} + {b} = ?"
-            rule = f"{a} + {b} = {correct}."
+            a, b = random.randint(2, 9), random.randint(2, 9)
+            expr, correct = f"{a} + {b}", a + b
         else:
-            if a < b:
-                a, b = b, a
-            correct = str(a - b)
-            stem = f"Quick math: {a} - {b} = ?"
-            rule = f"{a} - {b} = {correct}."
-            
-    elif difficulty <= 7:
-        # Mixed operations
-        a = random.randint(15, 40)
-        b = random.randint(5, 20)
-        c = random.randint(2, 10)
-        
-        op = random.choice(['add_sub', 'mul_add'])
-        
-        if op == 'add_sub':
-            correct = str(a + b - c)
-            stem = f"Quick math: {a} + {b} - {c} = ?"
-            rule = f"{a} + {b} - {c} = {correct}."
-        else:
-            correct = str(a * 2 + c)
-            stem = f"Quick math: {a} × 2 + {c} = ?"
-            rule = f"{a} × 2 + {c} = {correct}."
-            
+            a = random.randint(6, 18)
+            b = random.randint(1, min(9, a - 1))
+            expr, correct = f"{a} - {b}", a - b
+    elif d == 2:
+        a, b, c = random.randint(10, 30), random.randint(3, 9), random.randint(3, 9)
+        expr, correct = f"{a} + {b} + {c}", a + b + c
+    elif d == 3:
+        a, b, c = random.randint(35, 60), random.randint(3, 9), random.randint(2, 8)
+        expr, correct = f"{a} - {b} - {c}", a - b - c
+    elif d == 4:
+        a, b = random.randint(6, 12), random.randint(2, 7)
+        expr, correct = f"{a} \u00d7 2 - {b}", a * 2 - b
+    elif d == 5:
+        a, b = random.randint(4, 9), random.randint(2, 9)
+        expr, correct = f"{a} \u00d7 3 + {b}", a * 3 + b
+    elif d == 6:
+        div, q = random.randint(3, 9), random.randint(3, 9)
+        expr, correct = f"{div * q} \u00f7 {div}", q
+    elif d == 7:
+        a, b, c = random.randint(1, 20), random.randint(2, 5), random.randint(2, 5)
+        expr, correct = f"{a} + {b} \u00d7 {c}", a + b * c
+    elif d == 8:
+        a, b, c = random.randint(11, 25), random.randint(3, 6), random.randint(2, 9)
+        expr, correct = f"{a} \u00d7 {b} - {c}", a * b - c
+    elif d == 9:
+        a, b, c = random.randint(12, 30), random.randint(4, 9), random.randint(5, 20)
+        expr, correct = f"{a} \u00d7 {b} + {c}", a * b + c
     else:
-        # Harder - multiplication
-        a = random.randint(12, 49)
-        b = random.randint(3, 9)
-        
-        op = random.choice(['mul', 'mul_sub'])
-        
-        if op == 'mul':
-            correct = str(a * b)
-            stem = f"Quick math: {a} × {b} = ?"
-            rule = f"{a} × {b} = {correct}."
-        else:
-            c = random.randint(5, 30)
-            correct = str(a * b - c)
-            stem = f"Quick math: {a} × {b} - {c} = ?"
-            rule = f"{a} × {b} - {c} = {correct}."
-    
-    # Distraktori - blizu točnom
-    correct_num = int(correct)
-    options = [correct]
+        a, b, c, dd = random.randint(6, 15), random.randint(2, 4), random.randint(2, 6), random.randint(2, 4)
+        if a * b - c * dd <= 0:
+            a += 5
+        expr, correct = f"{a} \u00d7 {b} - {c} \u00d7 {dd}", a * b - c * dd
+
+    stem = f"Quick math: {expr} = ?"
+    rule = f"{expr} = {correct}."
+    correct_str = str(correct)
+
+    # Distraktori - blizu tocnom, nikad negativni
+    options = [correct_str]
     deltas = [-20, -15, -10, -5, -2, -1, 1, 2, 5, 10, 15, 20]
     random.shuffle(deltas)
-    for d in deltas:
+    for delta in deltas:
         if len(options) >= 4:
             break
-        opt = str(correct_num + d)
-        if int(opt) > 0 and opt not in options:
+        opt = str(correct + delta)
+        if correct + delta > 0 and opt not in options:
             options.append(opt)
-    
     random.shuffle(options)
-    
+
     return {
         "category": "processing_speed",
         "difficulty": difficulty,
         "stem": stem,
         "options": options,
-        "correct_index": options.index(correct),
+        "correct_index": options.index(correct_str),
         "rule": rule,
         "derivation": "",
         "why_wrong": {},

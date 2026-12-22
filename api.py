@@ -292,14 +292,18 @@ def api_task_new():
         return jsonify({"error": f"Task generation failed: {e}"}), 500
     
     task_id = storage.save_task(user_id, task)
-    return jsonify({
+    payload = {
         "id": task_id, 
         "category": task["category"], 
         "difficulty": task["difficulty"], 
         "stem": task["stem"], 
         "options": task["options"], 
         "grid": task.get("grid", [])
-    })
+    }
+    secs = _memory_seconds(task["category"], task["difficulty"])
+    if secs:
+        payload["memory_seconds"] = secs
+    return jsonify(payload)
 
 
 
@@ -645,6 +649,19 @@ def _generate_and_save_task(user_id, category, difficulty):
     return task_id, task
 
 
+def _memory_seconds(category, difficulty):
+    """Vrijeme za pamcenje niza u radnoj memoriji (pametno se produzi s razinom)."""
+    if category != "working_memory":
+        return None
+    if difficulty <= 3:
+        return 4
+    if difficulty <= 7:
+        return 5
+    if difficulty <= 9:
+        return 6
+    return 7
+
+
 def _task_payload(task_id, task, index=None, total=None):
     payload = {
         "id": task_id,
@@ -654,6 +671,9 @@ def _task_payload(task_id, task, index=None, total=None):
         "options": task["options"],
         "grid": task.get("grid", []),
     }
+    secs = _memory_seconds(task["category"], task["difficulty"])
+    if secs:
+        payload["memory_seconds"] = secs
     if index is not None:
         payload["index"] = index
         payload["total"] = total
