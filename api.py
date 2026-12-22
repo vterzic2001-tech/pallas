@@ -581,6 +581,7 @@ def api_task_answer():
     
     if not is_test:
         storage.save_attempt(session["user_id"], task_id, task["category"], task["difficulty"], user_index, task["correct_index"], is_correct, time_ms, explanation)
+        storage.mark_activity(session["user_id"])
         # Ažuriraj kalibraciju samo za praksu
         cal_result = storage.update_calibration(session["user_id"], task["category"], task["difficulty"], is_correct)
     
@@ -651,13 +652,94 @@ def api_progress():
         overall_iq = round(max(70, min(145, base_iq + (recent_accuracy - 0.5) * 30)))
     
     best_test = storage.get_best_iq_test(uid)
+    streak = storage.get_streak(uid)
+    goal_target = max(1, _int_env("DAILY_GOAL", 10))
+    goal_done = storage.count_today("pokusaji", uid)
     return jsonify({
         "progress": enhanced_progress,
         "days_practiced": storage.get_days_practiced(uid),
         "total_attempts": total_attempts,
         "overall_iq": overall_iq,
-        "official_iq": best_test["estimated_iq"] if best_test else None
+        "official_iq": best_test["estimated_iq"] if best_test else None,
+        "daily": {
+            "streak": streak["current"],
+            "active_today": streak["active_today"],
+            "best_streak": streak["best"],
+            "goal_target": goal_target,
+            "goal_done": goal_done,
+            "goal_reached": goal_done >= goal_target,
+        },
     })
+
+def _today_utc():
+    with storage.get_conn() as c:
+        return c.execute("SELECT date('now')").fetchone()[0]
+
+
+def _daily_payload(uid):
+    """Dnevno pitanje za danas + je li korisnik vec odgovorio (odgovor se ne otkriva prije odgovora)."""
+    day = _today_utc()
+    row = storage.get_daily_question_row(day)
+    if not row:
+        return None
+    opts = json.loads(row["options_json"])
+    task = {"category": row["category_slug"], "difficulty": row["difficulty"], "stem": row["stem"],
+            "options": opts, "grid": json.loads(row["grid_json"] or "[]")}
+    shown = fmt_task(task)
+    payload = {
+        "day": day,
+        "question": {"category": row["category_slug"], "difficulty": row["difficulty"], "stem": shown["stem"],
+                     "options": shown["options"], "grid": task["grid"]},
+        "answered": None,
+    }
+    ans = storage.get_daily_answer(uid, day)
+    if ans and ans["question_id"] == row["id"]:
+        is_corr = bool(ans["is_correct"])
+        rule_txt = fmt_numbers(row["rule"])
+        payload["answered"] = {
+            "user_index": ans["user_index"],
+            "is_correct": is_corr,
+            "correct_index": row["correct_index"],
+            "rule": rule_txt,
+            "explanation": (f"Correct! {rule_txt}" if is_corr else f"Not quite. {rule_txt} The correct answer was: {shown['options'][row['correct_index']]}."),
+        }
+    return payload
+
+
+@app.route("/api/daily")
+@login_required
+def api_daily():
+    payload = _daily_payload(session["user_id"])
+    if not payload:
+        return jsonify({"error": "No daily question available"}), 404
+    return jsonify(payload)
+
+
+@app.route("/api/daily/answer", methods=["POST"])
+@login_required
+def api_daily_answer():
+    uid = session["user_id"]
+    data = request.get_json(silent=True) or {}
+    try:
+        user_index = int(data.get("user_index"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Invalid payload"}), 400
+    if not (0 <= user_index <= 3):
+        return jsonify({"error": "user_index out of range"}), 400
+    day = _today_utc()
+    row = storage.get_daily_question_row(day)
+    if not row:
+        return jsonify({"error": "No daily question available"}), 404
+    existing = storage.get_daily_answer(uid, day)
+    if existing and existing["question_id"] == row["id"]:
+        return jsonify({"error": "already_answered", "daily": _daily_payload(uid)}), 409
+    is_correct = (user_index == row["correct_index"])
+    storage.save_daily_answer(uid, day, row["id"], user_index, is_correct)
+    storage.mark_activity(uid)
+    payload = _daily_payload(uid)
+    payload["streak"] = storage.get_streak(uid)
+    return jsonify(payload)
+
 
 @app.route("/api/test/history")
 @login_required
@@ -743,6 +825,7 @@ def _finalize_test_run(run_id):
     task_ids = [r["task_id"] for r in answered]
     user_answers = [r["user_index"] for r in answered]
     test_id = storage.save_iq_test(run["user_id"], score, cfg["max_score"], elapsed_ms, estimated_iq, task_ids, user_answers)
+    storage.mark_activity(run["user_id"])
     stats = _visible_iq_stats(estimated_iq, exclude_test_id=test_id)
     return {"ok": True, "test_id": test_id, "score": score, "total": cfg["max_score"], "estimated_iq": estimated_iq,
             "percentile": stats["percentile"], "rank": stats["rank"], "ranked_total": stats["total"]}

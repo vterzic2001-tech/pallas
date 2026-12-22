@@ -160,18 +160,68 @@
 
             <template x-if="hasBaseline">
                 <div class="space-y-3">
-                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
-                        <div class="relative">
-                            <div class="absolute -top-8 right-0 bg-pink-100 text-pink-600 text-[10px] font-bold px-3 py-1 rounded-bl-lg rounded-tl-lg">PALLAS SUGGESTS</div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 text-center">
+                            <div class="text-2xl">🔥</div>
+                            <div class="text-xl font-black text-gray-800" x-text="dailySummary.streak + (dailySummary.streak === 1 ? ' day' : ' days')"></div>
+                            <div class="text-[11px] font-semibold text-gray-400" x-text="dailySummary.active_today ? 'Active today ✓' : 'Practice today to keep it'"></div>
                         </div>
-                        <h3 class="font-extrabold text-gray-800 text-lg mb-1 mt-1">Focus on <span x-text="getWeakestCategory().name" class="text-pink-500 capitalize"></span></h3>
-                        <p class="text-sm text-gray-500 font-medium mb-4">Accuracy: <span x-text="getWeakestCategory().accuracy + '%'" class="font-bold"></span>. A few rounds will boost this.</p>
-                        <button @click="startSuggestedPractice()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold transition-colors">Start Practice (Level <span x-text="getWeakestCategory().level"></span>)</button>
+                        <div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 text-center">
+                            <div class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">Daily goal</div>
+                            <div class="text-xl font-black" :class="dailySummary.goal_reached ? 'text-green-600' : 'text-gray-800'" x-text="dailySummary.goal_done + ' / ' + dailySummary.goal_target"></div>
+                            <div class="h-2 bg-gray-100 rounded-full overflow-hidden mt-2"><div class="h-full bg-pink-500 rounded-full transition-all" :style="'width: ' + Math.min(100, Math.round(100 * dailySummary.goal_done / Math.max(1, dailySummary.goal_target))) + '%'"></div></div>
+                        </div>
                     </div>
 
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+                        <div class="relative">
+                            <div class="absolute -top-8 right-0 bg-pink-100 text-pink-600 text-[10px] font-bold px-3 py-1 rounded-bl-lg rounded-tl-lg">NEXT STEP</div>
+                        </div>
+                        <h3 class="font-extrabold text-gray-800 text-lg mb-1 mt-1">Focus on <span x-text="getNextStep().name" class="text-pink-500"></span></h3>
+                        <p class="text-sm text-gray-500 font-medium mb-1">Accuracy: <span x-text="getNextStep().accuracy + '%'" class="font-bold"></span></p>
+                        <p class="text-sm text-gray-700 font-semibold mb-4">🎯 <span x-text="getNextStep().text"></span></p>
+                        <button @click="startSuggestedPractice()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold transition-colors">Start Practice (Level <span x-text="getNextStep().level"></span>)</button>
+                    </div>
+
+                    <button x-show="lastCat" @click="continueLastPractice()" class="w-full bg-white border-2 border-pink-500 text-pink-600 py-3 rounded-2xl font-bold hover:bg-pink-50 transition-colors">▶ Continue: <span x-text="getCategoryName(lastCat)"></span></button>
                     <button @click="view = 'train'; category = 'sequences'; mode = 'practice'; nextTask();" class="w-full bg-white border-2 border-gray-200 text-gray-700 py-3 rounded-2xl font-bold hover:bg-gray-50 transition-colors">Choose Manually</button>
                 </div>
             </template>
+
+            <!-- DAILY QUESTION -->
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100" x-show="daily && daily.question">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="font-extrabold text-gray-800 text-lg">🗓️ Daily question</h3>
+                    <span class="text-[10px] font-bold px-2 py-1 rounded-full bg-pink-50 text-pink-600 uppercase" x-text="getCategoryName(daily.question.category) + ' · Level ' + daily.question.difficulty"></span>
+                </div>
+                <p class="text-xs text-gray-400 font-semibold mb-3">One puzzle for everyone today — 60 seconds, no pressure.</p>
+                <div x-show="daily.question.category === 'matrices'" class="w-full flex justify-center mb-3">
+                    <div class="grid grid-cols-3 gap-1 bg-gray-300 p-1 rounded-xl shadow-inner">
+                        <template x-for="i in 9" :key="'dq' + i">
+                            <div class="bg-white w-14 h-14 flex items-center justify-center rounded-md">
+                                <div x-html="renderShape(daily.question.grid.flat()[i-1])"></div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+                <p x-show="daily.question.category !== 'matrices'" class="text-lg font-extrabold text-gray-800 mb-3" x-text="daily.question.stem"></p>
+                <p x-show="daily.question.category === 'matrices'" class="text-sm font-bold text-gray-600 mb-3 text-center">What shape belongs in the missing cell?</p>
+                <div class="space-y-2">
+                    <template x-for="(opt, i) in daily.question.options" :key="'dopt' + i">
+                        <button @click="answerDaily(i)" :disabled="!!daily.answered || dailyLoading"
+                                class="w-full text-left px-4 py-3 rounded-2xl border-2 transition-all flex items-center gap-3"
+                                :class="daily.answered ? (i === daily.answered.correct_index ? 'border-green-400 bg-green-50' : (i === daily.answered.user_index ? 'border-red-300 bg-red-50' : 'border-gray-100 bg-gray-50 opacity-60')) : 'border-gray-100 hover:border-pink-300 hover:bg-pink-50'">
+                            <span class="w-7 h-7 shrink-0 rounded-full flex items-center justify-center font-bold text-xs bg-white/70 text-gray-500" x-text="String.fromCharCode(65 + i)"></span>
+                            <span x-show="daily.question.category !== 'matrices'" class="font-semibold" x-text="opt"></span>
+                            <div x-show="daily.question.category === 'matrices'" class="w-full flex justify-center" x-html="renderShape(opt)"></div>
+                        </button>
+                    </template>
+                </div>
+                <div x-show="daily.answered" class="mt-3 text-sm font-semibold rounded-2xl p-3" :class="daily.answered && daily.answered.is_correct ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'">
+                    <span x-text="daily.answered && daily.answered.is_correct ? '✓ Correct!' : '✗ Not quite — the correct answer is highlighted.'"></span>
+                    <span class="block text-xs font-medium mt-1" x-text="daily.answered && daily.answered.rule"></span>
+                </div>
+            </div>
         </div>
 
         <!-- PRACTICE SETUP -->
@@ -355,6 +405,26 @@
                 <p class="text-xs font-medium opacity-80 mt-1" x-text="'Based on ' + totalTasks + ' solved tasks'"></p>
             </div>
 
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100" x-show="testHistory.length >= 1">
+                <h3 class="text-sm font-bold text-gray-500 mb-3">Your IQ trend</h3>
+                <template x-if="testHistory.length >= 2">
+                    <div>
+                        <div class="flex items-center justify-center gap-1.5 flex-wrap">
+                            <template x-for="(v, i) in getIqTrend().values" :key="'tq' + i">
+                                <span class="flex items-center gap-1.5">
+                                    <span class="text-lg font-black text-indigo-600" x-text="v"></span>
+                                    <span x-show="i < getIqTrend().values.length - 1" class="text-gray-300 font-black">→</span>
+                                </span>
+                            </template>
+                        </div>
+                        <p class="text-center text-sm font-bold mt-2" :class="getIqTrend().delta > 0 ? 'text-green-600' : 'text-gray-400'" x-text="getIqTrend().delta > 0 ? ('+' + getIqTrend().delta + ' pts since your first test') : (getIqTrend().delta < 0 ? (getIqTrend().delta + ' pts since your first test') : 'Same as your first test')"></p>
+                    </div>
+                </template>
+                <template x-if="testHistory.length < 2">
+                    <p class="text-sm text-gray-400 font-medium text-center">Take one more IQ test to see your trend.</p>
+                </template>
+            </div>
+
             <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
                 <h3 class="text-sm font-bold text-gray-500 mb-4">Accuracy by Category</h3>
                 <div class="space-y-5">
@@ -531,6 +601,8 @@ function pallasApp() {
         testPercentile: null, testRank: null, testRankedTotal: 0,
         planInfo: null, proModal: { show: false, title: '', message: '' },
         overallIQ: 100, officialIQ: null,
+        daily: null, dailyLoading: false, lastCat: (function(){ try { return localStorage.getItem('pallas_last_cat'); } catch(e) { return null; } })(),
+        dailySummary: { streak: 0, active_today: false, best_streak: 0, goal_target: 10, goal_done: 0, goal_reached: false },
         hasBaseline: false,
         handleNavClick(tab) { this.activeTab = tab; this.$nextTick(() => window.scrollTo({ top: 0, behavior: 'smooth' })); }, testHistory: [],
         selectedTest: null, showTestModal: false, testQuestions: [], loadingQuestions: false, testTimeLeft: 900, testTimerHandle: null,
@@ -578,6 +650,7 @@ function pallasApp() {
                     this.totalTasks = d.total_attempts || 0;
                     this.overallIQ = d.overall_iq || 100;
                     this.officialIQ = d.official_iq || null;
+                    if (d.daily) this.dailySummary = d.daily;
                 }
                 try {
                     const hRes = await fetch('/api/test/history');
@@ -587,6 +660,7 @@ function pallasApp() {
                     }
                 } catch(e) { console.error(e); }
                 
+                await this.refreshDaily();
                 // UVIJEK izračunaj hasBaseline
                 this.hasBaseline = (this.totalTasks || 0) > 0 || (this.officialIQ !== null) || (this.testHistory && this.testHistory.length > 0);
                 console.log('[REFRESH] totalTasks:', this.totalTasks, 'hasBaseline:', this.hasBaseline);
@@ -710,6 +784,10 @@ function pallasApp() {
                 }
                 this.manualDifficulty = null;
                 if (this.mode === 'practice') { this.category = this.task.category; }
+                if (this.mode === 'practice' && this.task.category) {
+                    this.lastCat = this.task.category;
+                    try { localStorage.setItem('pallas_last_cat', this.task.category); } catch (e) {}
+                }
                 this.elapsedMs = 0; this.startTime = performance.now();
                 if (this.timerHandle) clearInterval(this.timerHandle);
                 this.timerHandle = setInterval(() => { this.elapsedMs = performance.now() - this.startTime; }, 100);
@@ -1098,6 +1176,61 @@ function pallasApp() {
             if (!this.progress || this.progress.length === 0) return 1;
             let sum = this.progress.reduce((acc, p) => acc + (p.level || 1), 0);
             return Math.round(sum / this.progress.length);
+        },
+
+        async refreshDaily() {
+            try {
+                const r = await fetch('/api/daily');
+                if (r.ok) this.daily = await r.json();
+            } catch (e) { console.error(e); }
+        },
+
+        async answerDaily(idx) {
+            if (!this.daily || this.daily.answered || this.dailyLoading) return;
+            this.dailyLoading = true;
+            try {
+                const r = await fetch('/api/daily/answer', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ user_index: idx })
+                });
+                const d = await r.json().catch(() => ({}));
+                if (r.ok && d.day) {
+                    this.daily = { day: d.day, question: d.question, answered: d.answered };
+                    await this.refreshProgress();
+                } else if (r.status === 409 && d.daily) {
+                    this.daily = d.daily;
+                }
+            } catch (e) { console.error(e); }
+            finally { this.dailyLoading = false; }
+        },
+
+        getCategoryName(slug) {
+            const c = (this.categories || []).find(x => x.slug === slug);
+            return c ? c.name : slug;
+        },
+
+        getIqTrend() {
+            const h = (this.testHistory || []).filter(t => t && t.estimated_iq != null).slice(0, 6).map(t => t.estimated_iq).reverse();
+            const delta = h.length >= 2 ? (h[h.length - 1] - h[0]) : 0;
+            return { values: h, delta: delta };
+        },
+
+        getNextStep() {
+            const w = this.getWeakestCategory();
+            const lvl = w.level || 1;
+            const name = this.getCategoryName(w.slug);
+            const text = lvl >= 10
+                ? "You are at the top level (10). A round at Level 10 keeps it sharp."
+                : ("Get 3 correct in a row at Level " + lvl + " to advance to Level " + (lvl + 1) + ".");
+            return { slug: w.slug, name: name, level: lvl, accuracy: w.accuracy, text: text };
+        },
+
+        async continueLastPractice() {
+            const cat = this.lastCat || 'sequences';
+            const p = (this.progress || []).find(x => x.category_slug === cat);
+            this.category = cat; this.mode = 'practice'; this.view = 'train';
+            this.manualDifficulty = (p && p.level) ? p.level : 1;
+            await this.nextTask();
         },
 
         getWeakestCategory() {

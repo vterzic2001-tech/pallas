@@ -86,6 +86,8 @@ def init_db():
             );
             CREATE INDEX IF NOT EXISTS idx_test_run_tasks_run ON test_run_tasks(run_id);
             CREATE INDEX IF NOT EXISTS idx_test_runs_user ON test_runs(user_id, status);
+            CREATE TABLE IF NOT EXISTS user_activity (user_id INTEGER NOT NULL, day TEXT NOT NULL, PRIMARY KEY (user_id, day));
+            CREATE TABLE IF NOT EXISTS daily_answers (user_id INTEGER NOT NULL, day TEXT NOT NULL, question_id INTEGER NOT NULL, user_index INTEGER, is_correct INTEGER, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (user_id, day));
         """)
         # Migracija starijih baza: iq_tests.user_answers_json je dodan kroz razvoj
         iq_cols = [r[1] for r in c.execute("PRAGMA table_info(iq_tests)").fetchall()]
@@ -99,6 +101,9 @@ def init_db():
             c.execute("ALTER TABLE users ADD COLUMN plan TEXT DEFAULT 'free'")
         if "pro_expires_at" not in user_cols:
             c.execute("ALTER TABLE users ADD COLUMN pro_expires_at TEXT")
+        # Backfill aktivnosti iz postojecih pokusaja i testova (idempotentno)
+        c.execute("INSERT OR IGNORE INTO user_activity (user_id, day) SELECT DISTINCT user_id, date(created_at) FROM pokusaji WHERE user_id IS NOT NULL")
+        c.execute("INSERT OR IGNORE INTO user_activity (user_id, day) SELECT DISTINCT user_id, date(created_at) FROM iq_tests WHERE user_id IS NOT NULL")
 
 def seed_db():
     cats = [
@@ -1163,3 +1168,69 @@ def get_plan_counts():
             "SELECT CASE WHEN plan = 'pro' AND (pro_expires_at IS NULL OR datetime(pro_expires_at) > datetime('now')) THEN 'pro' ELSE 'free' END AS p, COUNT(*) AS n FROM users GROUP BY p"
         ).fetchall()
     return {r["p"]: r["n"] for r in rows}
+
+
+def mark_activity(user_id):
+    """Zabiljezi da je korisnik danas (UTC) bio aktivan (za streak)."""
+    with get_conn() as c:
+        c.execute("INSERT OR IGNORE INTO user_activity (user_id, day) VALUES (?, date('now'))", (user_id,))
+
+
+def get_streak(user_id):
+    """Vrati {"current": niz uzastopnih dana do danas/jucer, "active_today": bool, "best": najdulji niz, "total_days": n}."""
+    from datetime import date, timedelta
+    with get_conn() as c:
+        today = c.execute("SELECT date('now')").fetchone()[0]
+        rows = [r[0] for r in c.execute("SELECT day FROM user_activity WHERE user_id = ? ORDER BY day DESC", (user_id,)).fetchall()]
+    days = set(rows)
+    active_today = today in days
+    cur = date.fromisoformat(today)
+    if not active_today:
+        cur -= timedelta(days=1)
+    current = 0
+    while cur.isoformat() in days:
+        current += 1
+        cur -= timedelta(days=1)
+    best = 0
+    run = 0
+    prev = None
+    for d in sorted(days):
+        try:
+            dd = date.fromisoformat(d)
+        except ValueError:
+            continue
+        run = run + 1 if (prev is not None and (dd - prev).days == 1) else 1
+        if run > best:
+            best = run
+        prev = dd
+    return {"current": current, "active_today": active_today, "best": best, "total_days": len(days)}
+
+
+def get_daily_question_row(day):
+    """Deterministicno dnevno pitanje (isto za sve korisnike taj dan): banka, L5-6, sequences/analogies/matrices."""
+    import hashlib
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT id, category_slug, difficulty, stem, options_json, correct_index, rule, grid_json FROM question_bank "
+            "WHERE category_slug IN ('sequences', 'analogies', 'matrices') AND difficulty IN (5, 6) ORDER BY id"
+        ).fetchall()
+    if not rows:
+        return None
+    h = int(hashlib.sha256(str(day).encode("utf-8")).hexdigest()[:12], 16)
+    return dict(rows[h % len(rows)])
+
+
+def get_daily_answer(user_id, day):
+    with get_conn() as c:
+        r = c.execute("SELECT question_id, user_index, is_correct FROM daily_answers WHERE user_id = ? AND day = ?", (user_id, day)).fetchone()
+    return dict(r) if r else None
+
+
+def save_daily_answer(user_id, day, question_id, user_index, is_correct):
+    with get_conn() as c:
+        c.execute(
+            "INSERT INTO daily_answers (user_id, day, question_id, user_index, is_correct) VALUES (?,?,?,?,?) "
+            "ON CONFLICT(user_id, day) DO UPDATE SET question_id = excluded.question_id, user_index = excluded.user_index, is_correct = excluded.is_correct",
+            (user_id, day, question_id, user_index, 1 if is_correct else 0),
+        )
+
