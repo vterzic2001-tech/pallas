@@ -327,6 +327,55 @@ def _explain_matrix(task, user_index, is_correct):
     correct = _pretty_option(task["options"][task["correct_index"]])
     user_choice = _pretty_option(task["options"][user_index])
 
+    # --- novi tipovi matrica (dodani u banku) ---
+    if "Each row has its own shape" in rule:
+        if is_correct:
+            return (f"Correct! Each row repeats one shape across its three cells, and the fill alternates light and dark like a checkerboard. "
+                    f"The missing cell is in the third row, so it takes that row's shape with a light fill: {correct}.")
+        return (f"Not quite. Each row repeats one shape across its three cells, and the fill alternates light and dark like a checkerboard. "
+                f"You chose {user_choice}, but the cell that fits both rules is {correct}.")
+    if "Each column has its own shape" in rule:
+        if is_correct:
+            return (f"Correct! Each column repeats one shape down its three cells, and the fill alternates light and dark like a checkerboard. "
+                    f"The missing cell is in the third column, so it takes that column's shape with a light fill: {correct}.")
+        return (f"Not quite. Each column repeats one shape down its three cells, and the fill alternates light and dark like a checkerboard. "
+                f"You chose {user_choice}, but the cell that fits both rules is {correct}.")
+    if "whole rows alternate fill" in rule:
+        if is_correct:
+            return (f"Correct! Each shape appears exactly once per row and column, and whole rows alternate fill: light, dark, light. "
+                    f"The last row is light, so the answer is {correct}.")
+        return (f"Not quite. Each shape appears exactly once per row and column, and whole rows alternate fill: light, dark, light. "
+                f"You chose {user_choice}, but the cell that completes both patterns is {correct}.")
+    if "whole columns alternate fill" in rule:
+        if is_correct:
+            return (f"Correct! Each shape appears exactly once per row and column, and whole columns alternate fill: light, dark, light. "
+                    f"The third column is light, so the answer is {correct}.")
+        return (f"Not quite. Each shape appears exactly once per row and column, and whole columns alternate fill: light, dark, light. "
+                f"You chose {user_choice}, but the cell that completes both patterns is {correct}.")
+    if "each column turns every shape" in rule:
+        if is_correct:
+            return (f"Correct! Each shape appears exactly once per row and column, and each column turns every shape 90 degrees more than the column before: "
+                    f"0 degrees in the first, 90 in the second and 180 in the third. The answer is {correct}.")
+        return (f"Not quite. Shapes must appear once per row and column, and the rotation grows by 90 degrees from column to column (0, 90, 180). "
+                f"You chose {user_choice}, but the correct answer is {correct}.")
+    if "All cells hold the same shape" in rule:
+        if is_correct:
+            return (f"Correct! Every cell holds the same shape. It turns 90 degrees clockwise from one cell to the next (left to right, then top to bottom), "
+                    f"while the fill alternates in a checkerboard pattern. The answer is {correct}.")
+        return (f"Not quite. The shape stays the same in every cell, turns 90 degrees clockwise at each step and the fill alternates like a checkerboard. "
+                f"You chose {user_choice}, but the missing cell is {correct}.")
+    if "exactly one cell is light" in rule:
+        if is_correct:
+            return (f"Correct! In each row exactly one cell is light, and it moves one column to the right in every new row. "
+                    f"In the third row the light cell is the rightmost one, so the answer is {correct}.")
+        return (f"Not quite. In each row exactly one cell is light, moving one column to the right each row (column 1, then 2, then 3). "
+                f"You chose {user_choice}, but the answer is {correct}.")
+    if "one more dark cell than the row above" in rule:
+        if is_correct:
+            return (f"Correct! Each row has one more dark cell than the row above, filling from the right: 0 dark cells in the first row, "
+                    f"1 in the second row and 2 in the third. The missing cell is dark, so the answer is {correct}.")
+        return (f"Not quite. The number of dark cells grows by one per row, filling from the right (0, then 1, then 2). "
+                f"You chose {user_choice}, but the correct answer is {correct}.")
     if "Three patterns combine" in rule:
         # Level 9-10: tri nezavisna pravila
         if is_correct:

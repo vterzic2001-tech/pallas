@@ -25,7 +25,7 @@ TRAIN 5 COGNITIVE SKILLS
 • Processing Speed — solve simple problems quickly and accurately
 
 A TRAINER THAT ADAPTS TO YOU
-• 1,400+ questions across 10 difficulty levels
+• 1,700+ questions across 10 difficulty levels
 • Calibration at the start, then automatic adjustment to your level
 • Master a category by reaching Level 10 — and then prove it consistently
 • Progress dashboard: accuracy by category, average time, practice days and level per skill
