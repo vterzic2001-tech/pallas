@@ -1007,7 +1007,9 @@ function pallasApp() {
         },
 
         startSpeedTimer(difficulty) {
-            this.speedTimeLimit = Math.max(5, 16 - difficulty);
+            // Vrijeme po razini (usklađeno s tempom brzinskih testova): L1-2 10 s, L3-4 9 s, L5-8 8 s, L9 7 s, L10 6 s
+            const speedLimits = {1: 10, 2: 10, 3: 9, 4: 9, 5: 8, 6: 8, 7: 8, 8: 8, 9: 7, 10: 6};
+            this.speedTimeLimit = speedLimits[difficulty] || Math.max(6, 11 - Math.floor(difficulty / 2));
             this.speedTimeLeft = this.speedTimeLimit;
             if (this.speedTimer) clearInterval(this.speedTimer);
             this.speedTimer = setInterval(() => {
