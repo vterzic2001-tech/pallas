@@ -11,7 +11,7 @@ gunicornom, trajnom SQLite bazom i ispunjenim uvjetima za Google Play (privatnos
 | `render.yaml` | Render Blueprint (web + disk + env varijable) |
 | `.env.example` | popis svih env varijabli |
 | `.python-version` | Python 3.12.8 za hosting |
-| `data/question_bank_seed.json` | 1545 pitanja – pri prvom pokretanju se sama učitaju u praznu bazu |
+| `data/question_bank_seed.json` | 1605 pitanja – pri prvom pokretanju se sama učitaju u praznu bazu |
 | `api.py` rute `/privacy`, `/account`, `/api/account/delete`, `/.well-known/assetlinks.json` | uvjeti za Play + TWA |
 | `android/twa-manifest.json` | Bubblewrap manifest za Play aplikaciju |
 | `docs/play-listing.md`, `docs/play-data-safety.md` | tekstovi i Data Safety obrazac |
@@ -163,5 +163,5 @@ pa PWA/TWA radi i s prekidima mreže za prethodno učitane stranice.
 
 - AI objašnjenja i coach chat zovu DeepSeek – bez `DEEPSEEK_API_KEY` aplikacija radi, ali
   objašnjenja za sekvence/asocijacije vraćaju kratku poruku o nedostupnosti.
-- `question_bank` na svježoj bazi ima 1545 pitanja iz seeda; za nove zadatke izvan banke
+- `question_bank` na svježoj bazi ima 1605 pitanja iz seeda; za nove zadatke izvan banke
   treba DeepSeek ključ.

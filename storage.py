@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import sqlite3
 import random
 
@@ -168,36 +169,80 @@ def get_last_stem(user_id, category):
         r = c.execute("SELECT stem FROM zadaci WHERE user_id = ? AND category_slug = ? ORDER BY id DESC LIMIT 1", (user_id, category)).fetchone()
     return r["stem"] if r else None
 
+_RULE_SIG_RE = re.compile(r"\d+")
+
+
+def _rule_sig(rule):
+    """Potpis tipa zadatka: pravilo bez brojeva ('Multiply by 2, then add 3.' -> 'multiply by n, then add n.')."""
+    return _RULE_SIG_RE.sub("N", rule or "").strip().lower()
+
+
+def _recent_rule_sigs(c, user_id, category, limit=2):
+    rows = c.execute(
+        "SELECT rule FROM zadaci WHERE user_id = ? AND category_slug = ? ORDER BY id DESC LIMIT ?",
+        (user_id, category, limit),
+    ).fetchall()
+    return [_rule_sig(r["rule"]) for r in rows if r["rule"]]
+
+
 def get_bank_task(user_id, category, difficulty):
+    """Odaberi pitanje iz banke za (kategorija, razina), pazeci da uzastopno ne daje isti tip zadatka."""
     with get_conn() as c:
-        # 1. Pokušaj naći pitanje koje korisnik JOŠ NIJE vidio
-        query_unseen = """SELECT * FROM question_bank 
-                          WHERE category_slug = ? AND difficulty = ? 
-                          AND id NOT IN (SELECT task_id FROM user_seen_tasks WHERE user_id = ?)
-                          ORDER BY times_served ASC, RANDOM() LIMIT 5"""
-        rows = c.execute(query_unseen, (category, difficulty, user_id)).fetchall()
-        
-        is_fallback = False
-        
-        # 2. Ako nema neviđenih, uzmi bilo koje (kruženje kroz bazu)
-        if not rows:
-            is_fallback = True
-            query_all = "SELECT * FROM question_bank WHERE category_slug = ? AND difficulty = ? ORDER BY times_served ASC, RANDOM() LIMIT 5"
-            rows = c.execute(query_all, (category, difficulty)).fetchall()
-            
-        for r in rows:
-            options = json.loads(r["options_json"])
-            if category == 'matrices' and len(set(options)) < 4:
-                c.execute("DELETE FROM question_bank WHERE id = ?", (r["id"],))
-                continue
-                
-            c.execute("UPDATE question_bank SET times_served = times_served + 1 WHERE id = ?", (r["id"],))
-            
-            # Zabilježi da je korisnik vidio ovo pitanje
-            c.execute("INSERT OR REPLACE INTO user_seen_tasks (user_id, task_id) VALUES (?, ?)", (user_id, r["id"]))
-            
-            return {"category": r["category_slug"], "difficulty": r["difficulty"], "stem": r["stem"], "options": options, "correct_index": r["correct_index"], "rule": r["rule"], "derivation": r["derivation"], "why_wrong": json.loads(r["why_wrong_json"] or "{}"), "grid": json.loads(r["grid_json"] or "[]")}
-    return None
+        recent_sigs = _recent_rule_sigs(c, user_id, category, 2)
+        avoid2 = set(recent_sigs[:2])
+        avoid1 = set(recent_sigs[:1])
+
+        def fetch(only_unseen):
+            if only_unseen:
+                q = ("SELECT * FROM question_bank WHERE category_slug = ? AND difficulty = ? "
+                     "AND id NOT IN (SELECT task_id FROM user_seen_tasks WHERE user_id = ?) "
+                     "ORDER BY times_served ASC, RANDOM() LIMIT 40")
+                return c.execute(q, (category, difficulty, user_id)).fetchall()
+            q = ("SELECT * FROM question_bank WHERE category_slug = ? AND difficulty = ? "
+                 "ORDER BY times_served ASC, RANDOM() LIMIT 40")
+            return c.execute(q, (category, difficulty)).fetchall()
+
+        def pick(rows, avoid):
+            for r in rows:
+                options = json.loads(r["options_json"])
+                if category == "matrices" and len(set(options)) < 4:
+                    c.execute("DELETE FROM question_bank WHERE id = ?", (r["id"],))
+                    continue
+                if avoid and _rule_sig(r["rule"]) in avoid:
+                    continue
+                return r
+            return None
+
+        rows_unseen = fetch(True)
+        rows_all = None
+
+        # 1) nevidjeno + drugi tip od zadnja 2; 2) bilo koje + drugi tip; 3) drugi tip od zadnjeg;
+        # 4) tek onda bilo sto (npr. kad razina ima samo jedan tip zadataka)
+        chosen = pick(rows_unseen, avoid2)
+        if chosen is None:
+            rows_all = fetch(False)
+            chosen = pick(rows_all, avoid2)
+        if chosen is None:
+            chosen = pick(rows_unseen, avoid1)
+        if chosen is None:
+            if rows_all is None:
+                rows_all = fetch(False)
+            chosen = pick(rows_all, avoid1)
+        if chosen is None:
+            chosen = pick(rows_unseen, set())
+        if chosen is None:
+            if rows_all is None:
+                rows_all = fetch(False)
+            chosen = pick(rows_all, set())
+        if chosen is None:
+            return None
+
+        r = chosen
+        options = json.loads(r["options_json"])
+        c.execute("UPDATE question_bank SET times_served = times_served + 1 WHERE id = ?", (r["id"],))
+        # Zabilježi da je korisnik vidio ovo pitanje
+        c.execute("INSERT OR REPLACE INTO user_seen_tasks (user_id, task_id) VALUES (?, ?)", (user_id, r["id"]))
+        return {"category": r["category_slug"], "difficulty": r["difficulty"], "stem": r["stem"], "options": options, "correct_index": r["correct_index"], "rule": r["rule"], "derivation": r["derivation"], "why_wrong": json.loads(r["why_wrong_json"] or "{}"), "grid": json.loads(r["grid_json"] or "[]")}
 
 def save_attempt(user_id, task_id, category, difficulty, user_index, correct_index, is_correct, time_ms, explanation):
     with get_conn() as c:

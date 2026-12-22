@@ -66,6 +66,7 @@ SEQUENCE_LADDER = [
     ("Add 8 each time.", 2),
     ("Subtract % each time.", 2),
     ("Add %, then add %, alternating.", 2),
+    ("Add %, then subtract %, alternating.", 3),
     ("Multiply by 2.", 3),
     ("Multiply by 3.", 3),
     ("Divide by % each time.", 3),
@@ -80,8 +81,11 @@ SEQUENCE_LADDER = [
     ("Two interleaved sequences: odd positions add %, even positions multiply by 2.", 7),
     ("Perfect cubes (n\u00b3).", 7),
     ("Add previous two terms plus incrementing offset.", 8),
+    ("Multiply by 2, then subtract %, then %", 8),
     ("Alternate between multiply by % and add increasing number.", 9),
+    ("Multiply alternately by % and by %.", 9),
     ("Square numbers with an incrementing offset.", 10),
+    ("Add consecutive squares%", 10),
 ]
 
 

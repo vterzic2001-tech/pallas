@@ -356,6 +356,58 @@ def gen_sequences(rng):
     return items
 
 
+def gen_sequences_extra(rng):
+    """Dodatne varijante za raznolikost treninga: L3, L8, L9, L10 (po 12-16 pitanja)."""
+    items = []
+
+    def add(level, terms, answer, rule, cands):
+        items.append(_seq_item(level, terms, answer, rule, cands, rng))
+
+    # L3: Add a, then subtract b, alternating (12)
+    combos = [(3, 1), (4, 1), (5, 2), (6, 2), (3, 2), (7, 2), (4, 2), (5, 3), (6, 3), (7, 3), (8, 3), (5, 1)]
+    for i, (a, b) in enumerate(combos):
+        t0 = 2 + (i * 2) % 8
+        t = [t0]
+        for k in range(1, 5):
+            t.append(t[-1] + (a if (k - 1) % 2 == 0 else -b))
+        ans = t[-1] + a
+        add(3, t, ans, f"Add {a}, then subtract {b}, alternating.", [t[-1] - b, ans + 1, ans - 1, ans + 2, t[-1] + a + 1])
+
+    # L8: Multiply by 2, then subtract o, o+1, o+2, ... (16)
+    for i in range(16):
+        start = 3 + (i % 9)
+        o = 1 + (i // 9)
+        t = [start]
+        for k in range(1, 5):
+            t.append(t[-1] * 2 - (o + k - 1))
+        ans = t[-1] * 2 - (o + 4)
+        add(8, t, ans, f"Multiply by 2, then subtract {o}, then {o+1}, then {o+2}, and so on.",
+            [t[-1] * 2 - (o + 3), ans + 1, ans - 1, t[-1] * 2, ans + 2])
+
+    # L9: Multiply alternately by m1 and by m2 (16)
+    for (m1, m2), starts in [((2, 3), range(2, 10)), ((3, 2), range(2, 10))]:
+        for s0 in starts:
+            t = [s0]
+            for k in range(1, 5):
+                t.append(t[-1] * (m1 if (k - 1) % 2 == 0 else m2))
+            ans = t[-1] * m1
+            add(9, t, ans, f"Multiply alternately by {m1} and by {m2}.",
+                [t[-1] * m2, ans + m1, ans - m1, t[-1] + m1, ans + 1])
+
+    # L10: Add consecutive squares (16)
+    for i in range(16):
+        k0 = 1 + (i // 8)
+        s0 = 1 + (i % 8)
+        t = [s0]
+        for k in range(k0, k0 + 4):
+            t.append(t[-1] + k * k)
+        ans = t[-1] + (k0 + 4) ** 2
+        gaps = ", ".join("+" + str(k * k) for k in range(k0, k0 + 5))
+        add(10, t, ans, f"Add consecutive squares ({gaps}).",
+            [t[-1] + (k0 + 3) ** 2, ans + 1, ans - 1, ans + 2, t[-1] + (k0 + 4)])
+    return items
+
+
 # =====================================================================
 # PROCESSING SPEED
 # =====================================================================
@@ -617,6 +669,14 @@ def main():
 
     # sequences (dedupe by stem)
     for item in gen_sequences(rng):
+        key = item["stem"].strip().lower()
+        if key in existing_stems:
+            continue
+        existing_stems.add(key)
+        new_items.append(item)
+
+    # dodatne varijante sekvenci (raznolikost po razinama)
+    for item in gen_sequences_extra(rng):
         key = item["stem"].strip().lower()
         if key in existing_stems:
             continue
