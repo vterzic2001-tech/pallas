@@ -90,6 +90,20 @@ def _pro_price():
     return os.getenv("PRO_PRICE_EUR", "2.99")
 
 
+def _percentile_min_show():
+    """Percentil i rang se prikazuju samo ako je percentil >= ovog praga (default 50 = bolji od pola).
+    Ispod praga se ne prikazuju nista - da se korisnika ne demotivira."""
+    return max(1, min(99, _int_env("IQ_PERCENTILE_MIN_SHOW", 50)))
+
+
+def _visible_iq_stats(estimated_iq, exclude_test_id=None):
+    """Kao storage.get_iq_stats, ali vraca percentile/rank None ako je percentil ispod praga za prikaz."""
+    stats = storage.get_iq_stats(estimated_iq, exclude_test_id=exclude_test_id)
+    if stats["percentile"] is not None and stats["percentile"] < _percentile_min_show():
+        return {"percentile": None, "rank": None, "total": stats["total"]}
+    return stats
+
+
 def _billing_enabled():
     """Naplata (Google Play Billing) je ukljucena tek kad je BILLING_ENABLED=1.
     Dok je iskljucena, nema paywalla ni Pro poruka: sve je otvoreno i besplatno, a /pro samo skuplja interes."""
@@ -729,7 +743,7 @@ def _finalize_test_run(run_id):
     task_ids = [r["task_id"] for r in answered]
     user_answers = [r["user_index"] for r in answered]
     test_id = storage.save_iq_test(run["user_id"], score, cfg["max_score"], elapsed_ms, estimated_iq, task_ids, user_answers)
-    stats = storage.get_iq_stats(estimated_iq, exclude_test_id=test_id)
+    stats = _visible_iq_stats(estimated_iq, exclude_test_id=test_id)
     return {"ok": True, "test_id": test_id, "score": score, "total": cfg["max_score"], "estimated_iq": estimated_iq,
             "percentile": stats["percentile"], "rank": stats["rank"], "ranked_total": stats["total"]}
 
@@ -1045,7 +1059,7 @@ def shared_result(token):
     if not test:
         return render_template("share.html", not_found=True, site_url=_site_url(), play_url=_play_url()), 404
     cats = storage.get_shared_test_breakdown(test)
-    stats = storage.get_iq_stats(test.get("estimated_iq"), exclude_test_id=test.get("id"))
+    stats = _visible_iq_stats(test.get("estimated_iq"), exclude_test_id=test.get("id"))
     return render_template("share.html", not_found=False, test=test, cats=cats, stats=stats, site_url=_site_url(), play_url=_play_url())
 
 
