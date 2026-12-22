@@ -45,7 +45,7 @@ def init_db():
             );
             CREATE INDEX IF NOT EXISTS idx_entitlements_user ON entitlements(user_id);
             CREATE TABLE IF NOT EXISTS user_seen_tasks (user_id INTEGER NOT NULL, task_id INTEGER NOT NULL, seen_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (user_id, task_id));
-            CREATE TABLE IF NOT EXISTS level_mastery (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, category_slug TEXT NOT NULL, level INTEGER NOT NULL, mastered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, UNIQUE(user_id, category_slug, level));
+            CREATE TABLE IF NOT EXISTS level_mastery (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, category_slug TEXT NOT NULL, level INTEGER NOT NULL, mastered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, announced INTEGER DEFAULT 0, UNIQUE(user_id, category_slug, level));
             CREATE TABLE IF NOT EXISTS question_bank (id INTEGER PRIMARY KEY AUTOINCREMENT, category_slug TEXT NOT NULL, difficulty INTEGER NOT NULL, stem TEXT NOT NULL, options_json TEXT NOT NULL, correct_index INTEGER NOT NULL, rule TEXT NOT NULL, derivation TEXT, why_wrong_json TEXT, grid_json TEXT, times_served INTEGER DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
             CREATE INDEX IF NOT EXISTS idx_pokusaji_user ON pokusaji(user_id);
             CREATE TABLE IF NOT EXISTS calibration_log (
@@ -101,6 +101,10 @@ def init_db():
             c.execute("ALTER TABLE users ADD COLUMN plan TEXT DEFAULT 'free'")
         if "pro_expires_at" not in user_cols:
             c.execute("ALTER TABLE users ADD COLUMN pro_expires_at TEXT")
+        mastery_cols = [r[1] for r in c.execute("PRAGMA table_info(level_mastery)").fetchall()]
+        if "announced" not in mastery_cols:
+            # starije mastery oznake nikad nisu bile prikazane korisniku -> announced=0
+            c.execute("ALTER TABLE level_mastery ADD COLUMN announced INTEGER DEFAULT 0")
         # Backfill aktivnosti iz postojecih pokusaja i testova (idempotentno)
         c.execute("INSERT OR IGNORE INTO user_activity (user_id, day) SELECT DISTINCT user_id, date(created_at) FROM pokusaji WHERE user_id IS NOT NULL")
         c.execute("INSERT OR IGNORE INTO user_activity (user_id, day) SELECT DISTINCT user_id, date(created_at) FROM iq_tests WHERE user_id IS NOT NULL")
@@ -728,35 +732,43 @@ def start_calibration_clean(user_id, category, starting_level):
 
 
 def check_and_mark_mastery(user_id, category):
-    """Provjeri je li zadnja 3 pokusaja na Levelu 10 sva točna. Ako da, označi mastery."""
+    """Level 10 mastery: 3 correct in a row at Level 10.
+
+    Vraca {"category", "level": 10} kad je svjeza serija od 3 tocna u nizu na Levelu 10
+    upravo zavrsena (4. odostraga nije Level 10 tocan), ili prvi put kad mastery jos
+    nije bio prikazan korisniku (announced=0). Tako se poruka ne ponavlja na svaki
+    sljedeci tocan odgovor u istoj seriji, ali se javi ponovno nakon novog niza.
+    """
     with get_conn() as c:
         rows = c.execute(
-            "SELECT difficulty, is_correct FROM pokusaji WHERE user_id = ? AND category_slug = ? ORDER BY id DESC LIMIT 3",
+            "SELECT difficulty, is_correct FROM pokusaji WHERE user_id = ? AND category_slug = ? ORDER BY id DESC LIMIT 4",
             (user_id, category)
         ).fetchall()
-        
+
         if len(rows) < 3:
             return None
-        
-        # Sva 3 moraju biti Level 10
-        if not all(r["difficulty"] == 10 for r in rows):
+
+        last3 = rows[:3]
+        # Sva 3 moraju biti Level 10 i točna
+        if not all(r["difficulty"] == 10 and r["is_correct"] for r in last3):
             return None
-        
-        # Sva 3 moraju biti točna
-        if not all(r["is_correct"] for r in rows):
-            return None
-        
-        # Provjeri je li već označeno
+
+        fresh_streak = len(rows) >= 4 and not (rows[3]["difficulty"] == 10 and rows[3]["is_correct"])
         existing = c.execute(
-            "SELECT id FROM level_mastery WHERE user_id = ? AND category_slug = ? AND level = 10",
+            "SELECT id, announced FROM level_mastery WHERE user_id = ? AND category_slug = ? AND level = 10",
             (user_id, category)
         ).fetchone()
-        
-        if existing:
-            return None  # Već označeno, ne ponavljaj
-        
+
+        if existing and existing["announced"] and not fresh_streak:
+            return None  # vec prikazano, serija se nastavlja
+
+        if not existing:
+            c.execute(
+                "INSERT INTO level_mastery (user_id, category_slug, level, announced) VALUES (?, ?, 10, 0)",
+                (user_id, category)
+            )
         c.execute(
-            "INSERT INTO level_mastery (user_id, category_slug, level) VALUES (?, ?, 10)",
+            "UPDATE level_mastery SET announced = 1 WHERE user_id = ? AND category_slug = ? AND level = 10",
             (user_id, category)
         )
         return {"category": category, "level": 10}

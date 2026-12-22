@@ -314,6 +314,7 @@
                           :class="speedTimeLeft <= 3 ? 'bg-red-100 text-red-600 animate-pulse' : 'bg-orange-100 text-orange-600'"
                           x-text="'⏱ ' + speedTimeLeft + 's'"></span>
                     <span class="text-gray-400" x-text="task && ('Level ' + task.difficulty + ' / 10')"></span>
+                    <span x-show="task && task.difficulty === 10 && (mastered[task.category] || []).includes(10)" class="px-2 py-1 rounded-full bg-amber-50 text-amber-600 font-bold">🏆 Mastered</span>
                 </div>
                 </div>
 
@@ -380,7 +381,18 @@
                             <b>✅ Calibrated!</b><br>
                             Your level is set to <b><span x-text="result?.calibration?.next_level"></span></b>. You can now progress normally.
                         </div>
-                        <button @click="nextTask()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-4 rounded-2xl font-bold text-lg shadow-lg mt-2" x-text="(result && result.level_mastered) ? 'Finish Level 10' : 'Next Task'"></button>
+                        <div x-show="result && result.level_mastered" class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 text-center space-y-1">
+                            <div class="text-3xl">🏆</div>
+                            <div class="font-extrabold text-amber-600 text-lg">Level 10 Mastered!</div>
+                            <p class="text-xs text-amber-600 font-medium">3 correct in a row at the highest level — you have mastered <b class="capitalize" x-text="result && result.level_mastered ? result.level_mastered.category : ''"></b> at Level 10.</p>
+                        </div>
+                        <div x-show="!(result && result.level_mastered)">
+                            <button @click="nextTask()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-4 rounded-2xl font-bold text-lg shadow-lg mt-2">Next Task</button>
+                        </div>
+                        <div x-show="result && result.level_mastered" class="space-y-2 mt-2">
+                            <button @click="nextTask()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-4 rounded-2xl font-bold text-lg shadow-lg">Keep Practicing Level 10</button>
+                            <button @click="view = 'dashboard'; refreshProgress();" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-2xl font-bold">Back to Dashboard</button>
+                        </div>
                 </div>
             </div>
             
@@ -584,7 +596,6 @@ function pallasApp() {
         setupCategory: 'sequences', setupLevel: 3,
         memoryPhase: 'answer', memoryTimeLeft: 0, memoryTimer: null,
         speedTimeLeft: 0, speedTimer: null, speedTimeLimit: 0,
-        showMasteryModal: false, masteryInfo: null, pendingMastery: null,
         showCalibrationModal: false,
         pendingCalibrationModal: false, calibrationStatus: {}, calibrationModalInfo: null,
         categories: [
@@ -672,14 +683,13 @@ function pallasApp() {
         },
 
         async selectCategory(slug) {
-            this.category = slug; this.task = null; this.answered = false; this.result = null; this.pendingMastery = null;
+            this.category = slug; this.task = null; this.answered = false; this.result = null;
             await this.nextTask();
         },
 
         async startTest(mode) {
             mode = mode || 'quick';
             this.testMode = mode;
-            this.pendingMastery = null;
             this.mode = 'test';
             this.view = 'train';
             localStorage.setItem('pallas_visited', 'true');
@@ -740,12 +750,6 @@ function pallasApp() {
             this.chatMessages = [];
             this.chatInput = '';
             localStorage.setItem('pallas_visited', 'true');
-            if (this.pendingMastery) {
-                const info = this.pendingMastery;
-                this.pendingMastery = null;
-                this.handleMastery(info);
-                return;
-            }
             this.loading = true; this.answered = false; this.result = null;
             
             // Ako je kalibracija završila, prikaži modal PRIJE novog zadatka
@@ -834,10 +838,6 @@ function pallasApp() {
             }
             this.result = await r.json();
             console.log('[ANSWER] Result:', this.result);
-            if (this.result && this.result.level_mastered) {
-                this.pendingMastery = this.result.level_mastered;
-                console.log('[MASTERY] Level 10 mastered:', this.pendingMastery);
-            }
 
             if (this.result) {
                 await this.refreshProgress();
@@ -1095,17 +1095,7 @@ function pallasApp() {
             this.manualDifficulty = this.setupLevel;
             this.mode = 'practice';
             this.view = 'train';
-            this.pendingMastery = null;
             this.nextTask();
-        },
-
-        handleMastery(info) {
-            this.masteryInfo = info;
-            this.showMasteryModal = true;
-        },
-
-        closeMastery() {
-            this.showMasteryModal = false;
         },
 
         startMemoryStudy() {
@@ -1244,7 +1234,6 @@ function pallasApp() {
             const p = (this.progress || []).find(x => x.category_slug === cat);
             this.category = cat; this.mode = 'practice'; this.view = 'train';
             this.manualDifficulty = (p && p.level) ? p.level : 1;
-            this.pendingMastery = null;
             await this.nextTask();
         },
 
@@ -1262,7 +1251,6 @@ function pallasApp() {
             let weak = this.getWeakestCategory();
             this.category = weak.slug; this.mode = 'practice'; this.view = 'train';
             this.manualDifficulty = weak.level;
-            this.pendingMastery = null;
             await this.nextTask();
         },
 
@@ -1296,7 +1284,6 @@ function pallasApp() {
             this.category = category;
             this.mode = 'practice';
             this.view = 'train';
-            this.pendingMastery = null;
             await this.nextTask();
         },
     
@@ -1329,7 +1316,6 @@ function pallasApp() {
                 this.category = nextCategory;
                 this.mode = 'practice';
                 this.view = 'train';
-                this.pendingMastery = null;
                 
                 console.log('[CALIBRATION] Loading task for category:', nextCategory);
                 await this.nextTask();
@@ -1390,30 +1376,6 @@ function pallasApp() {
                     <button @click="closeAllCalibrated()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold mt-4 transition-colors">Start Training</button>
                 </div>
             </template>
-        </div>
-    </div>
-
-
-    <!-- MASTERY MODAL -->
-    <div x-show="showMasteryModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" x-cloak>
-        <div class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl text-center space-y-4">
-            <div class="text-6xl mb-2">🏆</div>
-            <h3 class="text-2xl font-extrabold text-gray-800">Level 10 Mastered!</h3>
-            <p class="text-sm text-gray-600">
-                You've answered 3 correct in a row at the highest level (<b class="capitalize" x-text="masteryInfo?.category"></b>).
-            </p>
-            <p class="text-sm text-gray-500">
-                You've demonstrated mastery at the maximum level. What would you like to do next?
-            </p>
-            <div class="space-y-2 mt-4">
-                
-                <button @click="closeMastery(); nextTask();" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold transition-colors">
-                    Keep Practicing Level 10
-                </button>
-                <button @click="closeMastery(); view = 'dashboard'; refreshProgress();" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-2xl font-bold transition-colors">
-                    Back to Dashboard
-                </button>
-            </div>
         </div>
     </div>
 
