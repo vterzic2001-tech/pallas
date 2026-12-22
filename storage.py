@@ -1028,6 +1028,30 @@ def set_test_share_token(test_id, user_id, token):
     return r["share_token"] if r else None
 
 
+def get_iq_stats(estimated_iq, exclude_test_id=None, min_others=5):
+    """Percentil i rang za estimated IQ u odnosu na sve spremljene IQ testove (samo quick/full, total 105/210).
+    Vraca {"percentile": int|None, "rank": int|None, "total": int}; percentile/rang su None dok je manje od min_others drugih rezultata.
+    Percentil = udio drugih rezultata strogo losijih + pola izjednacenih (0..99). Rang = 1 + broj strogo boljih rezultata."""
+    if estimated_iq is None:
+        return {"percentile": None, "rank": None, "total": 0}
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT estimated_iq FROM iq_tests WHERE estimated_iq IS NOT NULL AND total IN (105, 210) AND id != ?",
+            (exclude_test_id if exclude_test_id is not None else -1,),
+        ).fetchall()
+    vals = [r["estimated_iq"] for r in rows]
+    others = len(vals)
+    total = others + (1 if exclude_test_id is not None else 0)
+    if others < min_others:
+        return {"percentile": None, "rank": None, "total": total}
+    lower = sum(1 for v in vals if v < estimated_iq)
+    equal = sum(1 for v in vals if v == estimated_iq)
+    pct = int(round(100.0 * (lower + 0.5 * equal) / others))
+    pct = max(0, min(99, pct))
+    rank = 1 + sum(1 for v in vals if v > estimated_iq)
+    return {"percentile": pct, "rank": rank, "total": total}
+
+
 def get_shared_test(token):
     if not token:
         return None

@@ -729,7 +729,9 @@ def _finalize_test_run(run_id):
     task_ids = [r["task_id"] for r in answered]
     user_answers = [r["user_index"] for r in answered]
     test_id = storage.save_iq_test(run["user_id"], score, cfg["max_score"], elapsed_ms, estimated_iq, task_ids, user_answers)
-    return {"ok": True, "test_id": test_id, "score": score, "total": cfg["max_score"], "estimated_iq": estimated_iq}
+    stats = storage.get_iq_stats(estimated_iq, exclude_test_id=test_id)
+    return {"ok": True, "test_id": test_id, "score": score, "total": cfg["max_score"], "estimated_iq": estimated_iq,
+            "percentile": stats["percentile"], "rank": stats["rank"], "ranked_total": stats["total"]}
 
 
 TEST_CATEGORIES = ["sequences", "analogies", "matrices", "working_memory", "processing_speed"]
@@ -1043,7 +1045,8 @@ def shared_result(token):
     if not test:
         return render_template("share.html", not_found=True, site_url=_site_url(), play_url=_play_url()), 404
     cats = storage.get_shared_test_breakdown(test)
-    return render_template("share.html", not_found=False, test=test, cats=cats, site_url=_site_url(), play_url=_play_url())
+    stats = storage.get_iq_stats(test.get("estimated_iq"), exclude_test_id=test.get("id"))
+    return render_template("share.html", not_found=False, test=test, cats=cats, stats=stats, site_url=_site_url(), play_url=_play_url())
 
 
 @app.route("/.well-known/assetlinks.json")

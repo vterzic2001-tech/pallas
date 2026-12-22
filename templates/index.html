@@ -228,6 +228,7 @@
                 <div class="flex justify-center my-4"><img src="/static/avatars/male_happy.jpg" class="w-24 h-24 rounded-full object-cover border-4 border-pink-200 shadow-xl"></div>
                 <div class="text-6xl font-black text-pink-500 py-2" x-text="estimatedIQ"></div>
                 <p class="font-bold text-gray-600">Estimated IQ Score</p>
+                <p x-show="testPercentile !== null" class="text-sm font-extrabold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-2xl px-3 py-2">Better than <span x-text="testPercentile"></span>% of PALLAS test takers<span x-show="testRank" class="block text-xs font-bold text-indigo-400 mt-0.5">#<span x-text="testRank"></span> of <span x-text="testRankedTotal"></span> test results</span></p>
                 <p class="text-sm text-gray-500 font-medium">Score: <span x-text="testScore" class="font-bold text-gray-800"></span> / <span x-text="testMaxScore" class="font-bold text-gray-800"></span> pts</p>
                 <div class="pt-2 space-y-2.5">
                     <button @click="shareResult()" :disabled="sharing" class="w-full bg-pink-500 hover:bg-pink-600 disabled:bg-gray-300 text-white py-3.5 rounded-2xl font-extrabold text-lg shadow-lg shadow-pink-500/30 transition-colors" x-text="sharing ? 'Creating link...' : 'Share my result'"></button>
@@ -527,6 +528,7 @@ function pallasApp() {
         testActive: false, testFinished: false, testIndex: 0, testScore: 0, estimatedIQ: 100,
         testRunId: null, testFinishing: false, testTotalTime: 0, testTotalQuestions: 15, showTestPicker: false,
         lastTestId: null, sharing: false, shareCopied: false,
+        testPercentile: null, testRank: null, testRankedTotal: 0,
         planInfo: null, proModal: { show: false, title: '', message: '' },
         overallIQ: 100, officialIQ: null,
         hasBaseline: false,
@@ -611,6 +613,7 @@ function pallasApp() {
             this.testTotalTime = 0;
             this.testRunId = null;
             this.estimatedIQ = 100;
+            this.testPercentile = null; this.testRank = null; this.testRankedTotal = 0;
             this.lastTestId = null;
             this.sharing = false;
             this.shareCopied = false;
@@ -840,6 +843,9 @@ function pallasApp() {
                     this.testScore = result.score;
                     this.testMaxScore = result.total;
                     this.estimatedIQ = result.estimated_iq;
+                    this.testPercentile = (result.percentile !== undefined && result.percentile !== null) ? result.percentile : null;
+                    this.testRank = result.rank || null;
+                    this.testRankedTotal = result.ranked_total || 0;
                     this.lastTestId = result.test_id || null;
                     this.testActive = false;
                     this.testFinished = true;
