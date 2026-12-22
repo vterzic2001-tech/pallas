@@ -423,32 +423,34 @@ def gen_processing_speed(rng):
         ans = a * 3 + b
         return f"{a} \u00d7 3 + {b}", ans, [ans + 1, ans - 1, a * 3 - b, ans + 3, ans - 2]
 
-    def l6():  # a / b (cijeli broj)
-        div, q = rng.randint(3, 9), rng.randint(3, 9)
-        return f"{div * q} \u00f7 {div}", q, [q + 1, q - 1, q + 2, q * 2, div]
+    def l6():  # a / b (cijeli broj, veci kvocijent)
+        div, q = rng.randint(4, 9), rng.randint(6, 12)
+        return f"{div * q} \u00f7 {div}", q, [q + 1, q - 1, q + 2, q * 2, div, q + 3]
 
-    def l7():  # a + b x c (prednost mnozenja)
-        a, b, c = rng.randint(1, 20), rng.randint(2, 5), rng.randint(2, 5)
+    def l7():  # a + b x c (prednost mnozenja, dvoznamenkasti a)
+        a, b, c = rng.randint(10, 50), rng.randint(3, 9), rng.randint(3, 9)
         ans = a + b * c
-        return f"{a} + {b} \u00d7 {c}", ans, [(a + b) * c, ans + 1, ans - 1, ans + 2, ans - 2]
+        return f"{a} + {b} \u00d7 {c}", ans, [(a + b) * c, ans + 1, ans - 1, ans + 10, a + b + c]
 
-    def l8():  # a x b - c
-        a, b, c = rng.randint(11, 25), rng.randint(3, 6), rng.randint(2, 9)
+    def l8():  # a x b - c (dvoznamenkasti x jednoznamenkasti, oduzmi dvoznamenkasti)
+        a, b = rng.randint(13, 29), rng.randint(4, 9)
+        c = rng.randint(12, min(60, a * b - 10))
         ans = a * b - c
-        return f"{a} \u00d7 {b} - {c}", ans, [ans + 1, ans - 1, ans + 10, ans - 10, a * b + c]
+        return f"{a} \u00d7 {b} - {c}", ans, [a * b + c, ans + 1, ans - 1, ans + 10, ans - 10]
 
-    def l9():  # a x b + c (veci brojevi)
-        a, b, c = rng.randint(12, 30), rng.randint(4, 9), rng.randint(5, 20)
-        ans = a * b + c
-        return f"{a} \u00d7 {b} + {c}", ans, [ans + 1, ans - 1, ans + 10, ans - 10, a * b - c]
+    def l9():  # (a + b) x c (zagrada!)
+        a, b, c = rng.randint(12, 35), rng.randint(3, 9), rng.randint(4, 9)
+        ans = (a + b) * c
+        return f"({a} + {b}) \u00d7 {c}", ans, [a + b * c, ans + c, ans - c, ans + 1, ans - 1]
 
-    def l10():  # a x b - c x d
-        a, b, c, d = rng.randint(6, 15), rng.randint(2, 4), rng.randint(2, 6), rng.randint(2, 4)
-        ans = a * b - c * d
-        if ans <= 0:
-            a += 5
+    def l10():  # a x b - c x d (dva dvoznamenkasta umnoska)
+        while True:
+            a, c = rng.randint(11, 19), rng.randint(11, 19)
+            b, d = rng.randint(3, 8), rng.randint(3, 8)
             ans = a * b - c * d
-        return f"{a} \u00d7 {b} - {c} \u00d7 {d}", ans, [ans + 1, ans - 1, ans + 2, a * b + c * d, ans - 2]
+            if ans > 0:
+                break
+        return f"{a} \u00d7 {b} - {c} \u00d7 {d}", ans, [a * b + c * d, a * b - c * d + d, ans + 1, ans - 1, ans + 10]
 
     for level, make in [(1, l1), (2, l2), (3, l3), (4, l4), (5, l5), (6, l6), (7, l7), (8, l8), (9, l9), (10, l10)]:
         fill(level, 40, make)

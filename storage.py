@@ -874,21 +874,24 @@ def generate_processing_speed_python(difficulty):
         a, b = random.randint(4, 9), random.randint(2, 9)
         expr, correct = f"{a} \u00d7 3 + {b}", a * 3 + b
     elif d == 6:
-        div, q = random.randint(3, 9), random.randint(3, 9)
+        div, q = random.randint(4, 9), random.randint(6, 12)
         expr, correct = f"{div * q} \u00f7 {div}", q
     elif d == 7:
-        a, b, c = random.randint(1, 20), random.randint(2, 5), random.randint(2, 5)
+        a, b, c = random.randint(10, 50), random.randint(3, 9), random.randint(3, 9)
         expr, correct = f"{a} + {b} \u00d7 {c}", a + b * c
     elif d == 8:
-        a, b, c = random.randint(11, 25), random.randint(3, 6), random.randint(2, 9)
+        a, b = random.randint(13, 29), random.randint(4, 9)
+        c = random.randint(12, min(60, a * b - 10))
         expr, correct = f"{a} \u00d7 {b} - {c}", a * b - c
     elif d == 9:
-        a, b, c = random.randint(12, 30), random.randint(4, 9), random.randint(5, 20)
-        expr, correct = f"{a} \u00d7 {b} + {c}", a * b + c
+        a, b, c = random.randint(12, 35), random.randint(3, 9), random.randint(4, 9)
+        expr, correct = f"({a} + {b}) \u00d7 {c}", (a + b) * c
     else:
-        a, b, c, dd = random.randint(6, 15), random.randint(2, 4), random.randint(2, 6), random.randint(2, 4)
-        if a * b - c * dd <= 0:
-            a += 5
+        while True:
+            a, c = random.randint(11, 19), random.randint(11, 19)
+            b, dd = random.randint(3, 8), random.randint(3, 8)
+            if a * b - c * dd > 0:
+                break
         expr, correct = f"{a} \u00d7 {b} - {c} \u00d7 {dd}", a * b - c * dd
 
     stem = f"Quick math: {expr} = ?"
