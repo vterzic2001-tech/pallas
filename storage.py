@@ -896,7 +896,7 @@ def generate_working_memory_python(difficulty):
     }
 
 def generate_processing_speed_python(difficulty):
-    """Testira brzinu procesiranja - jedan tip racuna po razini (L1..L10), isto kao u banci."""
+    """Testira brzinu procesiranja - po razini dva srodna tipa racuna (kao u banci)."""
     d = max(1, min(10, int(difficulty)))
     if d == 1:
         if random.random() < 0.5:
@@ -907,37 +907,73 @@ def generate_processing_speed_python(difficulty):
             b = random.randint(1, min(9, a - 1))
             expr, correct = f"{a} - {b}", a - b
     elif d == 2:
-        a, b, c = random.randint(10, 30), random.randint(3, 9), random.randint(3, 9)
-        expr, correct = f"{a} + {b} + {c}", a + b + c
+        a, b = random.randint(10, 30), random.randint(3, 9)
+        if random.random() < 0.5:
+            c = random.randint(3, 9)
+            expr, correct = f"{a} + {b} + {c}", a + b + c
+        else:
+            c = random.randint(2, 8)
+            expr, correct = f"{a} + {b} - {c}", a + b - c
     elif d == 3:
         a, b, c = random.randint(35, 60), random.randint(3, 9), random.randint(2, 8)
-        expr, correct = f"{a} - {b} - {c}", a - b - c
+        if random.random() < 0.5:
+            expr, correct = f"{a} - {b} - {c}", a - b - c
+        else:
+            expr, correct = f"{a} - {b} + {c}", a - b + c
     elif d == 4:
         a, b = random.randint(6, 12), random.randint(2, 7)
-        expr, correct = f"{a} \u00d7 2 - {b}", a * 2 - b
+        if random.random() < 0.5:
+            expr, correct = f"{a} \u00d7 2 - {b}", a * 2 - b
+        else:
+            expr, correct = f"{a} \u00d7 2 + {b}", a * 2 + b
     elif d == 5:
         a, b = random.randint(4, 9), random.randint(2, 9)
-        expr, correct = f"{a} \u00d7 3 + {b}", a * 3 + b
+        if random.random() < 0.5:
+            expr, correct = f"{a} \u00d7 3 + {b}", a * 3 + b
+        else:
+            expr, correct = f"{a} \u00d7 3 - {b}", a * 3 - b
     elif d == 6:
-        div, q = random.randint(4, 9), random.randint(6, 12)
-        expr, correct = f"{div * q} \u00f7 {div}", q
+        div = random.randint(4, 9)
+        if random.random() < 0.5:
+            q = random.randint(6, 12)
+            expr, correct = f"{div * q} \u00f7 {div}", q
+        else:
+            q, c = random.randint(4, 9), random.randint(2, 9)
+            expr, correct = f"{div * q} \u00f7 {div} + {c}", q + c
     elif d == 7:
-        a, b, c = random.randint(10, 50), random.randint(3, 9), random.randint(3, 9)
-        expr, correct = f"{a} + {b} \u00d7 {c}", a + b * c
+        b, c = random.randint(3, 9), random.randint(3, 9)
+        if random.random() < 0.5:
+            a = random.randint(10, 50)
+            expr, correct = f"{a} + {b} \u00d7 {c}", a + b * c
+        else:
+            ans = random.randint(5, 40)
+            a = b * c + ans
+            expr, correct = f"{a} - {b} \u00d7 {c}", ans
     elif d == 8:
         a, b = random.randint(13, 29), random.randint(4, 9)
-        c = random.randint(12, min(60, a * b - 10))
-        expr, correct = f"{a} \u00d7 {b} - {c}", a * b - c
+        if random.random() < 0.5:
+            c = random.randint(12, min(60, a * b - 10))
+            expr, correct = f"{a} \u00d7 {b} - {c}", a * b - c
+        else:
+            c = random.randint(12, 60)
+            expr, correct = f"{a} \u00d7 {b} + {c}", a * b + c
     elif d == 9:
         a, b, c = random.randint(12, 35), random.randint(3, 9), random.randint(4, 9)
-        expr, correct = f"({a} + {b}) \u00d7 {c}", (a + b) * c
+        if random.random() < 0.5:
+            expr, correct = f"({a} + {b}) \u00d7 {c}", (a + b) * c
+        else:
+            a, b, c = random.randint(4, 9), random.randint(3, 9), random.randint(3, 9)
+            expr, correct = f"{a} \u00d7 ({b} + {c})", a * (b + c)
     else:
-        while True:
-            a, c = random.randint(11, 19), random.randint(11, 19)
-            b, dd = random.randint(3, 8), random.randint(3, 8)
-            if a * b - c * dd > 0:
-                break
-        expr, correct = f"{a} \u00d7 {b} - {c} \u00d7 {dd}", a * b - c * dd
+        a, c = random.randint(11, 19), random.randint(11, 19)
+        b, dd = random.randint(3, 8), random.randint(3, 8)
+        if random.random() < 0.5:
+            while a * b - c * dd <= 0:
+                a, c = random.randint(11, 19), random.randint(11, 19)
+                b, dd = random.randint(3, 8), random.randint(3, 8)
+            expr, correct = f"{a} \u00d7 {b} - {c} \u00d7 {dd}", a * b - c * dd
+        else:
+            expr, correct = f"{a} \u00d7 {b} + {c} \u00d7 {dd}", a * b + c * dd
 
     stem = f"Quick math: {expr} = ?"
     rule = f"{expr} = {correct}."

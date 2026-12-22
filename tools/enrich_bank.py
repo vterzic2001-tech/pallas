@@ -189,8 +189,38 @@ def matrix_dark_from_right(rng):
     return _mat_item(8, cells, correct, dist, rule, rng)
 
 
-MATRIX_GENS = [(matrix_row_checker, 14), (matrix_col_checker, 14), (matrix_latin_row_fill, 14), (matrix_latin_col_fill, 14),
-               (matrix_latin_col_rot, 14), (matrix_same_rot_checker, 14), (matrix_one_light_row, 14), (matrix_dark_from_right, 14)]
+def matrix_col_own_row_fill(rng):
+    """L2: svaki stupac ima svoj oblik, a cijeli redovi izmjenjuju ispunu (light, dark, light)."""
+    shapes = rng.sample(SHAPES, 3)
+    cells = [[tok(shapes[c], "dark" if r == 1 else "light") for c in range(3)] for r in range(3)]
+    cells[2][2] = "?"
+    correct = tok(shapes[2], "light")
+    dist = [tok(shapes[2], "dark"), tok(shapes[0], "light"), tok(shapes[1], "light")]
+    rule = "Each column has its own shape, and whole rows alternate fill: light, dark, light."
+    return _mat_item(2, cells, correct, dist, rule, rng)
+
+
+def matrix_latin_one_shape_dark(rng):
+    """L4: Latin kvadrat + jedan od tri oblika je uvijek tamne ispune."""
+    shapes = rng.sample(SHAPES, 3)
+    dark_shape = rng.choice(shapes)
+    def fill_of(s):
+        return "dark" if s == dark_shape else "light"
+    cells = [[tok(_latin(r, c, shapes), fill_of(_latin(r, c, shapes))) for c in range(3)] for r in range(3)]
+    missing = _latin(2, 2, shapes)
+    fill = fill_of(missing)
+    other_fill = "light" if fill == "dark" else "dark"
+    cells[2][2] = "?"
+    correct = tok(missing, fill)
+    wrong_shapes = [x for x in shapes if x != missing]
+    dist = [tok(missing, other_fill), tok(wrong_shapes[0], fill_of(wrong_shapes[0])), tok(wrong_shapes[1], fill_of(wrong_shapes[1]))]
+    rule = "Each shape appears exactly once per row and column. One shape is always dark; the other two are always light."
+    return _mat_item(4, cells, correct, dist, rule, rng)
+
+
+MATRIX_GENS = [(matrix_row_checker, 14), (matrix_col_checker, 14), (matrix_col_own_row_fill, 14), (matrix_latin_row_fill, 14),
+               (matrix_latin_col_fill, 14), (matrix_latin_one_shape_dark, 14), (matrix_latin_col_rot, 14),
+               (matrix_same_rot_checker, 14), (matrix_one_light_row, 14), (matrix_dark_from_right, 14)]
 
 
 # --- teski tipovi za L9/L10 (tri pravila) ---
@@ -431,7 +461,7 @@ def _ps_item(rng, level, expr, ans, cands):
 
 
 def gen_processing_speed(rng):
-    """L1..L10: svaka razina ima JEDNU vrstu racuna (40 razlicitih izraza po razini)."""
+    """L1..L10: svaka razina ima DVA srodna tipa racuna (po 20 izraza), da trening ne bude jednolican."""
     items = []
     seen = set()
 
@@ -504,8 +534,59 @@ def gen_processing_speed(rng):
                 break
         return f"{a} \u00d7 {b} - {c} \u00d7 {d}", ans, [a * b + c * d, a * b - c * d + d, ans + 1, ans - 1, ans + 10]
 
-    for level, make in [(1, l1), (2, l2), (3, l3), (4, l4), (5, l5), (6, l6), (7, l7), (8, l8), (9, l9), (10, l10)]:
-        fill(level, 40, make)
+
+    def l2b():  # a + b - c
+        a, b, c = rng.randint(10, 30), rng.randint(3, 9), rng.randint(2, 8)
+        ans = a + b - c
+        return f"{a} + {b} - {c}", ans, [ans + 1, ans - 1, ans + 10, ans - 10, a - b + c, a + b]
+
+    def l3b():  # a - b + c
+        a, b, c = rng.randint(35, 60), rng.randint(3, 9), rng.randint(2, 8)
+        ans = a - b + c
+        return f"{a} - {b} + {c}", ans, [ans + 1, ans - 1, ans + 10, ans - 10, a + b - c, a - b]
+
+    def l4b():  # a x 2 + b
+        a, b = rng.randint(6, 12), rng.randint(2, 7)
+        ans = a * 2 + b
+        return f"{a} \u00d7 2 + {b}", ans, [a * 2 - b, ans + 1, ans - 1, ans + 2, ans - 2]
+
+    def l5b():  # a x 3 - b
+        a, b = rng.randint(4, 9), rng.randint(2, 9)
+        ans = a * 3 - b
+        return f"{a} \u00d7 3 - {b}", ans, [ans + 1, ans - 1, a * 3 + b, ans + 3, ans - 2]
+
+    def l6b():  # a / b + c
+        div, q, c = rng.randint(4, 9), rng.randint(4, 9), rng.randint(2, 9)
+        ans = q + c
+        return f"{div * q} \u00f7 {div} + {c}", ans, [q - c, ans + 1, ans - 1, ans + 2, q * c]
+
+    def l7b():  # a - b x c (prednost mnozenja, rezultat 5..40)
+        b, c = rng.randint(3, 9), rng.randint(3, 9)
+        ans = rng.randint(5, 40)
+        a = b * c + ans
+        return f"{a} - {b} \u00d7 {c}", ans, [(a - b) * c, ans + 1, ans - 1, ans + 10, a - b + c]
+
+    def l8b():  # a x b + c
+        a, b, c = rng.randint(13, 29), rng.randint(4, 9), rng.randint(12, 60)
+        ans = a * b + c
+        return f"{a} \u00d7 {b} + {c}", ans, [a * b - c, ans + 1, ans - 1, ans + 10, ans - 10]
+
+    def l9b():  # a x (b + c)
+        a, b, c = rng.randint(4, 9), rng.randint(3, 9), rng.randint(3, 9)
+        ans = a * (b + c)
+        return f"{a} \u00d7 ({b} + {c})", ans, [a * b + c, ans + a, ans - a, ans + 1, ans - 1]
+
+    def l10b():  # a x b + c x d (zbroj dva umnoska)
+        a, c = rng.randint(11, 19), rng.randint(11, 19)
+        b, d = rng.randint(3, 8), rng.randint(3, 8)
+        ans = a * b + c * d
+        return f"{a} \u00d7 {b} + {c} \u00d7 {d}", ans, [abs(a * b - c * d) or ans + 1, ans + 1, ans - 1, ans + 10, ans - 10]
+
+    fill(1, 40, l1)
+    for level, ma, mb in [(2, l2, l2b), (3, l3, l3b), (4, l4, l4b), (5, l5, l5b), (6, l6, l6b),
+                          (7, l7, l7b), (8, l8, l8b), (9, l9, l9b), (10, l10, l10b)]:
+        fill(level, 20, ma)
+        fill(level, 20, mb)
     return items
 
 
