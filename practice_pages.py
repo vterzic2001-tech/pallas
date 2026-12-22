@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """SEO stranice s besplatnim primjerima pitanja iz question_bank (bez prijave)."""
 import json
+import re
 
 from markupsafe import Markup
 
@@ -14,6 +15,8 @@ _SHAPES = {
     "diamond": '<polygon points="50,5 95,50 50,95 5,50" fill="{fill}" stroke="{stroke}" stroke-width="3"/>',
     "star": '<polygon points="50,5 61,35 95,35 68,55 78,85 50,65 22,85 32,55 5,35 39,35" fill="{fill}" stroke="{stroke}" stroke-width="3"/>',
 }
+
+LEVELS = list(range(1, 11))
 
 PAGES = {
     "matrix-reasoning": {
@@ -33,7 +36,7 @@ PAGES = {
             "On harder matrices watch rotation: a shape can turn by a fixed angle as you move through the grid.",
             "Eliminate options: cross out any option that breaks even one rule you have already found.",
         ],
-        "levels": [2, 3, 3, 4, 4, 5, 5, 6, 7, 8],
+        "levels": LEVELS,
     },
     "number-sequences": {
         "slug": "number-sequences",
@@ -52,7 +55,7 @@ PAGES = {
             "Try splitting the sequence into alternating terms — odd positions and even positions often follow separate rules.",
             "Check perfect squares, cubes and sums of the previous two terms (Fibonacci-style).",
         ],
-        "levels": [1, 2, 2, 3, 3, 4, 4, 5, 6, 7],
+        "levels": LEVELS,
     },
     "verbal-analogies": {
         "slug": "verbal-analogies",
@@ -71,7 +74,7 @@ PAGES = {
             "Watch the direction: A : B is not the same as B : A.",
             "If two options seem plausible, choose the one that matches the exact type of relationship in the first pair.",
         ],
-        "levels": [1, 2, 2, 3, 3, 4, 4, 5, 6, 7],
+        "levels": LEVELS,
     },
     "processing-speed": {
         "slug": "processing-speed",
@@ -90,7 +93,7 @@ PAGES = {
             "Do not re-read the question: once you have the answer, commit to it immediately.",
             "In the timed app round, accuracy comes first — a wrong answer costs more than a few extra seconds.",
         ],
-        "levels": [1, 2, 2, 3, 3, 4, 4, 5, 6, 6],
+        "levels": LEVELS,
     },
 }
 
@@ -116,18 +119,54 @@ def _svg_for_token(token):
     )
 
 
+def _rule_signature(cat, row):
+    """Kratka oznaka tipa pitanja (za raznolikost unutar stranice)."""
+    rule = row.get("rule") or ""
+    if cat == "sequences":
+        return re.sub(r"\d+", "N", rule)
+    if cat == "processing_speed":
+        return re.sub(r"\d+", "N", row.get("stem") or "")
+    return rule[:60]
+
+
 def _pick_questions(category, levels):
-    picks, used = [], {}
+    """Odaberi po jedno pitanje za svaku razinu (1..10), bez ponavljanja pitanja i s raznolikim tipovima."""
+    picks = []
+    used_stems, used_grids, used_rules = set(), set(), {}
     with storage.get_conn() as c:
-        for lvl in levels:
-            k = used.get(lvl, 0)
-            used[lvl] = k + 1
-            rows = c.execute(
-                "SELECT * FROM question_bank WHERE category_slug = ? AND difficulty = ? ORDER BY id LIMIT 3",
+        for level_index, lvl in enumerate(levels):
+            rows = [dict(r) for r in c.execute(
+                "SELECT * FROM question_bank WHERE category_slug = ? AND difficulty = ? ORDER BY id",
                 (category, lvl),
-            ).fetchall()
-            if rows:
-                picks.append(dict(rows[min(k, len(rows) - 1)]))
+            ).fetchall()]
+            if not rows:
+                continue
+            # rotiraj pocetak po razini da se ne bi uvijek birala prva varijanta
+            start = (level_index * 7) % len(rows)
+            ordered = rows[start:] + rows[:start]
+
+            def ok(r):
+                if r["stem"] in used_stems:
+                    return False
+                if category == "matrices" and (r["grid_json"], r["options_json"]) in used_grids:
+                    return False
+                return True
+
+            fresh = [r for r in ordered if ok(r)]
+            cand = fresh if fresh else ordered
+
+            def rank(item):
+                idx, r = item
+                sig = _rule_signature(category, r)
+                return (used_rules.get(sig, 0), idx)
+
+            best = min([(i, r) for i, r in enumerate(cand)], key=rank)[1]
+            sig = _rule_signature(category, best)
+            used_rules[sig] = used_rules.get(sig, 0) + 1
+            used_stems.add(best["stem"])
+            if category == "matrices":
+                used_grids.add((best["grid_json"], best["options_json"]))
+            picks.append(best)
     return picks
 
 
