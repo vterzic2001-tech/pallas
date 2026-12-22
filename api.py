@@ -90,6 +90,12 @@ def _pro_price():
     return os.getenv("PRO_PRICE_EUR", "2.99")
 
 
+def _billing_enabled():
+    """Naplata (Google Play Billing) je ukljucena tek kad je BILLING_ENABLED=1.
+    Dok je iskljucena, nema paywalla ni Pro poruka: sve je otvoreno i besplatno, a /pro samo skuplja interes."""
+    return os.getenv("BILLING_ENABLED", "0").strip().lower() in ("1", "true", "yes", "on")
+
+
 PRO_LIMITS = {"practice_per_day": None, "chat_per_day": None, "tests_per_day": None, "full_test": True, "unlimited": True}
 
 
@@ -106,7 +112,9 @@ def _free_limits():
 def _plan_info(uid):
     """Plan, limitu i potrosnja korisnika za danas (UTC)."""
     p = storage.get_user_plan(uid)
-    limits = PRO_LIMITS if p["is_pro"] else _free_limits()
+    billing = _billing_enabled()
+    # Dok naplata nije spojena (BILLING_ENABLED != 1), nema paywalla: sve je otvoreno, nema Pro poruka.
+    limits = PRO_LIMITS if (p["is_pro"] or not billing) else _free_limits()
     usage = {
         "practice_today": storage.count_today("pokusaji", uid),
         "tests_today": storage.count_today("iq_tests", uid),
@@ -116,6 +124,8 @@ def _plan_info(uid):
         "plan": p["plan"],
         "is_pro": p["is_pro"],
         "pro_expires_at": p.get("pro_expires_at"),
+        "billing_enabled": billing,
+        "paywall": billing and not p["is_pro"],
         "limits": limits,
         "usage": usage,
         "pro_price_eur": _pro_price(),
@@ -125,6 +135,8 @@ def _plan_info(uid):
 
 def _plan_blocked(uid, metric):
     """Vrati (error, message, plan) ako je dnevni limit za free korisnika dostignut, inace None."""
+    if not _billing_enabled():
+        return None
     plan = _plan_info(uid)
     if plan["is_pro"]:
         return None
@@ -732,7 +744,7 @@ def api_test_start():
         return jsonify({"error": "Invalid test mode"}), 400
     uid = session["user_id"]
     plan = _plan_info(uid)
-    if not plan["is_pro"]:
+    if plan["paywall"]:
         if mode == "full":
             return jsonify({"error": "pro_required", "message": "The Full IQ test is part of PALLAS Pro.", "plan": plan}), 403
         blocked = _plan_blocked(uid, "tests_per_day")

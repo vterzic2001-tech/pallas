@@ -234,7 +234,7 @@
                     <p x-show="shareCopied" class="text-sm text-green-600 font-bold">Share link copied to clipboard!</p>
                     <a href="{{ play_url }}" target="_blank" rel="noopener" class="block w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-2xl font-bold transition-colors">Rate PALLAS on Google Play</a>
                 </div>
-                <div x-show="planInfo && !planInfo.is_pro" class="bg-indigo-50 border border-indigo-100 rounded-2xl p-3 text-xs text-indigo-800 font-semibold text-center">
+                <div x-show="planInfo && planInfo.paywall" class="bg-indigo-50 border border-indigo-100 rounded-2xl p-3 text-xs text-indigo-800 font-semibold text-center">
                     Unlock the Full test, unlimited practice and unlimited AI Coach with <b>PALLAS Pro</b>.
                     <a href="/pro" class="block mt-1 font-extrabold text-pink-600 hover:underline">See PALLAS Pro →</a>
                 </div>
@@ -436,7 +436,7 @@
         </div>
     </div>
     {% if adsense_client and adsense_slot_banner %}
-    <div x-show="planInfo && !planInfo.is_pro" x-cloak class="px-4 pb-28">
+    <div x-show="planInfo && planInfo.paywall" x-cloak class="px-4 pb-28">
         <p class="text-[10px] text-gray-400 text-center mb-1 uppercase tracking-widest font-bold">Advertisement</p>
         <ins class="adsbygoogle" style="display:block" data-ad-client="{{ adsense_client }}" data-ad-slot="{{ adsense_slot_banner }}" data-ad-format="auto" data-full-width-responsive="true"></ins>
         <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
@@ -467,7 +467,7 @@
                     <div>
                         <div class="font-bold text-gray-800 text-sm">PALLAS</div>
                         <div class="text-xs text-gray-500">Ask about this task</div>
-                        <div class="text-[10px] font-bold text-pink-500" x-show="planInfo && !planInfo.is_pro && planInfo.limits.chat_per_day != null" x-text="planInfo && planInfo.limits.chat_per_day != null ? (Math.max(0, planInfo.limits.chat_per_day - planInfo.usage.chat_today) + ' of ' + planInfo.limits.chat_per_day + ' free messages left today') : ''"></div>
+                        <div class="text-[10px] font-bold text-pink-500" x-show="planInfo && planInfo.paywall && planInfo.limits.chat_per_day != null" x-text="planInfo && planInfo.limits.chat_per_day != null ? (Math.max(0, planInfo.limits.chat_per_day - planInfo.usage.chat_today) + ' of ' + planInfo.limits.chat_per_day + ' free messages left today') : ''"></div>
                     </div>
                 </div>
                 <button @click="showChat = false" class="text-gray-400 hover:text-gray-600 text-xl font-bold">✕</button>
@@ -1262,7 +1262,7 @@ function pallasApp() {
 
 
     <!-- PRO / LIMIT MODAL -->
-    <div x-show="proModal.show" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" x-cloak>
+    <div x-show="proModal.show && planInfo && planInfo.paywall" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" x-cloak>
         <div class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl text-center space-y-3">
             <div class="text-4xl">✨</div>
             <h3 class="text-xl font-extrabold text-gray-800" x-text="proModal.title"></h3>

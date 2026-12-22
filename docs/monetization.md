@@ -15,6 +15,8 @@ Odabrani model: **besplatan osnovni dio (s dnevnim kvotama i oglasima) + mjeseč
 
 Limiti se postavljaju env varijablama (bez redeploya koda): `FREE_PRACTICE_PER_DAY` (15), `FREE_CHAT_PER_DAY` (5), `FREE_TESTS_PER_DAY` (1), `PRO_PRICE_EUR` (2.99). Sve je vidljivo u `.env.example`.
 
+**Prekidac naplate: `BILLING_ENABLED` (default `0`).** Dok je `0`, paywall je iskljucen: nema dnevnih limita, Full test je dostupan svima, a u aplikaciji se ne prikazuju Pro baneri, Pro modal, brojac poruka ni oglasni banner za free korisnike (nema smisla nuditi Pro koji se jos ne moze kupiti). `/pro` i dalje postoji kao stranica najave i skuplja `pro_interest`. Kad je Google Play Billing spojen, postavi `BILLING_ENABLED=1` na Renderu - sva ogranicenja i Pro poruke tada se automatski aktiviraju.
+
 ## 2. Kako je implementirano
 
 **Baza (automatska migracija u `storage.init_db()`):**
