@@ -30,7 +30,8 @@ COLS = ["category_slug", "difficulty", "stem", "options_json", "correct_index", 
 
 SHAPES = ["circle", "square", "triangle", "pentagon", "diamond", "star"]
 # Oblici kod kojih je rotacija vizualno vidljiva (krug/kvadrat/dijamant izgledaju isto pod 90/180)
-ROT_SHAPES = ["triangle", "pentagon", "star", "hexagon", "arrow", "drop"]
+# hexagon izostavljen: pravilni sesterokut izgleda isto pod 0 i 180 (r0 == r180, r90 == r270)
+ROT_SHAPES = ["triangle", "pentagon", "star", "arrow", "drop"]
 
 
 def tok(shape, fill="light", rot=None):
@@ -193,40 +194,52 @@ MATRIX_GENS = [(matrix_row_checker, 14), (matrix_col_checker, 14), (matrix_latin
 
 
 # --- teski tipovi za L9/L10 (tri pravila) ---
+# L9: Latin + sah-ispuna + rotacija raste za 90 po svakom koraku desno ili dolje (0, 90, 180, 270, pa opet 0).
+# Rotacija se NE moze prepisati iz susjednih polja (u redu/koloni su 180 i 270), mora se prepoznati pravilo.
 
-def matrix_latin_checker_colrot(rng):
-    """L9: Latin + šahovnica ispune + rotacija po stupcima (0/90/180)."""
+def matrix_latin_rot_progression(rng):
+    """L9: Latin + sah-ispuna + +90 po svakom koraku desno ili dolje."""
     shapes = rng.sample(ROT_SHAPES, 3)
-    rots = [0, 90, 180]
-    cells = [[tok(_latin(r, c, shapes), "light" if (r + c) % 2 == 0 else "dark", rots[c]) for c in range(3)] for r in range(3)]
-    cells[2][2] = "?"
+    cells = []
+    for r in range(3):
+        row = []
+        for c in range(3):
+            rot = ((r + c) * 90) % 360
+            fill = "light" if (r + c) % 2 == 0 else "dark"
+            row.append(tok(_latin(r, c, shapes), fill, rot))
+        cells.append(row)
     missing = _latin(2, 2, shapes)
-    correct = tok(missing, "light", 180)
-    dist = [tok(missing, "light", 90), tok(missing, "dark", 180), tok(shapes[0], "light", 180)]
-    if shapes[0] == missing:
-        dist[2] = tok(shapes[2], "light", 180)
-    rule = ("Each shape appears exactly once per row and column, the fill alternates in a checkerboard pattern, and each column "
-            "turns its shapes 90\u00b0 clockwise more than the previous column (column 1: 0\u00b0, column 2: 90\u00b0, column 3: 180\u00b0).")
+    cells[2][2] = "?"
+    correct = tok(missing, "light", 0)
+    wrong_shape = shapes[0] if shapes[0] != missing else shapes[2]
+    dist = [tok(missing, "light", 90), tok(missing, "dark", 0), tok(wrong_shape, "light", 0)]
+    rule = ("Each shape appears exactly once per row and column, the fill alternates in a checkerboard pattern, and every step to the right or down "
+            "turns the shape 90\u00b0 clockwise (after 270\u00b0 it starts again at 0\u00b0).")
     return _mat_item(9, cells, correct, dist, rule, rng)
 
 
-def matrix_three_rowfill_rowrot(rng):
-    """L10: Latin + cijeli redovi izmjenjuju ispunu + rotacija po redovima (0/90/180)."""
+def matrix_three_rowfill_rot_progression(rng):
+    """L10: Latin + cijeli redovi izmjenjuju ispunu (L, D, L) + rotacija +90 po celiji u redoslijedu citanja."""
     shapes = rng.sample(ROT_SHAPES, 3)
-    rots = [0, 90, 180]
-    cells = [[tok(_latin(r, c, shapes), "dark" if r == 1 else "light", rots[r]) for c in range(3)] for r in range(3)]
-    cells[2][2] = "?"
+    cells = []
+    for r in range(3):
+        row = []
+        for c in range(3):
+            rot = ((3 * r + c) * 90) % 360
+            fill = "dark" if r == 1 else "light"
+            row.append(tok(_latin(r, c, shapes), fill, rot))
+        cells.append(row)
     missing = _latin(2, 2, shapes)
-    correct = tok(missing, "light", 180)
-    dist = [tok(missing, "light", 90), tok(missing, "dark", 180), tok(shapes[0], "light", 180)]
-    if shapes[0] == missing:
-        dist[2] = tok(shapes[2], "light", 180)
+    cells[2][2] = "?"
+    correct = tok(missing, "light", 0)
+    wrong_shape = shapes[0] if shapes[0] != missing else shapes[2]
+    dist = [tok(missing, "light", 90), tok(missing, "dark", 0), tok(wrong_shape, "light", 0)]
     rule = ("Three patterns combine: each shape appears once per row and column, whole rows alternate fill (light, dark, light), "
-            "and each row turns its shapes 90\u00b0 clockwise more than the row above (row 1: 0\u00b0, row 2: 90\u00b0, row 3: 180\u00b0).")
+            "and the shape turns 90\u00b0 clockwise from one cell to the next (left to right, then top to bottom).")
     return _mat_item(10, cells, correct, dist, rule, rng)
 
 
-HARD_MATRIX_GENS = [(matrix_latin_checker_colrot, 16), (matrix_three_rowfill_rowrot, 16)]
+HARD_MATRIX_GENS = [(matrix_latin_rot_progression, 20), (matrix_three_rowfill_rot_progression, 16)]
 
 
 # =====================================================================
@@ -562,8 +575,8 @@ def main():
 
     # teski tipovi za L9/L10: zaseban RNG da raniji generatori ostanu deterministicni
     rng_hard = random.Random(99173)
-    for gen, _default in HARD_MATRIX_GENS:
-        for _ in range(16):
+    for gen, n_draws in HARD_MATRIX_GENS:
+        for _ in range(n_draws):
             item = gen(rng_hard)
             key = (item["grid_json"], item["options_json"])
             if key in existing_mats:

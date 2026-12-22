@@ -502,16 +502,18 @@ def generate_matrix_python(difficulty):
             row2 = [row1[1], row1[2], row1[0]]  # shift
             row3 = [row1[2], row1[0], row1[1]]  # shift again
             
-            rotations = ['r0', 'r90', 'r180']
+            rotations = ['r0', 'r90', 'r180', 'r270']
             grid = []
             for r, row in enumerate([row1, row2, row3]):
                 cells = []
                 for c, s in enumerate(row):
-                    rot = rotations[(r + c) % 3]
+                    # rotacija +90 po svakom koraku desno/dolje; 4 vrijednosti da oblik i rotacija ne budu vezani
+                    rot = rotations[(r + c) % 4]
                     fill = 'dark' if (r + c) % 2 == 1 else 'light'
                     cells.append(f"{s}_{rot}_{fill}")
                 grid.append(cells)
-            rule = "Shapes follow a progression through the grid. Rotations and fills alternate."
+            rule = ("Each shape appears exactly once per row and column, the fill alternates in a checkerboard pattern, and every step to the right or down "
+                    "turns the shape 90 degrees clockwise (after 270 degrees it starts again at 0 degrees).")
     
     correct = grid[2][2]
     grid[2][2] = "?"

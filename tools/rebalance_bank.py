@@ -6,12 +6,14 @@ Sto radi:
   - sequences: 'Add 3 each time.' -> L1 (L1 = korak 2-3, L2 = korak 4-8)
   - matrices:  puna ljestvica L1..L10 po tezini (vidi MATRIX_LADDER):
       L1/L2  isti oblik + šahovnica, red/kolona-oblik + šahovnica
-      L3/L4  Latin kvadrat svijetli (+ ispuna po redovima/stupcima)
-      L5/L6  Latin + šahovnica (+ jedno svijetlo polje po redu / rotacija po stupcima)
-      L7     Latin + cijeli stupac tamne ispune / broj tamnih polja raste po redu
+      L3     Latin kvadrat svijetli / Latin + cijeli redovi izmjenjuju ispunu
+      L4     Latin + ispuna po stupcima (izmjenično ili jedan cijeli stupac tamne ispune)
+      L5/L6  Latin + šahovnica (+ jedno svijetlo polje po redu, oblik s vlastitom rotacijom, rotacija po stupcima)
+      L7     broj tamnih polja raste po redu (0,1,2 s desna)
       L8     Latin + dijagonala / isti oblik rotira + šahovnica
-      L9     rotacijska progresija / Latin + šahovnica + rotacija po stupcima
-      L10    tri pravila (stari tip + Latin + redovi se izmjenjuju + rotacija po redovima)
+      L9     Latin + šahovnica + rotacija raste za 90° po redu i po stupcu (0/90/180/270, pa opet 0)
+      L10    Latin + redovi izmjenjuju ispunu + rotacija raste za 90° po ćeliji u redoslijedu čitanja /
+             Latin + šahovnica + svaki oblik ima svoju rotacijsku ljestvicu (tri nezavisna pravila)
   - zapisuje data/question_bank_seed.json
 
 Idempotentno. Upotreba:
@@ -29,23 +31,26 @@ COLS = ["category_slug", "difficulty", "stem", "options_json", "correct_index", 
 
 # (LIKE uzorak na rule, popis ciljnih razina; ako je 2 razine -> redovi se dijele na pola po id-u)
 MATRIX_LADDER = [
-    ("The shape stays the same, but the fill alternates%", [1, 2]),
+    ("The shape stays the same, but the fill alternates%", [1]),
     ("Each row has its own shape%", [1]),
     ("Each column has its own shape%", [2]),
-    ("Each shape appears exactly once in every row and every column.%", [3, 4]),
+    ("Each shape appears exactly once in every row and every column.%", [3]),
     ("Each shape appears exactly once per row and column, and whole rows alternate fill%", [3]),
     ("Each shape appears exactly once per row and column, and whole columns alternate fill%", [4]),
+    ("Shapes Latin Square. ONE full column is dark.%", [4]),
     ("Each shape appears exactly once per row and column. The fill alternates%", [5, 6]),
     ("In each row exactly one cell is light%", [5]),
+    ("Each shape appears exactly once per row and column, the fill alternates in a checkerboard pattern, and each shape keeps the same rotation%", [5]),
+    ("Three patterns combine: each shape appears once per row and column, whole rows alternate fill (light, dark, light), and each row turns its shapes 90%", [5]),
     ("Each shape appears exactly once per row and column, and each column turns every shape%", [6]),
-    ("Shapes Latin Square. ONE full column is dark.%", [7]),
+    ("Each shape appears exactly once per row and column, the fill alternates in a checkerboard pattern, and each column turns its shapes%", [6]),
     ("Each row has one more dark cell than the row above%", [7]),
     ("Shapes Latin Square. Diagonal pattern.%", [8]),
     ("All cells hold the same shape%", [8]),
-    ("Shapes follow a progression through the grid.%", [9]),
-    ("Each shape appears exactly once per row and column, the fill alternates in a checkerboard pattern, and each column turns its shapes%", [9]),
-    ("Three patterns combine: each shape appears once per row and column, whole rows alternate fill%", [10]),
-    ("Three patterns combine%", [10]),
+    ("Each shape appears exactly once per row and column, the fill alternates in a checkerboard pattern, and every step to the right or down%", [9]),
+    ("Each shape appears exactly once per row and column, whole rows alternate fill (light, dark, light), and the shape turns 90%", [10]),
+    ("Three patterns combine: each shape appears once per row/column, each rotation angle follows its own pattern%", [10]),
+    ("Shapes follow a progression through the grid.%", [5]),
 ]
 
 

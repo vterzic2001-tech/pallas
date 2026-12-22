@@ -341,6 +341,20 @@ def _explain_matrix(task, user_index, is_correct):
                     f"and each column rotates its shapes 90 degrees more than the previous column (0, 90, 180). The answer is {correct}.")
         return (f"Not quite. Three rules work together: shapes appear once per row and column, the fill alternates like a checkerboard, "
                 f"and the rotation grows by 90 degrees from column to column (0, 90, 180). You chose {user_choice}, but the correct answer is {correct}.")
+    if "every step to the right or down" in rule:
+        # L9: Latin + sah-ispuna + rotacija raste za 90 po redu i po stupcu (0, 90, 180, 270, pa opet 0)
+        if is_correct:
+            return (f"Correct! Three rules work together: each shape appears exactly once per row and column, the fill alternates like a checkerboard, "
+                    f"and every step to the right or down turns the shape 90 degrees clockwise (0, 90, 180, 270, then back to 0). The answer is {correct}.")
+        return (f"Not quite. Three rules work together: shapes appear once per row and column, the fill alternates like a checkerboard, "
+                f"and every step to the right or down adds 90 degrees of rotation (0, 90, 180, 270, then back to 0). You chose {user_choice}, but the correct answer is {correct}.")
+    if "Three patterns combine" in rule and "from one cell to the next (left to right, then top to bottom)" in rule:
+        # L10: Latin + cijeli redovi izmjenjuju ispunu + rotacija +90 po celiji u redoslijedu citanja
+        if is_correct:
+            return (f"Correct! Three rules combine: each shape appears exactly once per row and column, whole rows alternate fill (light, dark, light), "
+                    f"and the shape turns 90 degrees clockwise from one cell to the next (left to right, then top to bottom). The answer is {correct}.")
+        return (f"Not quite. Three rules combine: shapes appear once per row and column, whole rows alternate fill (light, dark, light), "
+                f"and the rotation advances 90 degrees from cell to cell in reading order. You chose {user_choice}, but the correct answer is {correct}.")
     # --- novi tipovi matrica (dodani u banku) ---
     if "Each row has its own shape" in rule:
         if is_correct:
@@ -448,6 +462,13 @@ def _explain_matrix(task, user_index, is_correct):
             f"only the fill alternates in a checkerboard pattern (light, dark, light...). "
             f"You chose {user_choice}, but the cell that fits the pattern is {correct}."
         )
+    if "keeps the same rotation" in rule:
+        # L5: Latin + sah-ispuna + svaki oblik uvijek ima istu rotaciju
+        if is_correct:
+            return (f"Correct! Each shape appears exactly once per row and column, the fill alternates in a checkerboard pattern, "
+                    f"and each shape keeps the same rotation wherever it appears. The answer is {correct}.")
+        return (f"Not quite. Shapes appear once per row and column, the fill alternates like a checkerboard, and each shape keeps the same rotation "
+                f"wherever it appears. You chose {user_choice}, but the correct answer is {correct}.")
     if "checkerboard" in rule.lower():
         # Level 3-4: Latin square + sachovnica ispune
         if is_correct:
