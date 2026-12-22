@@ -15,11 +15,36 @@ def get_conn():
 def init_db():
     with get_conn() as c:
         c.executescript("""
-            CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+            CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, plan TEXT DEFAULT 'free', pro_expires_at TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
             CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, description TEXT);
             CREATE TABLE IF NOT EXISTS zadaci (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, category_slug TEXT NOT NULL, difficulty INTEGER NOT NULL, stem TEXT NOT NULL, options_json TEXT NOT NULL, correct_index INTEGER NOT NULL, rule TEXT NOT NULL, derivation TEXT, why_wrong_json TEXT, grid_json TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
             CREATE TABLE IF NOT EXISTS pokusaji (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, zadatak_id INTEGER, category_slug TEXT NOT NULL, difficulty INTEGER NOT NULL, user_index INTEGER NOT NULL, correct_index INTEGER NOT NULL, is_correct INTEGER NOT NULL, time_ms INTEGER, explanation TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
-            CREATE TABLE IF NOT EXISTS iq_tests (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, score INTEGER NOT NULL, total INTEGER NOT NULL, time_ms INTEGER, estimated_iq INTEGER, task_ids_json TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+            CREATE TABLE IF NOT EXISTS iq_tests (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, score INTEGER NOT NULL, total INTEGER NOT NULL, time_ms INTEGER, estimated_iq INTEGER, task_ids_json TEXT, user_answers_json TEXT, share_token TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+            CREATE TABLE IF NOT EXISTS landing_views (id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+            CREATE INDEX IF NOT EXISTS idx_landing_views_created ON landing_views(created_at);
+            CREATE TABLE IF NOT EXISTS daily_usage (
+                user_id INTEGER NOT NULL,
+                day TEXT NOT NULL,
+                metric TEXT NOT NULL,
+                count INTEGER DEFAULT 0,
+                PRIMARY KEY (user_id, day, metric)
+            );
+            CREATE TABLE IF NOT EXISTS pro_interest (
+                user_id INTEGER PRIMARY KEY,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS entitlements (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                product TEXT NOT NULL,
+                purchase_token TEXT UNIQUE,
+                status TEXT DEFAULT 'active',
+                expires_at TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE INDEX IF NOT EXISTS idx_entitlements_user ON entitlements(user_id);
+            CREATE TABLE IF NOT EXISTS user_seen_tasks (user_id INTEGER NOT NULL, task_id INTEGER NOT NULL, seen_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (user_id, task_id));
+            CREATE TABLE IF NOT EXISTS level_mastery (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, category_slug TEXT NOT NULL, level INTEGER NOT NULL, mastered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, UNIQUE(user_id, category_slug, level));
             CREATE TABLE IF NOT EXISTS question_bank (id INTEGER PRIMARY KEY AUTOINCREMENT, category_slug TEXT NOT NULL, difficulty INTEGER NOT NULL, stem TEXT NOT NULL, options_json TEXT NOT NULL, correct_index INTEGER NOT NULL, rule TEXT NOT NULL, derivation TEXT, why_wrong_json TEXT, grid_json TEXT, times_served INTEGER DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
             CREATE INDEX IF NOT EXISTS idx_pokusaji_user ON pokusaji(user_id);
             CREATE TABLE IF NOT EXISTS calibration_log (
@@ -31,13 +56,82 @@ def init_db():
                 is_calibrated INTEGER DEFAULT 0,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
+            CREATE TABLE IF NOT EXISTS test_runs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                mode TEXT NOT NULL,
+                status TEXT DEFAULT 'active',
+                total_questions INTEGER NOT NULL,
+                current_index INTEGER DEFAULT 0,
+                current_difficulty INTEGER NOT NULL,
+                score INTEGER DEFAULT 0,
+                time_ms INTEGER DEFAULT 0,
+                started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                finished_at TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS test_run_tasks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                run_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                task_id INTEGER NOT NULL,
+                position INTEGER NOT NULL,
+                difficulty INTEGER NOT NULL,
+                category_slug TEXT NOT NULL,
+                user_index INTEGER,
+                is_correct INTEGER,
+                time_ms INTEGER,
+                answered_at TIMESTAMP,
+                UNIQUE(run_id, position)
+            );
+            CREATE INDEX IF NOT EXISTS idx_test_run_tasks_run ON test_run_tasks(run_id);
+            CREATE INDEX IF NOT EXISTS idx_test_runs_user ON test_runs(user_id, status);
         """)
+        # Migracija starijih baza: iq_tests.user_answers_json je dodan kroz razvoj
+        iq_cols = [r[1] for r in c.execute("PRAGMA table_info(iq_tests)").fetchall()]
+        if "user_answers_json" not in iq_cols:
+            c.execute("ALTER TABLE iq_tests ADD COLUMN user_answers_json TEXT")
+        if "share_token" not in iq_cols:
+            c.execute("ALTER TABLE iq_tests ADD COLUMN share_token TEXT")
+        c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_iq_tests_share ON iq_tests(share_token)")
+        user_cols = [r[1] for r in c.execute("PRAGMA table_info(users)").fetchall()]
+        if "plan" not in user_cols:
+            c.execute("ALTER TABLE users ADD COLUMN plan TEXT DEFAULT 'free'")
+        if "pro_expires_at" not in user_cols:
+            c.execute("ALTER TABLE users ADD COLUMN pro_expires_at TEXT")
 
 def seed_db():
-    cats = [("sequences", "Number Sequences", "Find the rule governing a numeric sequence."), ("analogies", "Verbal Analogies", "Identify the semantic relation between word pairs."), ("matrices", "Matrix Reasoning", "Detect the pattern in a 3x3 grid.")]
+    cats = [
+        ("sequences", "Number Sequences", "Find the rule governing a numeric sequence."),
+        ("analogies", "Verbal Analogies", "Identify the semantic relation between word pairs."),
+        ("matrices", "Matrix Reasoning", "Detect the pattern in a 3x3 grid."),
+        ("working_memory", "Working Memory", "Hold and manipulate information in your head."),
+        ("processing_speed", "Processing Speed", "Solve simple problems quickly and accurately."),
+    ]
     with get_conn() as c:
         for slug, name, desc in cats:
             c.execute("INSERT OR IGNORE INTO categories (slug, name, description) VALUES (?,?,?)", (slug, name, desc))
+    seed_question_bank()
+
+def seed_question_bank():
+    """Napuni question_bank iz data/question_bank_seed.json kad je banka prazna (svjezi deploy)."""
+    with get_conn() as c:
+        count = c.execute("SELECT COUNT(*) AS n FROM question_bank").fetchone()["n"]
+        if count:
+            return 0
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "question_bank_seed.json")
+        if not os.path.exists(path):
+            print("[SEED] data/question_bank_seed.json not found; question bank stays empty")
+            return 0
+        with open(path, "r", encoding="utf-8") as f:
+            payload = json.load(f)
+        cols = payload["columns"]
+        rows = payload["rows"]
+        c.executemany(
+            "INSERT INTO question_bank (" + ",".join(cols) + ") VALUES (" + ",".join("?" * len(cols)) + ")",
+            rows,
+        )
+        print(f"[SEED] question_bank: inserted {len(rows)} tasks")
+        return len(rows)
 
 def create_user(email, password_hash):
     try:
@@ -67,22 +161,41 @@ def get_task_by_id(task_id):
     with get_conn() as c:
         r = c.execute("SELECT * FROM zadaci WHERE id = ?", (task_id,)).fetchone()
     if not r: return None
-    return {"id": r["id"], "category": r["category_slug"], "difficulty": r["difficulty"], "stem": r["stem"], "options": json.loads(r["options_json"]), "correct_index": r["correct_index"], "rule": r["rule"], "derivation": r["derivation"] or "", "why_wrong": json.loads(r["why_wrong_json"] or "{}"), "grid": json.loads(r["grid_json"] or "[]")}
+    return {"id": r["id"], "user_id": r["user_id"], "category": r["category_slug"], "difficulty": r["difficulty"], "stem": r["stem"], "options": json.loads(r["options_json"]), "correct_index": r["correct_index"], "rule": r["rule"], "derivation": r["derivation"] or "", "why_wrong": json.loads(r["why_wrong_json"] or "{}"), "grid": json.loads(r["grid_json"] or "[]")}
 
 def get_last_stem(user_id, category):
     with get_conn() as c:
         r = c.execute("SELECT stem FROM zadaci WHERE user_id = ? AND category_slug = ? ORDER BY id DESC LIMIT 1", (user_id, category)).fetchone()
     return r["stem"] if r else None
 
-def get_bank_task(category, difficulty):
+def get_bank_task(user_id, category, difficulty):
     with get_conn() as c:
-        rows = c.execute("SELECT * FROM question_bank WHERE category_slug = ? AND difficulty = ? ORDER BY times_served ASC, RANDOM() LIMIT 5", (category, difficulty)).fetchall()
+        # 1. Pokušaj naći pitanje koje korisnik JOŠ NIJE vidio
+        query_unseen = """SELECT * FROM question_bank 
+                          WHERE category_slug = ? AND difficulty = ? 
+                          AND id NOT IN (SELECT task_id FROM user_seen_tasks WHERE user_id = ?)
+                          ORDER BY times_served ASC, RANDOM() LIMIT 5"""
+        rows = c.execute(query_unseen, (category, difficulty, user_id)).fetchall()
+        
+        is_fallback = False
+        
+        # 2. Ako nema neviđenih, uzmi bilo koje (kruženje kroz bazu)
+        if not rows:
+            is_fallback = True
+            query_all = "SELECT * FROM question_bank WHERE category_slug = ? AND difficulty = ? ORDER BY times_served ASC, RANDOM() LIMIT 5"
+            rows = c.execute(query_all, (category, difficulty)).fetchall()
+            
         for r in rows:
             options = json.loads(r["options_json"])
             if category == 'matrices' and len(set(options)) < 4:
                 c.execute("DELETE FROM question_bank WHERE id = ?", (r["id"],))
                 continue
+                
             c.execute("UPDATE question_bank SET times_served = times_served + 1 WHERE id = ?", (r["id"],))
+            
+            # Zabilježi da je korisnik vidio ovo pitanje
+            c.execute("INSERT OR REPLACE INTO user_seen_tasks (user_id, task_id) VALUES (?, ?)", (user_id, r["id"]))
+            
             return {"category": r["category_slug"], "difficulty": r["difficulty"], "stem": r["stem"], "options": options, "correct_index": r["correct_index"], "rule": r["rule"], "derivation": r["derivation"], "why_wrong": json.loads(r["why_wrong_json"] or "{}"), "grid": json.loads(r["grid_json"] or "[]")}
     return None
 
@@ -102,50 +215,53 @@ def get_days_practiced(user_id):
     return r["d"] if r and r["d"] else 0
 
 def get_adaptive_difficulty(user_id, category):
-    """FER adaptivni sustav s pamćenjem maksimuma:
-    - 3/3 točno → napreduj (+1)
-    - 2/3 točno → OSTANI, ali vrati se na max-2 ako si ispod
-    - 1/3 točno → OSTANI, ali vrati se na max-2 ako si ispod
-    - 0/3 točno → padni (-1), ali ne ispod max-2
-    """
+    """FER logika: pad samo ako su 3 netočna NA ISTOJ RAZINI."""
     with get_conn() as c:
         rows = c.execute(
-            "SELECT difficulty, is_correct FROM pokusaji WHERE user_id = ? AND category_slug = ? ORDER BY id DESC LIMIT 3",
+            "SELECT difficulty, is_correct FROM pokusaji WHERE user_id = ? AND category_slug = ? ORDER BY id DESC LIMIT 5",
             (user_id, category)
         ).fetchall()
-        
+
         max_row = c.execute(
             "SELECT MAX(difficulty) as max_lvl FROM pokusaji WHERE user_id = ? AND category_slug = ?",
             (user_id, category)
         ).fetchone()
-    
+
     if not rows:
-        return 1
-    
+        # Ako nema prakse, provjeri baseline iz testa
+        baseline = c.execute(
+            "SELECT current_level FROM calibration_log WHERE user_id = ? AND category_slug = ? AND is_calibrated = 1 ORDER BY id DESC LIMIT 1",
+            (user_id, category)
+        ).fetchone()
+        return baseline["current_level"] if baseline else 1
+
     max_level = max_row["max_lvl"] if max_row and max_row["max_lvl"] else 1
     current_diff = rows[0]["difficulty"]
-    
-    # KLJUČNO: ako si ikada bio na visokom levelu, vrati se tamo
-    # Čak i ako si trenutno na Levelu 1, sustav te vraća na max-2 (npr. Level 3)
     restore_level = max(1, max_level - 2)
-    
+
     if len(rows) < 3:
-        if rows[0]["is_correct"]:
-            return min(10, max(current_diff + 1, restore_level))
-        else:
-            return restore_level
-    
-    correct_count = sum(1 for r in rows if r["is_correct"])
-    
+        # Manje od 3 pokušaja - nema pada
+        return current_diff
+
+    # Gledaj zadnja 3 pokušaja
+    recent = rows[:3]
+    correct_count = sum(1 for r in recent if r["is_correct"])
+    all_same_level = all(r["difficulty"] == recent[0]["difficulty"] for r in recent)
+
     if correct_count == 3:
-        # 3/3 točno → napreduj (ali ne ispod max-2)
+        # 3/3 točno → NAPREDUJ
         return min(10, max(current_diff + 1, restore_level))
     elif correct_count in (1, 2):
-        # 1/3 ili 2/3 točno → ostani, ALI vrati se na max-2 ako si ispod
+        # 1/3 ili 2/3 → OSTANI
         return min(10, max(current_diff, restore_level))
     else:
-        # 0/3 točno → padni jedan, ali ne ispod max-2
-        return max(restore_level, max(1, current_diff - 1))
+        # 0/3 NETOČNO:
+        if all_same_level:
+            # Sva 3 netočna na ISTOJ razini → PADNI 1
+            return max(restore_level, max(1, current_diff - 1))
+        else:
+            # Netočna na različitim razinama → OSTANI
+            return current_diff
 
 def get_total_attempts(user_id):
     with get_conn() as c:
@@ -154,10 +270,48 @@ def get_total_attempts(user_id):
 
 def save_iq_test(user_id, score, total, time_ms, estimated_iq, task_ids=None, user_answers=None):
     with get_conn() as c:
-        c.execute(
+        cur = c.execute(
             "INSERT INTO iq_tests (user_id, score, total, time_ms, estimated_iq, task_ids_json, user_answers_json) VALUES (?,?,?,?,?,?,?)",
             (user_id, score, total, time_ms, estimated_iq, json.dumps(task_ids) if task_ids else "[]", json.dumps(user_answers) if user_answers else "[]")
         )
+        
+        # POSTAVLJANJE BASELINEA IZ TESTA
+        if task_ids and user_answers and len(task_ids) == len(user_answers):
+            cat_stats = {}
+            for i, tid in enumerate(task_ids):
+                t = c.execute("SELECT category_slug, difficulty, correct_index FROM zadaci WHERE id = ?", (tid,)).fetchone()
+                if not t: continue
+                cat = t["category_slug"]
+                diff = t["difficulty"]
+                is_corr = (user_answers[i] == t["correct_index"])
+                
+                if cat not in cat_stats:
+                    cat_stats[cat] = {"max_correct": 0, "min_incorrect": 10}
+                
+                if is_corr:
+                    cat_stats[cat]["max_correct"] = max(cat_stats[cat]["max_correct"], diff)
+                else:
+                    cat_stats[cat]["min_incorrect"] = min(cat_stats[cat]["min_incorrect"], diff)
+            
+            for cat, stats in cat_stats.items():
+                if stats["max_correct"] > 0:
+                    base_level = stats["max_correct"]
+                else:
+                    base_level = max(1, stats["min_incorrect"] - 1)
+                # Spremi kao završenu kalibraciju (baseline)
+                try:
+                    # Prvo obriši stari baseline za ovu kategoriju (ako postoji)
+                    c.execute("DELETE FROM calibration_log WHERE user_id = ? AND category_slug = ?", (user_id, cat))
+                    # Zatim upiši novi
+                    c.execute('''
+                        INSERT INTO calibration_log (user_id, category_slug, starting_level, current_level, is_calibrated)
+                        VALUES (?, ?, ?, ?, 1)
+                    ''', (user_id, cat, base_level, base_level))
+                except Exception as e:
+                    print(f"Greška kod baselinea za {cat}: {e}")
+                    # Ne prekidaj spremanje testa zbog baselinea!
+
+    return cur.lastrowid
 
 def get_best_iq_test(user_id):
     with get_conn() as c:
@@ -169,102 +323,249 @@ def get_test_history(user_id, limit=10):
         rows = c.execute("SELECT id, score, total, time_ms, estimated_iq, created_at, task_ids_json, user_answers_json FROM iq_tests WHERE user_id = ? ORDER BY created_at DESC LIMIT ?", (user_id, limit)).fetchall()
     return [dict(r) for r in rows]
 
+# ---------- IQ TEST RUNS (server-side tok testa) ----------
+
+def create_test_run(user_id, mode, total_questions, start_difficulty):
+    """Otvori novi test run i odbaci sve prethodne aktivne runove korisnika."""
+    with get_conn() as c:
+        c.execute("UPDATE test_runs SET status = 'abandoned', finished_at = CURRENT_TIMESTAMP WHERE user_id = ? AND status = 'active'", (user_id,))
+        cur = c.execute(
+            "INSERT INTO test_runs (user_id, mode, status, total_questions, current_index, current_difficulty, score, time_ms) VALUES (?, ?, 'active', ?, 0, ?, 0, 0)",
+            (user_id, mode, total_questions, start_difficulty),
+        )
+        return cur.lastrowid
+
+def get_test_run(run_id):
+    with get_conn() as c:
+        r = c.execute("SELECT * FROM test_runs WHERE id = ?", (run_id,)).fetchone()
+    return dict(r) if r else None
+
+def get_run_task_by_position(run_id, position):
+    with get_conn() as c:
+        r = c.execute("SELECT * FROM test_run_tasks WHERE run_id = ? AND position = ?", (run_id, position)).fetchone()
+    return dict(r) if r else None
+
+def get_run_tasks(run_id):
+    with get_conn() as c:
+        rows = c.execute("SELECT * FROM test_run_tasks WHERE run_id = ? ORDER BY position", (run_id,)).fetchall()
+    return [dict(r) for r in rows]
+
+def add_run_task(run_id, user_id, task_id, position, difficulty, category_slug):
+    with get_conn() as c:
+        cur = c.execute(
+            "INSERT INTO test_run_tasks (run_id, user_id, task_id, position, difficulty, category_slug) VALUES (?,?,?,?,?,?)",
+            (run_id, user_id, task_id, position, difficulty, category_slug),
+        )
+        return cur.lastrowid
+
+def apply_run_answer(run_id, run_task_id, user_index, is_correct, time_ms, difficulty, new_index, new_difficulty):
+    """Atomarno: zapisi odgovor na zadatak runa i pomakni run naprijed."""
+    with get_conn() as c:
+        c.execute(
+            "UPDATE test_run_tasks SET user_index = ?, is_correct = ?, time_ms = ?, answered_at = CURRENT_TIMESTAMP WHERE id = ?",
+            (user_index, 1 if is_correct else 0, time_ms, run_task_id),
+        )
+        c.execute(
+            "UPDATE test_runs SET current_index = ?, current_difficulty = ?, score = score + ?, time_ms = time_ms + ? WHERE id = ? AND status = 'active'",
+            (new_index, new_difficulty, difficulty if is_correct else 0, time_ms, run_id),
+        )
+
+def finish_test_run(run_id, status='completed'):
+    """Promijeni status aktivnog runa; vraca True ako je run stvarno promijenjen."""
+    with get_conn() as c:
+        cur = c.execute(
+            "UPDATE test_runs SET status = ?, finished_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'active'",
+            (status, run_id),
+        )
+        return cur.rowcount > 0
+
+def get_test_run_elapsed_ms(run_id):
+    with get_conn() as c:
+        r = c.execute(
+            "SELECT CAST((julianday('now') - julianday(started_at)) * 86400000 AS INTEGER) AS ms FROM test_runs WHERE id = ?",
+            (run_id,),
+        ).fetchone()
+    return max(0, (r["ms"] or 0)) if r else 0
+
+def get_active_run_for_task(task_id, user_id):
+    """Vrati id aktivnog test runa ako je zadatak dio aktivnog IQ testa ovog korisnika."""
+    with get_conn() as c:
+        r = c.execute(
+            "SELECT r.id AS run_id FROM test_run_tasks rt JOIN test_runs r ON r.id = rt.run_id WHERE rt.task_id = ? AND r.user_id = ? AND r.status = 'active' LIMIT 1",
+            (task_id, user_id),
+        ).fetchone()
+    return r["run_id"] if r else None
+
 def generate_matrix_python(difficulty):
-    all_shapes = ['circle', 'square', 'triangle', 'pentagon', 'hexagon', 'star']
+    """Progresija s VEĆOM raznolikošću na Level 10."""
+    all_shapes = ['circle', 'square', 'triangle', 'pentagon', 'diamond', 'star']
+    rotation_shapes = ['triangle', 'pentagon', 'star']
     
-    if difficulty <= 4:
-        logic = random.choice(['latin', 'progression', 'fill_pattern'])
-    else:
-        logic = random.choice(['latin', 'progression', 'fill_pattern', 'dual_rule', 'size_prog'])
-    
-    if logic == 'latin':
-        pool = random.sample(all_shapes, 3)
-        row1 = pool[:]
+    if difficulty <= 2:
+        selected = random.sample(all_shapes, 3)
+        row1 = selected[:]
+        random.shuffle(row1)
+        row2 = row1[1:] + row1[:1]
+        row3 = row2[1:] + row2[:1]
+        grid = [[f"{s}_light" for s in row] for row in [row1, row2, row3]]
+        rule = "Each shape appears exactly once in every row and every column."
+        
+    elif difficulty <= 4:
+        selected = random.sample(all_shapes, 3)
+        row1 = selected[:]
         random.shuffle(row1)
         row2 = row1[1:] + row1[:1]
         row3 = row2[1:] + row2[:1]
         grid = []
         for r, row in enumerate([row1, row2, row3]):
-            row_cells = []
+            cells = []
             for c, s in enumerate(row):
                 fill = 'light' if (r + c) % 2 == 0 else 'dark'
-                row_cells.append(f"{s}_{fill}")
-            grid.append(row_cells)
-        correct = grid[2][2]
-        rule_text = "Each shape appears exactly once in every row and column. Fills alternate in a checkerboard."
+                cells.append(f"{s}_{fill}")
+            grid.append(cells)
+        rule = "Each shape appears exactly once per row and column. The fill alternates light and dark in a checkerboard pattern."
         
-    elif logic == 'progression':
-        s1, s2, s3 = random.sample(all_shapes, 3)
-        grid = [
-            [f"{s1}_light", f"{s2}_light", f"{s3}_light"],
-            [f"{s2}_light", f"{s3}_light", f"{s1}_light"],
-            [f"{s3}_light", f"{s1}_light", f"{s2}_light"]
-        ]
-        correct = grid[2][2]
-        rule_text = "Shapes follow a diagonal progression (each diagonal has the same shape)."
-        
-    elif logic == 'fill_pattern':
+    elif difficulty <= 6:
         s = random.choice(all_shapes)
         grid = [
             [f"{s}_light", f"{s}_dark", f"{s}_light"],
             [f"{s}_dark", f"{s}_light", f"{s}_dark"],
             [f"{s}_light", f"{s}_dark", f"{s}_light"]
         ]
-        correct = f"{s}_light"
-        rule_text = "The fill alternates in a checkerboard pattern."
+        rule = "The shape stays the same, but the fill alternates light and dark in a checkerboard pattern."
         
-    elif logic == 'dual_rule':
-        pool = random.sample(all_shapes, 3)
-        row1 = pool[:]
+    elif difficulty == 7:
+        selected = random.sample(all_shapes, 3)
+        row1 = selected[:]
         random.shuffle(row1)
         row2 = row1[1:] + row1[:1]
         row3 = row2[1:] + row2[:1]
         grid = []
         for r, row in enumerate([row1, row2, row3]):
-            row_cells = []
+            cells = []
             for c, s in enumerate(row):
-                fill = 'light' if (r * 3 + c) % 2 == 0 else 'dark'
-                row_cells.append(f"{s}_{fill}")
-            grid.append(row_cells)
-        correct = grid[2][2]
-        rule_text = "Shapes follow a Latin Square pattern. Fills alternate independently."
+                fill = 'dark' if c == 1 else 'light'
+                cells.append(f"{s}_{fill}")
+            grid.append(cells)
+        rule = "Shapes Latin Square. ONE full column is dark."
+        
+    elif difficulty == 8:
+        selected = random.sample(all_shapes, 3)
+        row1 = selected[:]
+        random.shuffle(row1)
+        row2 = row1[1:] + row1[:1]
+        row3 = row2[1:] + row2[:1]
+        grid = []
+        for r, row in enumerate([row1, row2, row3]):
+            cells = []
+            for c, s in enumerate(row):
+                fill = 'dark' if (2 * r + c) % 3 == 2 else 'light'
+                cells.append(f"{s}_{fill}")
+            grid.append(cells)
+        rule = "Shapes Latin Square. Diagonal pattern."
         
     else:
-        s = random.choice(all_shapes)
-        grid = [
-            [f"{s}_small", f"{s}_small", f"{s}_medium"],
-            [f"{s}_small", f"{s}_medium", f"{s}_large"],
-            [f"{s}_medium", f"{s}_large", f"{s}_large"]
-        ]
-        correct = f"{s}_large"
-        rule_text = "The shapes grow progressively larger (small to large)."
+        # LEVEL 9-10: Dvije različite vrste zadataka za više raznolikosti!
+        variant = random.choice(['rotation_3', 'rotation_progression'])
+        
+        selected = random.sample(rotation_shapes, 3)
+        
+        if variant == 'rotation_3':
+            # VARIJANTA A: Klasična 3-pravila (shape + rotation + fill)
+            row1 = selected[:]
+            random.shuffle(row1)
+            row2 = row1[1:] + row1[:1]
+            row3 = row2[1:] + row2[:1]
+            
+            rotations = ['r0', 'r90', 'r180', 'r270']
+            random.shuffle(rotations)
+            fill_pattern = random.choice(['diagonal', 'row', 'column'])
+            
+            grid = []
+            for r, row in enumerate([row1, row2, row3]):
+                cells = []
+                for c, s in enumerate(row):
+                    rot = rotations[(r + 2 * c) % 3]
+                    if fill_pattern == 'diagonal':
+                        fill = 'dark' if (2 * r + c) % 3 == 1 else 'light'
+                    elif fill_pattern == 'row':
+                        fill = 'dark' if r == 1 else 'light'
+                    else:
+                        fill = 'dark' if c == 1 else 'light'
+                    cells.append(f"{s}_{rot}_{fill}")
+                grid.append(cells)
+            rule = "Three patterns combine: each shape appears once per row/column, each rotation angle follows its own pattern, and the fill alternates."
+            
+        else:
+            # VARIJANTA B: Progresija (nije Latin nego sekvencijalno)
+            row1 = selected[:]
+            row2 = [row1[1], row1[2], row1[0]]  # shift
+            row3 = [row1[2], row1[0], row1[1]]  # shift again
+            
+            rotations = ['r0', 'r90', 'r180']
+            grid = []
+            for r, row in enumerate([row1, row2, row3]):
+                cells = []
+                for c, s in enumerate(row):
+                    rot = rotations[(r + c) % 3]
+                    fill = 'dark' if (r + c) % 2 == 1 else 'light'
+                    cells.append(f"{s}_{rot}_{fill}")
+                grid.append(cells)
+            rule = "Shapes follow a progression through the grid. Rotations and fills alternate."
     
+    correct = grid[2][2]
     grid[2][2] = "?"
     
-    options = [correct]
-    attempts = 0
-    while len(options) < 4 and attempts < 100:
-        attempts += 1
-        s = random.choice(all_shapes)
-        if logic == 'size_prog':
-            opt = f"{s}_{random.choice(['small','medium','large'])}"
-        else:
-            opt = f"{s}_{random.choice(['light','dark'])}"
-        if opt not in options:
-            options.append(opt)
+    # ==========================================
+    # DISTRAKTORI - svi vizualno različiti
+    # ==========================================
+    correct_parts = correct.split('_')
+    correct_shape = correct_parts[0]
     
-    while len(options) < 4:
-        options.append("circle_light")
+    if difficulty >= 9:
+        correct_rot = correct_parts[1]
+        correct_fill = correct_parts[2]
+        
+        wrong_fills = 'light' if correct_fill == 'dark' else 'dark'
+        other_rotations = [r for r in ['r0', 'r90', 'r180', 'r270'] if r != correct_rot]
+        other_shapes = [s for s in rotation_shapes if s != correct_shape]
+        
+        options = [
+            correct,
+            f"{other_shapes[0]}_{correct_rot}_{correct_fill}",  # pogrešan oblik
+            f"{correct_shape}_{other_rotations[0]}_{correct_fill}",  # pogrešna rotacija
+            f"{correct_shape}_{correct_rot}_{wrong_fills}",  # pogrešna ispuna
+        ]
+    else:
+        other_shapes = [s for s in all_shapes if s != correct_shape]
+        random.shuffle(other_shapes)
+        actual_fill = correct_parts[-1]
+        wrong_fill = 'light' if actual_fill == 'dark' else 'dark'
+        
+        options = [
+            correct,
+            f"{other_shapes[0]}_{actual_fill}",
+            f"{other_shapes[1]}_{actual_fill}",
+            f"{correct_shape}_{wrong_fill}",
+        ]
     
     random.shuffle(options)
     
+    # Validacija - sve 4 različite
+    if len(set(options)) != 4:
+        return generate_matrix_python(difficulty)
+    
     return {
-        "category": "matrices", "difficulty": difficulty, "stem": "What shape belongs in the missing cell?",
-        "options": options, "correct_index": options.index(correct), "rule": rule_text,
-        "derivation": "", "why_wrong": {}, "grid": grid
+        "category": "matrices",
+        "difficulty": difficulty,
+        "stem": "What shape belongs in the missing cell?",
+        "options": options,
+        "correct_index": options.index(correct),
+        "rule": rule,
+        "derivation": "",
+        "why_wrong": {},
+        "grid": grid
     }
-
-
 def get_calibration(user_id, category):
     """Provjeri postoji li aktivna kalibracija."""
     with get_conn() as c:
@@ -368,3 +669,385 @@ def start_calibration_clean(user_id, category, starting_level):
             "INSERT INTO calibration_log (user_id, category_slug, starting_level, current_level, is_calibrated) VALUES (?, ?, ?, ?, 0)",
             (user_id, category, starting_level, starting_level)
         )
+
+
+def check_and_mark_mastery(user_id, category):
+    """Provjeri je li zadnja 3 pokusaja na Levelu 10 sva točna. Ako da, označi mastery."""
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT difficulty, is_correct FROM pokusaji WHERE user_id = ? AND category_slug = ? ORDER BY id DESC LIMIT 3",
+            (user_id, category)
+        ).fetchall()
+        
+        if len(rows) < 3:
+            return None
+        
+        # Sva 3 moraju biti Level 10
+        if not all(r["difficulty"] == 10 for r in rows):
+            return None
+        
+        # Sva 3 moraju biti točna
+        if not all(r["is_correct"] for r in rows):
+            return None
+        
+        # Provjeri je li već označeno
+        existing = c.execute(
+            "SELECT id FROM level_mastery WHERE user_id = ? AND category_slug = ? AND level = 10",
+            (user_id, category)
+        ).fetchone()
+        
+        if existing:
+            return None  # Već označeno, ne ponavljaj
+        
+        c.execute(
+            "INSERT INTO level_mastery (user_id, category_slug, level) VALUES (?, ?, 10)",
+            (user_id, category)
+        )
+        return {"category": category, "level": 10}
+
+
+def get_mastered_levels(user_id):
+    """Vraca dict kategorija -> listu masteriranih levela."""
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT category_slug, level FROM level_mastery WHERE user_id = ? ORDER BY level DESC",
+            (user_id,)
+        ).fetchall()
+    result = {}
+    for r in rows:
+        cat = r["category_slug"]
+        if cat not in result:
+            result[cat] = []
+        result[cat].append(r["level"])
+    return result
+
+
+
+# ==========================================
+# WORKING MEMORY
+# ==========================================
+def generate_working_memory_python(difficulty):
+    """Working Memory - testira pamćenje i manipulaciju.
+    Format: "SEQUENCE ||| QUESTION" - frontend razdvaja."""
+    
+    if difficulty <= 3:
+        length = 5 + difficulty  # 6-8 numbers
+        sequence = [random.randint(1, 9) for _ in range(length)]
+        pos = random.randint(0, length - 1)
+        correct = str(sequence[pos])
+        
+        positions = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth']
+        pos_word = positions[pos] if pos < len(positions) else f"#{pos+1}"
+        
+        seq_display = ", ".join(map(str, sequence))
+        question = f"What was the {pos_word} number?"
+        rule = f"The {pos_word} number in the sequence was {correct}."
+        memory_seconds = 4
+        
+    elif difficulty <= 7:
+        length = 5 + (difficulty - 4)  # 6-8 numbers
+        sequence = [random.randint(1, 9) for _ in range(length)]
+        reversed_seq = list(reversed(sequence))
+        pos = random.randint(0, 2)
+        correct = str(reversed_seq[pos])
+        
+        positions = ['first', 'second', 'third']
+        pos_word = positions[pos]
+        
+        seq_display = ", ".join(map(str, sequence))
+        question = f"If you reverse this sequence, what is the {pos_word} number?"
+        rule = f"Reversed: {', '.join(map(str, reversed_seq))}. The {pos_word} is {correct}."
+        memory_seconds = 5
+        
+    elif difficulty <= 9:
+        # Hard: sum of specific positions
+        length = 5
+        sequence = [random.randint(2, 9) for _ in range(length)]
+        
+        op = random.choice(['sum_endpoints', 'sum_middle', 'product_first_last'])
+        
+        if op == 'sum_endpoints':
+            correct = str(sequence[0] + sequence[-1])
+            desc = "the sum of the first and last numbers"
+            detail = f"{sequence[0]} + {sequence[-1]} = {correct}"
+        elif op == 'sum_middle':
+            correct = str(sequence[1] + sequence[2] + sequence[3])
+            desc = "the sum of the three middle numbers"
+            detail = f"{sequence[1]} + {sequence[2]} + {sequence[3]} = {correct}"
+        else:
+            correct = str(sequence[0] * sequence[-1])
+            desc = "the product of the first and last numbers"
+            detail = f"{sequence[0]} × {sequence[-1]} = {correct}"
+        
+        seq_display = ", ".join(map(str, sequence))
+        question = f"What is {desc}?"
+        rule = f"In the sequence, {detail}."
+        memory_seconds = 6
+        
+    else:
+        # Level 10: hardest - reverse and manipulate
+        length = 6
+        sequence = [random.randint(2, 9) for _ in range(length)]
+        reversed_seq = list(reversed(sequence))
+        
+        op = random.choice(['sum_first_last_rev', 'diff_first_last_rev', 'sum_ends_rev'])
+        
+        if op == 'sum_first_last_rev':
+            correct = str(reversed_seq[0] + reversed_seq[-1])
+            desc = "the sum of the first and last numbers after reversing"
+            detail = f"reversed: {', '.join(map(str, reversed_seq))}, so {reversed_seq[0]} + {reversed_seq[-1]} = {correct}"
+        elif op == 'diff_first_last_rev':
+            correct = str(abs(reversed_seq[0] - reversed_seq[-1]))
+            desc = "the difference between the first and last numbers after reversing"
+            detail = f"reversed: {', '.join(map(str, reversed_seq))}, so |{reversed_seq[0]} - {reversed_seq[-1]}| = {correct}"
+        else:
+            correct = str(reversed_seq[0] + reversed_seq[1] + reversed_seq[-1])
+            desc = "the sum of the first, second, and last numbers after reversing"
+            detail = f"reversed: {', '.join(map(str, reversed_seq))}, so {reversed_seq[0]} + {reversed_seq[1]} + {reversed_seq[-1]} = {correct}"
+        
+        seq_display = ", ".join(map(str, sequence))
+        question = f"What is {desc}?"
+        rule = f"Original: {', '.join(map(str, sequence))}. {detail.capitalize()}."
+        memory_seconds = 7
+    
+    # Distraktori blizu točnom
+    correct_num = int(correct)
+    options = [correct]
+    deltas = [-5, -3, -2, -1, 1, 2, 3, 5, 8, 10]
+    random.shuffle(deltas)
+    for d in deltas:
+        if len(options) >= 4:
+            break
+        opt = str(correct_num + d)
+        if int(opt) >= 0 and opt not in options:
+            options.append(opt)
+    
+    random.shuffle(options)
+    
+    return {
+        "category": "working_memory",
+        "difficulty": difficulty,
+        "stem": f"{seq_display} ||| {question}",
+        "options": options,
+        "correct_index": options.index(correct),
+        "rule": rule,
+        "derivation": "",
+        "why_wrong": {},
+        "grid": [],
+        "memory_seconds": memory_seconds
+    }
+
+def generate_processing_speed_python(difficulty):
+    """Testira brzinu procesiranja - brzi matematički zadaci."""
+    
+    if difficulty <= 3:
+        # Simple addition/subtraction
+        a = random.randint(5, 20)
+        b = random.randint(3, 15)
+        if random.random() < 0.5:
+            correct = str(a + b)
+            stem = f"Quick math: {a} + {b} = ?"
+            rule = f"{a} + {b} = {correct}."
+        else:
+            if a < b:
+                a, b = b, a
+            correct = str(a - b)
+            stem = f"Quick math: {a} - {b} = ?"
+            rule = f"{a} - {b} = {correct}."
+            
+    elif difficulty <= 7:
+        # Mixed operations
+        a = random.randint(15, 40)
+        b = random.randint(5, 20)
+        c = random.randint(2, 10)
+        
+        op = random.choice(['add_sub', 'mul_add'])
+        
+        if op == 'add_sub':
+            correct = str(a + b - c)
+            stem = f"Quick math: {a} + {b} - {c} = ?"
+            rule = f"{a} + {b} - {c} = {correct}."
+        else:
+            correct = str(a * 2 + c)
+            stem = f"Quick math: {a} × 2 + {c} = ?"
+            rule = f"{a} × 2 + {c} = {correct}."
+            
+    else:
+        # Harder - multiplication
+        a = random.randint(12, 49)
+        b = random.randint(3, 9)
+        
+        op = random.choice(['mul', 'mul_sub'])
+        
+        if op == 'mul':
+            correct = str(a * b)
+            stem = f"Quick math: {a} × {b} = ?"
+            rule = f"{a} × {b} = {correct}."
+        else:
+            c = random.randint(5, 30)
+            correct = str(a * b - c)
+            stem = f"Quick math: {a} × {b} - {c} = ?"
+            rule = f"{a} × {b} - {c} = {correct}."
+    
+    # Distraktori - blizu točnom
+    correct_num = int(correct)
+    options = [correct]
+    deltas = [-20, -15, -10, -5, -2, -1, 1, 2, 5, 10, 15, 20]
+    random.shuffle(deltas)
+    for d in deltas:
+        if len(options) >= 4:
+            break
+        opt = str(correct_num + d)
+        if int(opt) > 0 and opt not in options:
+            options.append(opt)
+    
+    random.shuffle(options)
+    
+    return {
+        "category": "processing_speed",
+        "difficulty": difficulty,
+        "stem": stem,
+        "options": options,
+        "correct_index": options.index(correct),
+        "rule": rule,
+        "derivation": "",
+        "why_wrong": {},
+        "grid": []
+    }
+
+
+def delete_user(user_id):
+    """Trajno obrisi korisnika i sve njegove podatke (brisanje racuna)."""
+    tables = ["pokusaji", "iq_tests", "user_seen_tasks", "calibration_log", "level_mastery", "test_run_tasks", "zadaci", "daily_usage", "pro_interest", "entitlements"]
+    with get_conn() as c:
+        for t in tables:
+            c.execute(f"DELETE FROM {t} WHERE user_id = ?", (user_id,))
+        c.execute("DELETE FROM test_runs WHERE user_id = ?", (user_id,))
+        c.execute("DELETE FROM users WHERE id = ?", (user_id,))
+
+
+def get_iq_test(test_id, user_id):
+    with get_conn() as c:
+        r = c.execute("SELECT * FROM iq_tests WHERE id = ? AND user_id = ?", (test_id, user_id)).fetchone()
+    return dict(r) if r else None
+
+
+def set_test_share_token(test_id, user_id, token):
+    """Postavi token za javni link rezultata ako vec ne postoji; vrati konacni token."""
+    with get_conn() as c:
+        c.execute("UPDATE iq_tests SET share_token = ? WHERE id = ? AND user_id = ? AND share_token IS NULL", (token, test_id, user_id))
+        r = c.execute("SELECT share_token FROM iq_tests WHERE id = ? AND user_id = ?", (test_id, user_id)).fetchone()
+    return r["share_token"] if r else None
+
+
+def get_shared_test(token):
+    if not token:
+        return None
+    with get_conn() as c:
+        r = c.execute(
+            "SELECT id, score, total, time_ms, estimated_iq, task_ids_json, user_answers_json, created_at FROM iq_tests WHERE share_token = ?",
+            (token,),
+        ).fetchone()
+    return dict(r) if r else None
+
+
+def get_shared_test_breakdown(test):
+    """Tocnost po kategorijama za javnu stranicu rezultata (bez otkrivanja pitanja)."""
+    ids = json.loads(test.get("task_ids_json") or "[]")
+    answers = json.loads(test.get("user_answers_json") or "[]")
+    stats = {}
+    with get_conn() as c:
+        for i, tid in enumerate(ids):
+            t = c.execute("SELECT category_slug, correct_index FROM zadaci WHERE id = ?", (tid,)).fetchone()
+            if not t:
+                continue
+            s = stats.setdefault(t["category_slug"], {"category_slug": t["category_slug"], "total": 0, "correct": 0})
+            s["total"] += 1
+            if i < len(answers) and answers[i] == t["correct_index"]:
+                s["correct"] += 1
+    order = ["sequences", "analogies", "matrices", "working_memory", "processing_speed"]
+    return [stats[k] for k in order if k in stats]
+
+
+def log_landing_view(source):
+    """Agregirano, bez kolacica: zabiljezi posjet javnoj stranici i izvor (utm_source / referrer host)."""
+    with get_conn() as c:
+        c.execute("INSERT INTO landing_views (source) VALUES (?)", ((source or "direct")[:60],))
+
+
+# ---------- PLAN / MONETIZACIJA ----------
+
+def get_user_plan(user_id):
+    """Vrati plan korisnika; 'pro' vrijedi samo dok je pro_expires_at u buducnosti (ili NULL = lifetime)."""
+    with get_conn() as c:
+        r = c.execute(
+            "SELECT plan, pro_expires_at, CASE WHEN plan = 'pro' AND (pro_expires_at IS NULL OR datetime(pro_expires_at) > datetime('now')) THEN 1 ELSE 0 END AS active FROM users WHERE id = ?",
+            (user_id,),
+        ).fetchone()
+    if not r:
+        return {"plan": "free", "is_pro": False, "pro_expires_at": None}
+    is_pro = bool(r["active"])
+    return {"plan": "pro" if is_pro else "free", "is_pro": is_pro, "pro_expires_at": r["pro_expires_at"] if is_pro else None}
+
+
+def set_user_plan(user_id, plan="pro", days=30):
+    """Postavi plan: days=None -> bez isteka (lifetime), days<=0 -> odmah istekni; plan='free' -> free."""
+    with get_conn() as c:
+        if plan != "pro":
+            c.execute("UPDATE users SET plan = 'free', pro_expires_at = NULL WHERE id = ?", (user_id,))
+            return
+        if days is None:
+            exp = None
+        else:
+            from datetime import datetime, timedelta, timezone
+            exp = (datetime.now(timezone.utc) + timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
+        c.execute("UPDATE users SET plan = 'pro', pro_expires_at = ? WHERE id = ?", (exp, user_id))
+
+
+def count_today(table, user_id):
+    """Broj redaka u tablici s created_at danas (UTC)."""
+    if table not in ("pokusaji", "iq_tests"):
+        raise ValueError("unsupported table")
+    with get_conn() as c:
+        r = c.execute(f"SELECT COUNT(*) AS n FROM {table} WHERE user_id = ? AND date(created_at) = date('now')", (user_id,)).fetchone()
+    return r["n"] if r else 0
+
+
+def get_usage_today(user_id, metric):
+    with get_conn() as c:
+        r = c.execute("SELECT count FROM daily_usage WHERE user_id = ? AND day = date('now') AND metric = ?", (user_id, metric)).fetchone()
+    return r["count"] if r else 0
+
+
+def inc_usage(user_id, metric, n=1):
+    with get_conn() as c:
+        c.execute(
+            "INSERT INTO daily_usage (user_id, day, metric, count) VALUES (?, date('now'), ?, ?) "
+            "ON CONFLICT(user_id, day, metric) DO UPDATE SET count = count + ?",
+            (user_id, metric, n, n),
+        )
+
+
+def add_pro_interest(user_id):
+    with get_conn() as c:
+        c.execute("INSERT OR IGNORE INTO pro_interest (user_id) VALUES (?)", (user_id,))
+
+
+def is_pro_interested(user_id):
+    with get_conn() as c:
+        r = c.execute("SELECT 1 FROM pro_interest WHERE user_id = ?", (user_id,)).fetchone()
+    return bool(r)
+
+
+def get_pro_interest_count():
+    with get_conn() as c:
+        r = c.execute("SELECT COUNT(*) AS n FROM pro_interest").fetchone()
+    return r["n"] if r else 0
+
+
+def get_plan_counts():
+    with get_conn() as c:
+        rows = c.execute(
+            "SELECT CASE WHEN plan = 'pro' AND (pro_expires_at IS NULL OR datetime(pro_expires_at) > datetime('now')) THEN 'pro' ELSE 'free' END AS p, COUNT(*) AS n FROM users GROUP BY p"
+        ).fetchall()
+    return {r["p"]: r["n"] for r in rows}

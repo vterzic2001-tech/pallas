@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PALLAS - Play Store feature graphic (1024x500)</title>
+<style>
+  @font-face {
+    font-family: 'Nunito';
+    font-style: normal;
+    font-weight: 400 800;
+    font-display: block;
+    src: url('../static/vendor/fonts/nunito-latin-ext.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'Nunito';
+    font-style: normal;
+    font-weight: 400 800;
+    font-display: block;
+    src: url('../static/vendor/fonts/nunito-latin.woff2') format('woff2');
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1024px; height: 500px; overflow: hidden; }
+  body {
+    font-family: 'Nunito', sans-serif;
+    color: #fff;
+    background: linear-gradient(135deg, #ec4899 0%, #f43f5e 100%);
+    position: relative;
+  }
+
+  /* dekoracija */
+  .blob1 { position: absolute; width: 520px; height: 520px; border-radius: 50%; right: -170px; top: -190px; background: rgba(255,255,255,.10); }
+  .blob2 { position: absolute; width: 300px; height: 300px; border-radius: 50%; left: -120px; bottom: -150px; background: rgba(255,255,255,.08); }
+  .ring  { position: absolute; width: 240px; height: 240px; border-radius: 50%; border: 30px solid rgba(255,255,255,.07); right: 300px; bottom: -120px; }
+  .dots  { position: absolute; left: 0; top: 0; width: 1024px; height: 500px;
+           background-image: radial-gradient(rgba(255,255,255,.16) 1.5px, transparent 1.5px);
+           background-size: 26px 26px; opacity: .5;
+           -webkit-mask-image: linear-gradient(115deg, transparent 30%, #000 100%);
+           mask-image: linear-gradient(115deg, transparent 30%, #000 100%); }
+
+  /* lijevi tekstualni blok */
+  .text { position: absolute; left: 62px; top: 54px; width: 545px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,.18); border: 1.5px solid rgba(255,255,255,.36);
+    border-radius: 999px; padding: 7px 16px 7px 12px;
+    font-size: 15px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase;
+  }
+  .badge .dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  h1 { font-size: 112px; font-weight: 800; line-height: 0.95; letter-spacing: -1px; margin-top: 10px; text-shadow: 0 5px 0 rgba(190, 24, 93, .22); }
+  .sub { font-size: 31px; font-weight: 800; line-height: 1.16; margin-top: 8px; }
+  .sub span { color: #ffe4ef; }
+  .chips { display: flex; gap: 10px; margin-top: 22px; }
+  .chip { background: rgba(255,255,255,.17); border: 1.5px solid rgba(255,255,255,.34); border-radius: 999px; padding: 8px 15px; font-size: 17px; font-weight: 800; white-space: nowrap; }
+  .tag { margin-top: 22px; font-size: 18px; font-weight: 700; color: rgba(255,255,255,.94); display: flex; align-items: center; gap: 9px; }
+  .tag svg { flex: none; }
+
+  /* desna ilustracija: kartica s pitanjem */
+  .card {
+    position: absolute; right: 74px; top: 56px; width: 324px;
+    background: #fff; border-radius: 28px; padding: 16px 18px 16px;
+    box-shadow: 0 26px 50px rgba(136, 19, 55, .38);
+    color: #1f2937;
+  }
+  .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .card-head .lbl { font-size: 12.5px; font-weight: 800; color: #6b7280; text-transform: uppercase; letter-spacing: 1px; }
+  .card-head .lvl { font-size: 12px; font-weight: 800; color: #ec4899; background: #fdf2f8; border-radius: 999px; padding: 3px 10px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .cell { height: 66px; border-radius: 13px; background: #f8fafc; border: 1.5px solid #eef2f7; display: flex; align-items: center; justify-content: center; }
+  .cell.missing { border: 2.5px dashed #ec4899; background: #fff0f6; color: #ec4899; font-size: 34px; font-weight: 800; }
+  .cell svg { width: 42px; height: 42px; }
+  .opts { display: flex; gap: 8px; margin-top: 11px; }
+  .opt { flex: 1; height: 46px; border-radius: 11px; background: #fff; border: 1.5px solid #e5e7eb; display: flex; align-items: center; justify-content: center; position: relative; }
+  .opt.sel { border: 2.5px solid #ec4899; background: #fdf2f8; }
+  .opt svg { width: 27px; height: 27px; }
+  .opt b { position: absolute; left: 6px; top: 4px; font-size: 9.5px; font-weight: 800; color: #9ca3af; }
+  .opt.sel b { color: #ec4899; }
+
+  /* ikona preko kartice */
+  .avatar {
+    position: absolute; right: 14px; top: 8px; width: 128px; height: 128px; border-radius: 50%;
+    border: 6px solid #fff; box-shadow: 0 18px 34px rgba(136, 19, 55, .42); object-fit: cover; z-index: 3;
+  }
+
+  /* AI coach bubble */
+  .bubble {
+    position: absolute; right: 62px; top: 388px; display: flex; align-items: center; gap: 10px;
+    background: #fff; color: #1f2937; border-radius: 999px; padding: 10px 18px 10px 11px;
+    box-shadow: 0 14px 28px rgba(136, 19, 55, .34); font-size: 16px; font-weight: 800; z-index: 4;
+  }
+  .bubble .ic { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #ec4899, #f43f5e); display: flex; align-items: center; justify-content: center; }
+  .bubble .ic svg { width: 17px; height: 17px; }
+  .bubble small { display: block; font-size: 11.5px; font-weight: 700; color: #9ca3af; margin-top: -2px; }
+</style>
+</head>
+<body>
+  <div class="dots"></div>
+  <div class="blob1"></div>
+  <div class="blob2"></div>
+  <div class="ring"></div>
+
+  <div class="text">
+    <div class="badge"><span class="dot"></span>Cognitive trainer</div>
+    <h1>PALLAS</h1>
+    <div class="sub">IQ Test &amp; <span>Adaptive</span><br>Brain Training</div>
+    <div class="chips">
+      <div class="chip">5 skills</div>
+      <div class="chip">10 levels</div>
+      <div class="chip">1,400+ questions</div>
+    </div>
+    <div class="tag">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+      Discover your IQ in 15 minutes
+    </div>
+  </div>
+
+  <img class="avatar" src="../static/icon-512.png" alt="">
+
+  <div class="card">
+    <div class="card-head"><span class="lbl">Matrix reasoning · Level 3</span></div>
+    <div class="grid">
+      <!-- red 1: circle light, square dark, triangle light -->
+      <div class="cell"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="#fff" stroke="#9ca3af" stroke-width="7"/></svg></div>
+      <div class="cell"><svg viewBox="0 0 100 100"><rect x="18" y="18" width="64" height="64" fill="#374151" stroke="#374151" stroke-width="7"/></svg></div>
+      <div class="cell"><svg viewBox="0 0 100 100"><polygon points="50,12 88,84 12,84" fill="#fff" stroke="#9ca3af" stroke-width="7"/></svg></div>
+      <!-- red 2: square dark, triangle light, circle dark -->
+      <div class="cell"><svg viewBox="0 0 100 100"><rect x="18" y="18" width="64" height="64" fill="#374151" stroke="#374151" stroke-width="7"/></svg></div>
+      <div class="cell"><svg viewBox="0 0 100 100"><polygon points="50,12 88,84 12,84" fill="#fff" stroke="#9ca3af" stroke-width="7"/></svg></div>
+      <div class="cell"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="#374151" stroke="#374151" stroke-width="7"/></svg></div>
+      <!-- red 3: triangle light, circle dark, ? (square light) -->
+      <div class="cell"><svg viewBox="0 0 100 100"><polygon points="50,12 88,84 12,84" fill="#fff" stroke="#9ca3af" stroke-width="7"/></svg></div>
+      <div class="cell"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="#374151" stroke="#374151" stroke-width="7"/></svg></div>
+      <div class="cell missing">?</div>
+    </div>
+    <div class="opts">
+      <div class="opt"><b>A</b><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="#fff" stroke="#9ca3af" stroke-width="8"/></svg></div>
+      <div class="opt sel"><b>B</b><svg viewBox="0 0 100 100"><rect x="18" y="18" width="64" height="64" fill="#fff" stroke="#9ca3af" stroke-width="8"/></svg></div>
+      <div class="opt"><b>C</b><svg viewBox="0 0 100 100"><rect x="18" y="18" width="64" height="64" fill="#374151" stroke="#374151" stroke-width="8"/></svg></div>
+      <div class="opt"><b>D</b><svg viewBox="0 0 100 100"><polygon points="50,12 88,84 12,84" fill="#374151" stroke="#374151" stroke-width="8"/></svg></div>
+    </div>
+  </div>
+
+  <div class="bubble">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.2 6.1L20.5 10l-6.3 1.9L12 18l-2.2-6.1L3.5 10l6.3-1.9L12 2z"/></svg></span>
+    <span>AI Coach<small>every answer explained</small></span>
+  </div>
+</body>
+</html>

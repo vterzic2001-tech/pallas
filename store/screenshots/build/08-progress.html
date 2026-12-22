@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Track every level, 1 to 10</title>
+<style>
+  @font-face { font-family:'Nunito'; font-weight:400 800; font-display:block; src:url('../../../static/vendor/fonts/nunito-latin-ext.woff2') format('woff2'); }
+  @font-face { font-family:'Nunito'; font-weight:400 800; font-display:block; src:url('../../../static/vendor/fonts/nunito-latin.woff2') format('woff2'); }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:1080px; height:2400px; overflow:hidden; }
+  body { font-family:'Nunito',sans-serif; color:#fff; background:linear-gradient(160deg,#ec4899 0%,#f43f5e 100%); position:relative; }
+  .blob1 { position:absolute; width:760px; height:760px; border-radius:50%; right:-300px; top:-280px; background:rgba(255,255,255,.09); }
+  .blob2 { position:absolute; width:520px; height:520px; border-radius:50%; left:-260px; top:1180px; background:rgba(255,255,255,.07); }
+  .dots { position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,.15) 2px, transparent 2px); background-size:34px 34px; opacity:.55;
+          -webkit-mask-image:linear-gradient(180deg, rgba(0,0,0,.9) 0%, transparent 42%); mask-image:linear-gradient(180deg, rgba(0,0,0,.9) 0%, transparent 42%); }
+  .wrap { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; padding:74px 50px 0; }
+  .brand { display:flex; align-items:center; gap:13px; font-size:24px; font-weight:800; letter-spacing:3px; text-transform:uppercase; opacity:.88; }
+  .brand i { width:12px; height:12px; border-radius:50%; background:#fff; display:inline-block; }
+  h1 { margin-top:26px; font-size:84px; font-weight:800; line-height:1.05; letter-spacing:-.5px; text-align:center; max-width:960px; text-shadow:0 4px 0 rgba(190,24,93,.22); }
+  .sub { margin-top:20px; font-size:35px; font-weight:700; line-height:1.25; text-align:center; color:#ffe4ef; max-width:930px; }
+  .phone { margin-top:46px; width:800px; background:#fff; border-radius:78px; padding:14px; box-shadow:0 36px 64px rgba(110,10,48,.45); }
+  .screen { width:772px; height:1716px; border-radius:64px; overflow:hidden; background:#f7f8fa; }
+  .screen img { display:block; width:772px; height:1716px; }
+  .foot { position:absolute; bottom:42px; left:0; right:0; text-align:center; font-size:26px; font-weight:800; letter-spacing:1.6px; text-transform:uppercase; opacity:.8; }
+</style></head>
+<body>
+  <div class="dots"></div><div class="blob1"></div><div class="blob2"></div>
+  <div class="wrap">
+    <div class="brand"><i></i>PALLAS · Cognitive trainer</div>
+    <h1>Track every level, 1 to 10</h1>
+    <div class="sub">Accuracy, practice days and your personal best</div>
+    <div class="phone"><div class="screen"><img src="../src/08-progress.png" alt=""></div></div>
+  </div>
+  <div class="foot">pallas · iq test &amp; adaptive brain training</div>
+</body></html>

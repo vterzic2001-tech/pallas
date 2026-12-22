@@ -8,3 +8,21 @@ output/
 *.log
 .pytest_cache/
 .DS_Store
+# production / android
+.env.example.local
+static/assetlinks.json
+android/*
+!android/twa-manifest.json
+!android/README.md
+*.keystore
+*.aab
+*.apk
+# lokalni backupi (sadrze kopije .env) i razvojni scratch skriptovi
+backups/
+backup.py
+restore.py
+cleanup.py
+diag_*.py
+diag_*.txt
+fix_*.py
+fix_*.txt

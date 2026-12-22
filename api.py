@@ -1,18 +1,45 @@
+import math
 import os
 import json
+import re
+import secrets
 from functools import wraps
+from urllib.parse import urlparse
 from dotenv import load_dotenv
-from flask import Flask, jsonify, redirect, render_template, request, session, url_for
+from flask import Flask, abort, jsonify, redirect, render_template, request, session, url_for
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 load_dotenv()
 
 import storage
+import admin_stats
 from coach_agent import explain_answer, generate_task
+from practice_pages import get_hub as get_practice_hub, get_practice_page, HUB_ORDER as PRACTICE_SLUGS
 
 app = Flask(__name__)
-app.secret_key = os.getenv("SECRET_KEY", "dev-secret-change-me")
+
+_secret_key = os.getenv("SECRET_KEY")
+if not _secret_key:
+    raise RuntimeError("SECRET_KEY is not set. Add a random SECRET_KEY to your .env file.")
+app.secret_key = _secret_key
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+# Set SESSION_COOKIE_SECURE=1 in production (HTTPS only). Keep it 0 for local http testing.
+app.config["SESSION_COOKIE_SECURE"] = os.getenv("SESSION_COOKIE_SECURE", "0") == "1"
+
+if os.getenv("TRUST_PROXY", "0") == "1":
+    # Render/Railway/Fly salju X-Forwarded-Proto; bez ovoga Flask misli da je veza http
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
+
 storage.init_db()
 storage.seed_db()
+
+# IQ test definition: number of questions, max score, reference mean/SD and time limit.
+# The score is the sum of the difficulty levels of correctly answered questions.
+IQ_TEST_MODES = {
+    "quick": {"questions": 15, "max_score": 105, "mean": 52.5, "sd": 15.0, "time_limit_ms": 900_000},
+    "full": {"questions": 30, "max_score": 210, "mean": 105.0, "sd": 30.0, "time_limit_ms": 1_800_000},
+}
 
 def login_required(f):
     @wraps(f)
@@ -26,10 +53,163 @@ def login_required(f):
 @app.route("/health")
 def health(): return jsonify({"status": "ok"})
 
+def _site_url():
+    """Javni base URL za canonical/OG/sitemap (SITE_URL env ili domena zahtjeva)."""
+    return (os.getenv("SITE_URL") or request.url_root).rstrip("/")
+
+
+def _play_url():
+    return os.getenv("PLAY_STORE_URL", "https://play.google.com/store/apps/details?id=com.vterzic.pallas")
+
+
+def _admin_emails():
+    return {e.strip().lower() for e in (os.getenv("ADMIN_EMAILS") or "").split(",") if e.strip()}
+
+
+def _is_admin():
+    """Admin je samo prijavljeni korisnik ciji je e-mail u ADMIN_EMAILS (prazno = dashboard ugasen)."""
+    uid = session.get("user_id")
+    if not uid:
+        return False
+    u = storage.get_user_by_id(uid)
+    return bool(u and u["email"].lower() in _admin_emails())
+
+
+def _int_env(name, default):
+    try:
+        return int(os.getenv(name, str(default)))
+    except ValueError:
+        return default
+
+
+def _pro_price():
+    return os.getenv("PRO_PRICE_EUR", "2.99")
+
+
+PRO_LIMITS = {"practice_per_day": None, "chat_per_day": None, "tests_per_day": None, "full_test": True, "unlimited": True}
+
+
+def _free_limits():
+    return {
+        "practice_per_day": _int_env("FREE_PRACTICE_PER_DAY", 15),
+        "chat_per_day": _int_env("FREE_CHAT_PER_DAY", 5),
+        "tests_per_day": _int_env("FREE_TESTS_PER_DAY", 1),
+        "full_test": False,
+        "unlimited": False,
+    }
+
+
+def _plan_info(uid):
+    """Plan, limitu i potrosnja korisnika za danas (UTC)."""
+    p = storage.get_user_plan(uid)
+    limits = PRO_LIMITS if p["is_pro"] else _free_limits()
+    usage = {
+        "practice_today": storage.count_today("pokusaji", uid),
+        "tests_today": storage.count_today("iq_tests", uid),
+        "chat_today": storage.get_usage_today(uid, "chat"),
+    }
+    return {
+        "plan": p["plan"],
+        "is_pro": p["is_pro"],
+        "pro_expires_at": p.get("pro_expires_at"),
+        "limits": limits,
+        "usage": usage,
+        "pro_price_eur": _pro_price(),
+        "play_url": _play_url(),
+    }
+
+
+def _plan_blocked(uid, metric):
+    """Vrati (error, message, plan) ako je dnevni limit za free korisnika dostignut, inace None."""
+    plan = _plan_info(uid)
+    if plan["is_pro"]:
+        return None
+    lim = plan["limits"].get(metric)
+    if lim is None:
+        return None
+    key = {"practice_per_day": "practice_today", "chat_per_day": "chat_today", "tests_per_day": "tests_today"}.get(metric)
+    if key and plan["usage"].get(key, 0) >= lim:
+        messages = {
+            "practice_per_day": f"You reached today's free practice limit ({lim} tasks per day). PALLAS Pro gives you unlimited practice.",
+            "chat_per_day": f"You used all {lim} free AI Coach messages for today. PALLAS Pro gives you unlimited coaching.",
+            "tests_per_day": f"You already took today's free IQ test. Come back tomorrow, or go Pro for unlimited tests.",
+        }
+        codes = {"practice_per_day": "daily_practice_limit", "chat_per_day": "daily_chat_limit", "tests_per_day": "daily_test_limit"}
+        return {"error": codes.get(metric, "daily_limit"), "message": messages.get(metric, "Daily free limit reached."), "plan": plan}
+    return None
+
+
+def _adsense_client():
+    return (os.getenv("ADSENSE_CLIENT") or "").strip()
+
+
+def _adsense_slot(name):
+    return (os.getenv("ADSENSE_SLOT_" + name.upper()) or "").strip()
+
+
+def _ads_context():
+    """Varijable za predloske (AdSense se ukljucuje samo ako su env varijable postavljene)."""
+    client = _adsense_client()
+    return {
+        "adsense_client": client,
+        "adsense_slot_banner": _adsense_slot("banner") if client else "",
+        "adsense_slot_inline": _adsense_slot("inline") if client else "",
+    }
+
+
+_BOT_RE = re.compile(r"bot|crawler|crawl|spider|slurp|bingpreview|headless|curl|wget|python-requests|httpclient|facebookexternalhit|whatsapp|telegram", re.I)
+
+
+def _log_landing_view():
+    """Agregirano pracenje posjeta landingu (bez kolacica) radi funnel izvjestaja."""
+    ua = request.headers.get("User-Agent", "")
+    if not ua or _BOT_RE.search(ua):
+        return
+    source = (request.args.get("utm_source") or "").strip()
+    if not source:
+        ref = request.headers.get("Referer", "")
+        host = urlparse(ref).netloc.lower() if ref else ""
+        source = host if host and host != request.host.lower() else "direct"
+    try:
+        storage.log_landing_view(source[:60])
+    except Exception as e:
+        print("[LANDING VIEW] log failed:", e)
+
+
 @app.route("/")
 def index():
-    if "user_id" not in session: return redirect(url_for("login"))
-    return render_template("index.html")
+    # Neprijavljeni posjetitelji vide javni landing (SEO/OG + CTA na registraciju)
+    if "user_id" not in session:
+        _log_landing_view()
+        return render_template("landing.html", site_url=_site_url())
+    return render_template("index.html", play_url=_play_url(), is_admin=_is_admin(), **_ads_context())
+
+
+@app.route("/robots.txt")
+def robots_txt():
+    body = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Disallow: /api/\n"
+        "Disallow: /account\n"
+        "\n"
+        f"Sitemap: {_site_url()}/sitemap.xml\n"
+    )
+    return app.response_class(body, mimetype="text/plain")
+
+
+@app.route("/sitemap.xml")
+def sitemap_xml():
+    base = _site_url()
+    pages = [("/", "1.0", "weekly"), ("/practice", "0.8", "monthly")]
+    pages += [(f"/practice/{slug}", "0.8", "monthly") for slug in PRACTICE_SLUGS]
+    pages += [("/register", "0.6", "monthly"), ("/login", "0.5", "monthly"), ("/privacy", "0.3", "yearly")]
+    urls = "".join(
+        f"<url><loc>{base}{path}</loc><changefreq>{freq}</changefreq><priority>{prio}</priority></url>"
+        for path, prio, freq in pages
+    )
+    xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls + "</urlset>"
+    return app.response_class(xml, mimetype="application/xml")
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
@@ -57,7 +237,8 @@ def login():
 @app.route("/logout")
 def logout():
     session.clear()
-    return redirect(url_for("login"))
+    # odjava vodi na javni landing (za neprijavljene '/' prikazuje landing)
+    return redirect(url_for("index"))
 
 @app.route("/api/me")
 @login_required
@@ -69,10 +250,13 @@ def api_me():
 @login_required
 def api_task_new():
     category = request.args.get("category", "sequences")
-    if category not in ("sequences", "analogies", "matrices"):
+    if category not in ("sequences", "analogies", "matrices", "working_memory", "processing_speed"):
         return jsonify({"error": "Unknown category"}), 400
     
     user_id = session["user_id"]
+    blocked = _plan_blocked(user_id, "practice_per_day")
+    if blocked:
+        return jsonify(blocked), 403
     
     # 1. PRVO provjeri aktivnu kalibraciju (najviši prioritet)
     cal = storage.get_calibration(user_id, category)
@@ -94,10 +278,14 @@ def api_task_new():
     prev = storage.get_last_stem(user_id, category)
     
     try:
-        task = storage.get_bank_task(category, difficulty)
+        task = storage.get_bank_task(user_id, category, difficulty)
         if not task:
             if category == "matrices":
                 task = storage.generate_matrix_python(difficulty)
+            elif category == "working_memory":
+                task = storage.generate_working_memory_python(difficulty)
+            elif category == "processing_speed":
+                task = storage.generate_processing_speed_python(difficulty)
             else:
                 task = generate_task(category, difficulty, previous_stem=prev)
     except Exception as e:
@@ -114,6 +302,121 @@ def api_task_new():
     })
 
 
+
+
+_SHAPE_WORDS = {"circle": "circle", "square": "square", "triangle": "triangle", "pentagon": "pentagon", "diamond": "diamond", "star": "star"}
+
+
+def _pretty_option(token):
+    """Pretvori interni token ('star_light', 'triangle_r90_dark') u citljiv tekst."""
+    if not isinstance(token, str):
+        return str(token)
+    parts = token.split("_")
+    shape = _SHAPE_WORDS.get(parts[0], parts[0])
+    fill = next((p for p in parts[1:] if p in ("light", "dark")), None)
+    rotation = next((int(p[1:]) for p in parts[1:] if len(p) > 1 and p.startswith("r") and p[1:].isdigit()), None)
+    text = "the " + ((fill + " ") if fill else "") + shape
+    if rotation:
+        text += f" rotated {rotation}\u00b0"
+    return text
+
+
+def _explain_matrix(task, user_index, is_correct):
+    """Generira ljudsko objasnjenje za matrice (bez LLM-a), vjerno pravilu zadatka."""
+    rule = task["rule"]
+    correct = _pretty_option(task["options"][task["correct_index"]])
+    user_choice = _pretty_option(task["options"][user_index])
+
+    if "Three patterns combine" in rule:
+        # Level 9-10: tri nezavisna pravila
+        if is_correct:
+            return (
+                f"Excellent! This matrix uses three independent patterns at once. "
+                f"First, each shape (star, triangle, pentagon) appears exactly once in every row and column. "
+                f"Second, the rotation angle of each shape follows its own pattern. "
+                f"Third, the fill (light or dark) alternates. "
+                f"The missing cell must satisfy all three, and the answer is {correct}."
+            )
+        return (
+            f"Not quite. This matrix combines three patterns: "
+            f"(1) each shape appears exactly once per row and column, "
+            f"(2) each rotation angle follows its own pattern, "
+            f"(3) the fill alternates. "
+            f"You chose {user_choice} - that fits some of the rules, but not all. "
+            f"The correct answer is {correct}, which satisfies all three at once."
+        )
+    if "Diagonal pattern" in rule or "forming a diagonal" in rule:
+        # Level 8: Latin square + dijagonala tamnih polja
+        if is_correct:
+            return (
+                f"Correct! Each shape appears exactly once per row and column. "
+                f"In addition, the dark cells line up along a diagonal. "
+                f"The missing cell had to complete both patterns, so the answer is {correct}."
+            )
+        return (
+            f"Not quite. This matrix has two patterns: "
+            f"first, each shape appears exactly once per row and column; "
+            f"second, the dark cells line up along a diagonal. "
+            f"You chose {user_choice} - it may match one rule but not both. The correct answer is {correct}."
+        )
+    if "full column" in rule.lower():
+        # Level 7: Latin square + jedan cijeli stupac tamne ispune
+        if is_correct:
+            return (
+                f"Correct! Each shape appears exactly once per row and column. "
+                f"Additionally, one whole column has a dark fill across all its cells. "
+                f"The answer that satisfies both patterns is {correct}."
+            )
+        return (
+            f"Not quite. Look at two things: each shape appears once per row and column, "
+            f"and one whole column has a dark fill. "
+            f"You chose {user_choice}, but the cell that fits both patterns is {correct}."
+        )
+    if "shape stays the same" in rule:
+        # Level 5-6: isti oblik, ispuna se izmjenjuje
+        if is_correct:
+            return (
+                f"Correct! Here the shape stays the same in every cell. "
+                f"The only thing that changes is the fill, which alternates in a checkerboard pattern. "
+                f"So the answer is {correct}."
+            )
+        return (
+            f"Not quite. The shape stays the same throughout this matrix - "
+            f"only the fill alternates in a checkerboard pattern (light, dark, light...). "
+            f"You chose {user_choice}, but the cell that fits the pattern is {correct}."
+        )
+    if "checkerboard" in rule.lower():
+        # Level 3-4: Latin square + sachovnica ispune
+        if is_correct:
+            return (
+                f"Correct! This matrix has two rules working together. "
+                f"First, each shape (circle, square, triangle, etc.) appears exactly once in every row and every column. "
+                f"Second, the fill alternates light and dark in a checkerboard pattern. "
+                f"The missing cell must satisfy both, so the answer is {correct}."
+            )
+        return (
+            f"Not quite. Two rules are at play here: "
+            f"each shape appears exactly once per row and column, "
+            f"and the fill alternates in a checkerboard pattern. "
+            f"You chose {user_choice} - it fits part of the pattern, but the cell that completes both is {correct}."
+        )
+    if "each shape appears exactly once" in rule.lower():
+        # Level 1-2: samo oblici (Latin square), ispuna nije dio pravila
+        if is_correct:
+            return (
+                f"Correct! Each shape appears exactly once in every row and every column. "
+                f"The missing shape is the one not yet used in its row and column, so the answer is {correct}."
+            )
+        return (
+            f"Not quite. Each shape appears exactly once in every row and every column. "
+            f"You chose {user_choice}, but the shape missing from the last row and column is {correct}."
+        )
+    # Rezerva: vjerno prenesi pravilo zadatka umjesto pogresne pretpostavke
+    if is_correct:
+        return f"Correct! {rule} The answer is {correct}."
+    return f"Not quite. {rule} You chose {user_choice}, but the correct answer is {correct}."
+
+
 @app.route("/api/task/answer", methods=["POST"])
 @login_required
 def api_task_answer():
@@ -123,15 +426,29 @@ def api_task_answer():
         user_index = int(data.get("user_index"))
         time_ms = int(data.get("time_ms", 0))
     except (TypeError, ValueError): return jsonify({"error": "Invalid payload"}), 400
-    if not (0 <= user_index <= 3): return jsonify({"error": "user_index out of range"}), 400
+    if not (-1 <= user_index <= 3): return jsonify({"error": "user_index out of range"}), 400
 
     task = storage.get_task_by_id(task_id)
     if not task: return jsonify({"error": "Task not found"}), 404
+    if storage.get_active_run_for_task(task_id, session["user_id"]):
+        return jsonify({"error": "This task is locked because it is part of an active IQ test."}), 409
 
-    is_correct = (user_index == task["correct_index"])
+    is_correct = (user_index == task["correct_index"]) if user_index >= 0 else False
+    is_test = bool(data.get("is_test", False))
+    if not is_test:
+        blocked = _plan_blocked(session["user_id"], "practice_per_day")
+        if blocked:
+            return jsonify(blocked), 403
     
     # Za matrice NE koristimo LLM, nego direktno pravilo
-    if task["category"] == "matrices":
+    if user_index == -1:
+        explanation = f"Time ran out! The correct answer was: {task['options'][task['correct_index']]}. {task['rule']}"
+    elif is_test:
+        # U test modu se objasnjenje ne prikazuje (pregled koristi pravilo) -> bez LLM poziva
+        explanation = task["rule"]
+    elif task["category"] == "matrices":
+        explanation = _explain_matrix(task, user_index, is_correct)
+    elif task["category"] in ("working_memory", "processing_speed"):
         if is_correct:
             explanation = f"Correct! {task['rule']}"
         else:
@@ -140,10 +457,12 @@ def api_task_answer():
         try: explanation = explain_answer(task, user_index)
         except Exception as e: explanation = f"(Unavailable: {e})"
 
-    storage.save_attempt(session["user_id"], task_id, task["category"], task["difficulty"], user_index, task["correct_index"], is_correct, time_ms, explanation)
+    cal_result = None
     
-    # Ažuriraj kalibraciju ako je aktivna
-    cal_result = storage.update_calibration(session["user_id"], task["category"], task["difficulty"], is_correct)
+    if not is_test:
+        storage.save_attempt(session["user_id"], task_id, task["category"], task["difficulty"], user_index, task["correct_index"], is_correct, time_ms, explanation)
+        # Ažuriraj kalibraciju samo za praksu
+        cal_result = storage.update_calibration(session["user_id"], task["category"], task["difficulty"], is_correct)
     
     why_wrong = ""
     if not is_correct: why_wrong = task.get("why_wrong", {}).get(str(user_index), "")
@@ -169,6 +488,13 @@ def api_task_answer():
             print(f"[CALIBRATION COMPLETE] category={task['category']} level={new_level} all_done={all_done}")
             print(f"[CALIBRATION COMPLETE] all_calibrations={all_cals}")
     
+    # MASTERY: 3 correct in a row at Level 10
+    if task["difficulty"] == 10 and is_correct:
+        mastery = storage.check_and_mark_mastery(session["user_id"], task["category"])
+        if mastery:
+            response["level_mastered"] = mastery
+            print(f"[MASTERY] {task['category']} Level 10 MASTERED!")
+    
     return jsonify(response)
 
 @app.route("/api/progress")
@@ -178,7 +504,7 @@ def api_progress():
     raw_progress = storage.get_progress(uid)
     progress_dict = {p["category_slug"]: p for p in raw_progress}
     
-    categories = ["sequences", "analogies", "matrices"]
+    categories = ["sequences", "analogies", "matrices", "working_memory", "processing_speed"]
     enhanced_progress = []
     for cat in categories:
         lvl = storage.get_adaptive_difficulty(uid, cat)
@@ -218,12 +544,196 @@ def api_progress():
 def api_test_history():
     return jsonify({"history": storage.get_test_history(session["user_id"])})
 
+def _generate_and_save_task(user_id, category, difficulty):
+    """Generiraj zadatak (banka -> lokalni generator -> LLM) i spremi ga."""
+    prev = storage.get_last_stem(user_id, category)
+    task = storage.get_bank_task(user_id, category, difficulty)
+    if not task:
+        if category == "matrices":
+            task = storage.generate_matrix_python(difficulty)
+        elif category == "working_memory":
+            task = storage.generate_working_memory_python(difficulty)
+        elif category == "processing_speed":
+            task = storage.generate_processing_speed_python(difficulty)
+        else:
+            task = generate_task(category, difficulty, previous_stem=prev)
+    task_id = storage.save_task(user_id, task)
+    return task_id, task
+
+
+def _task_payload(task_id, task, index=None, total=None):
+    payload = {
+        "id": task_id,
+        "category": task["category"],
+        "difficulty": task["difficulty"],
+        "stem": task["stem"],
+        "options": task["options"],
+        "grid": task.get("grid", []),
+    }
+    if index is not None:
+        payload["index"] = index
+        payload["total"] = total
+    return payload
+
+
+def _get_own_run(run_id):
+    run = storage.get_test_run(run_id) if run_id else None
+    if not run or run["user_id"] != session.get("user_id"):
+        return None
+    return run
+
+
+def _finalize_test_run(run_id):
+    """Zatvori aktivni test run i izracunaj rezultat iskljucivo iz odgovora zapisanih na serveru."""
+    run = storage.get_test_run(run_id)
+    cfg = IQ_TEST_MODES[run["mode"]]
+    rows = storage.get_run_tasks(run_id)
+    answered = [r for r in rows if r["user_index"] is not None]
+
+    if not storage.finish_test_run(run_id, "completed"):
+        raise RuntimeError("Test run is no longer active")
+
+    score = sum(r["difficulty"] for r in answered if r["is_correct"])
+    score = max(0, min(cfg["max_score"], score))
+
+    elapsed_ms = min(cfg["time_limit_ms"], storage.get_test_run_elapsed_ms(run_id))
+    z = (score - cfg["mean"]) / cfg["sd"]
+    iq_raw = max(70.0, min(145.0, 100.0 + z * 15.0))
+    estimated_iq = int(math.floor(iq_raw + 0.5))
+
+    task_ids = [r["task_id"] for r in answered]
+    user_answers = [r["user_index"] for r in answered]
+    test_id = storage.save_iq_test(run["user_id"], score, cfg["max_score"], elapsed_ms, estimated_iq, task_ids, user_answers)
+    return {"ok": True, "test_id": test_id, "score": score, "total": cfg["max_score"], "estimated_iq": estimated_iq}
+
+
+TEST_CATEGORIES = ["sequences", "analogies", "matrices", "working_memory", "processing_speed"]
+
+
+@app.route("/api/test/start", methods=["POST"])
+@login_required
+def api_test_start():
+    data = request.get_json(silent=True) or {}
+    mode = data.get("mode", "quick")
+    if mode not in IQ_TEST_MODES:
+        return jsonify({"error": "Invalid test mode"}), 400
+    uid = session["user_id"]
+    plan = _plan_info(uid)
+    if not plan["is_pro"]:
+        if mode == "full":
+            return jsonify({"error": "pro_required", "message": "The Full IQ test is part of PALLAS Pro.", "plan": plan}), 403
+        blocked = _plan_blocked(uid, "tests_per_day")
+        if blocked:
+            return jsonify(blocked), 403
+    cfg = IQ_TEST_MODES[mode]
+    run_id = storage.create_test_run(uid, mode, cfg["questions"], 3 if mode == "full" else 2)
+    return jsonify({
+        "ok": True,
+        "run_id": run_id,
+        "mode": mode,
+        "total_questions": cfg["questions"],
+        "time_limit_s": cfg["time_limit_ms"] // 1000,
+    })
+
+
+@app.route("/api/test/next")
+@login_required
+def api_test_next():
+    run = _get_own_run(request.args.get("run_id", type=int))
+    if not run:
+        return jsonify({"error": "Test run not found"}), 404
+    if run["status"] != "active":
+        return jsonify({"error": "Test run is no longer active"}), 409
+    if run["current_index"] >= run["total_questions"]:
+        return jsonify({"done": True})
+
+    position = run["current_index"]
+    existing = storage.get_run_task_by_position(run["id"], position)
+    if existing:
+        task = storage.get_task_by_id(existing["task_id"])
+        if task:
+            return jsonify(_task_payload(existing["task_id"], task, index=position, total=run["total_questions"]))
+
+    category = TEST_CATEGORIES[position % len(TEST_CATEGORIES)]
+    try:
+        task_id, task = _generate_and_save_task(session["user_id"], category, run["current_difficulty"])
+    except Exception as e:
+        return jsonify({"error": f"Task generation failed: {e}"}), 500
+
+    storage.add_run_task(run["id"], session["user_id"], task_id, position, task["difficulty"], task["category"])
+    return jsonify(_task_payload(task_id, task, index=position, total=run["total_questions"]))
+
+
+@app.route("/api/test/answer", methods=["POST"])
+@login_required
+def api_test_answer():
+    data = request.get_json(silent=True) or {}
+    try:
+        run_id = int(data.get("run_id"))
+        task_id = int(data.get("task_id"))
+        user_index = int(data.get("user_index"))
+        time_ms = max(0, int(data.get("time_ms") or 0))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Invalid payload"}), 400
+    if not (-1 <= user_index <= 3):
+        return jsonify({"error": "user_index out of range"}), 400
+
+    run = _get_own_run(run_id)
+    if not run:
+        return jsonify({"error": "Test run not found"}), 404
+    if run["status"] != "active":
+        return jsonify({"error": "Test run is no longer active"}), 409
+
+    rt = storage.get_run_task_by_position(run["id"], run["current_index"])
+    if not rt or rt["task_id"] != task_id or rt["user_index"] is not None:
+        return jsonify({"error": "Unexpected task for this test run"}), 409
+
+    task = storage.get_task_by_id(task_id)
+    if not task:
+        return jsonify({"error": "Task not found"}), 404
+
+    is_correct = user_index >= 0 and user_index == task["correct_index"]
+    cfg = IQ_TEST_MODES[run["mode"]]
+    next_difficulty = max(1, min(10, run["current_difficulty"] + (1 if is_correct else -1)))
+    next_index = run["current_index"] + 1
+    storage.apply_run_answer(run["id"], rt["id"], user_index, is_correct, min(time_ms, cfg["time_limit_ms"]), rt["difficulty"], next_index, next_difficulty)
+
+    # Tijekom testa ne otkrivamo tocan odgovor, pravilo ni objasnjenje - samo napredak.
+    if next_index >= run["total_questions"]:
+        return jsonify({"done": True, "result": _finalize_test_run(run["id"])})
+    return jsonify({"done": False, "index": next_index, "total": run["total_questions"]})
+
+
+@app.route("/api/test/finish", methods=["POST"])
+@login_required
+def api_test_finish():
+    data = request.get_json(silent=True) or {}
+    run = _get_own_run(data.get("run_id"))
+    if not run:
+        return jsonify({"error": "Test run not found"}), 404
+    if run["status"] != "active":
+        return jsonify({"error": "Test run is no longer active"}), 409
+    return jsonify(_finalize_test_run(run["id"]))
+
+
+@app.route("/api/test/abandon", methods=["POST"])
+@login_required
+def api_test_abandon():
+    data = request.get_json(silent=True) or {}
+    run = _get_own_run(data.get("run_id"))
+    if not run:
+        return jsonify({"error": "Test run not found"}), 404
+    if run["status"] == "active":
+        storage.finish_test_run(run["id"], "abandoned")
+    return jsonify({"ok": True})
+
+
 @app.route("/api/test/save", methods=["POST"])
 @login_required
 def api_test_save():
-    data = request.get_json() or {}
-    storage.save_iq_test(session["user_id"], data.get("score", 0), data.get("total", 45), data.get("time_ms", 0), data.get("estimated_iq", 100), data.get("task_ids", []), data.get("user_answers", []))
-    return jsonify({"ok": True})
+    """Deprecated alias: test se sada zavrsava preko /api/test/finish s run_id."""
+    return api_test_finish()
+
 
 @app.route("/api/test/details/<int:test_id>")
 @login_required
@@ -266,18 +776,25 @@ def api_task_chat():
     task = storage.get_task_by_id(task_id)
     if not task:
         return jsonify({"error": "Task not found"}), 404
+    if storage.get_active_run_for_task(task_id, session["user_id"]):
+        return jsonify({"error": "The coach is locked while this task is part of an active IQ test."}), 409
     
     is_correct_debug = "Yes" if user_index == task["correct_index"] else "No"
     print(f"[CHAT DEBUG] task_id={task_id} | user_index={user_index} | correct_index={task['correct_index']} | is_correct={is_correct_debug}")
     
+    blocked = _plan_blocked(session["user_id"], "chat_per_day")
+    if blocked:
+        return jsonify(blocked), 403
+
     try:
         from coach_agent import chat_about_task
         response = chat_about_task(task, user_index, message, history)
     except Exception as e:
         print(f"Chat error: {e}")
         return jsonify({"error": "Chat service unavailable"}), 500
-    
-    return jsonify({"response": response})
+
+    storage.inc_usage(session["user_id"], "chat")
+    return jsonify({"response": response, "plan": _plan_info(session["user_id"])})
 
 
 @app.route("/api/calibration/start", methods=["POST"])
@@ -299,5 +816,160 @@ def api_calibration_status():
     all_done = all(c["calibrated"] for c in cals.values())
     return jsonify({"calibrations": cals, "all_done": all_done})
 
+@app.route("/api/plan")
+@login_required
+def api_plan():
+    return jsonify(_plan_info(session["user_id"]))
+
+
+@app.route("/api/pro/interest", methods=["POST"])
+@login_required
+def api_pro_interest():
+    storage.add_pro_interest(session["user_id"])
+    return jsonify({"ok": True, "interested": True})
+
+
+@app.route("/pro")
+def pro_page():
+    uid = session.get("user_id")
+    return render_template(
+        "pro.html",
+        site_url=_site_url(),
+        price=_pro_price(),
+        play_url=_play_url(),
+        plan=_plan_info(uid) if uid else None,
+        pro_interested=storage.is_pro_interested(uid) if uid else False,
+        interested_count=storage.get_pro_interest_count(),
+    )
+
+
+@app.route("/ads.txt")
+def ads_txt():
+    client = _adsense_client()
+    if not client:
+        abort(404)
+    pub = client[len("ca-"):] if client.startswith("ca-") else client
+    return app.response_class(f"google.com, {pub}, DIRECT, f08c47fec0942fa0\n", mimetype="text/plain")
+
+
+@app.route("/admin")
+@login_required
+def admin_dashboard():
+    if not _is_admin():
+        abort(404)
+    try:
+        days = int(request.args.get("days", 14))
+    except (TypeError, ValueError):
+        days = 14
+    stats = admin_stats.collect(storage.DB_PATH, days)
+    return render_template("admin.html", s=stats, site_url=_site_url())
+
+
+@app.route("/api/admin/stats")
+@login_required
+def api_admin_stats():
+    if not _is_admin():
+        return jsonify({"error": "Not found"}), 404
+    try:
+        days = int(request.args.get("days", 14))
+    except (TypeError, ValueError):
+        days = 14
+    return jsonify(admin_stats.collect(storage.DB_PATH, days))
+
+
+@app.route("/service-worker.js")
+def service_worker():
+    """Service worker s korijena domene da mu scope bude '/' (PWA + TWA)."""
+    resp = app.send_static_file("service-worker.js")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@app.route("/practice")
+def practice_hub():
+    return render_template("practice_hub.html", hub=get_practice_hub(), site_url=_site_url(), **_ads_context())
+
+
+@app.route("/practice/<slug>")
+def practice_detail(slug):
+    page = get_practice_page(slug)
+    if not page:
+        abort(404)
+    return render_template("practice_page.html", page=page, site_url=_site_url(), **_ads_context())
+
+
+@app.route("/api/test/<int:test_id>/share", methods=["POST"])
+@login_required
+def api_test_share(test_id):
+    uid = session["user_id"]
+    test = storage.get_iq_test(test_id, uid)
+    if not test:
+        return jsonify({"error": "Not found"}), 404
+    token = test.get("share_token")
+    if not token:
+        token = storage.set_test_share_token(test_id, uid, secrets.token_urlsafe(9))
+    return jsonify({"ok": True, "token": token, "path": f"/r/{token}"})
+
+
+@app.route("/r/<token>")
+def shared_result(token):
+    test = storage.get_shared_test(token)
+    if not test:
+        return render_template("share.html", not_found=True, site_url=_site_url(), play_url=_play_url()), 404
+    cats = storage.get_shared_test_breakdown(test)
+    return render_template("share.html", not_found=False, test=test, cats=cats, site_url=_site_url(), play_url=_play_url())
+
+
+@app.route("/.well-known/assetlinks.json")
+def assetlinks():
+    """Digital Asset Links za TWA (Android aplikacija -> ova domena)."""
+    content = os.getenv("ANDROID_ASSETLINKS")
+    if content:
+        return app.response_class(content, mimetype="application/json")
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "assetlinks.json")
+    if os.path.exists(path):
+        with open(path, "r", encoding="utf-8") as f:
+            return app.response_class(f.read(), mimetype="application/json")
+    return jsonify([]), 404
+
+
+@app.route("/privacy")
+def privacy():
+    return render_template("privacy.html", contact_email=os.getenv("CONTACT_EMAIL", "support@pallas.app"))
+
+
+@app.route("/account")
+@login_required
+def account():
+    u = storage.get_user_by_id(session["user_id"])
+    if not u:
+        session.clear()
+        return redirect(url_for("login"))
+    return render_template(
+        "account.html",
+        email=u["email"],
+        contact_email=os.getenv("CONTACT_EMAIL", "support@pallas.app"),
+        plan=_plan_info(session["user_id"]),
+        pro_interested=storage.is_pro_interested(session["user_id"]),
+        pro_price=_pro_price(),
+        is_admin=_is_admin(),
+    )
+
+
+@app.route("/api/account/delete", methods=["POST"])
+@login_required
+def api_account_delete():
+    data = request.get_json(silent=True) or {}
+    password = data.get("password") or ""
+    u = storage.get_user_by_id(session["user_id"])
+    if not u or not check_password_hash(u["password_hash"], password):
+        return jsonify({"error": "incorrect_password"}), 403
+    storage.delete_user(session["user_id"])
+    session.clear()
+    return jsonify({"ok": True})
+
+
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    debug = os.getenv("FLASK_DEBUG", "0") == "1"
+    port = int(os.getenv("PORT", "5000"))
+    app.run(host="0.0.0.0", port=port, debug=debug)

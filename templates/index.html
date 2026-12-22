@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>PALLAS - Cognitive Trainer</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/vendor/tailwind.css">
+    <link rel="stylesheet" href="/static/vendor/nunito.css">
+    <script defer src="/static/vendor/alpine.min.js"></script>
     <link rel="manifest" href="/static/manifest.json">
     <meta name="theme-color" content="#ec4899">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,6 +17,7 @@
         [x-cloak] { display: none !important; }
         .hide-scroll::-webkit-scrollbar { display: none; }
     </style>
+    {% include "_ads_head.html" %}
 </head>
 <body class="bg-[#f7f8fa] text-gray-800 h-screen overflow-hidden flex justify-center" x-data="pallasApp()" x-init="init()" x-cloak>
 
@@ -28,11 +29,15 @@
             <div class="flex items-center gap-3">
                 <img src="/static/avatars/male.jpg" class="w-12 h-12 rounded-full object-cover border-2 border-white/50 shadow-md">
                 <div>
-                    <h1 class="text-3xl font-extrabold text-white tracking-tight leading-none mb-1">PALLAS</h1>
-                    <p class="text-white/90 font-medium text-sm" x-text="email"></p>
+                    <h1 class="text-3xl font-extrabold text-white tracking-tight leading-none mb-1">PALLAS <span x-show="planInfo && planInfo.is_pro" x-cloak class="ml-1 text-[10px] font-extrabold bg-white/25 border border-white/40 px-2 py-0.5 rounded-full align-middle">PRO</span></h1>
+                    <p class="text-white/90 font-medium text-sm truncate max-w-[170px]" x-text="email"></p>
                 </div>
             </div>
-            <a href="/logout" class="text-white/80 text-sm font-semibold hover:text-white mt-2">Sign out</a>
+            <div class="flex flex-col items-end gap-1 mt-2">
+                {% if is_admin %}<a href="/admin" class="text-white text-sm font-extrabold hover:text-white">Admin</a>{% endif %}
+                <a href="/account" class="text-white/80 text-sm font-semibold hover:text-white">Account</a>
+                <a href="/logout" class="text-white/80 text-sm font-semibold hover:text-white">Sign out</a>
+            </div>
         </div>
     </header>
 
@@ -46,21 +51,24 @@
             <h2 class="text-3xl font-extrabold text-gray-800">Welcome to PALLAS!</h2>
             <p class="text-gray-600 font-medium">I'm your cognitive trainer. Let's start by finding your baseline.</p>
             
-            <div class="w-full space-y-4 pt-4">
+            <div class="w-full space-y-4 pt-4" x-show="!hasBaseline">
                 <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-4 text-left">
                     <div class="flex items-start gap-3">
                         <span class="text-2xl">🧠</span>
                         <div>
                             <p class="font-bold text-gray-800 text-sm">First: Take the IQ Test</p>
-                            <p class="text-xs text-gray-600 mt-1">15 questions, 15 minutes. This will set your starting level across 3 categories.</p>
+                            <p class="text-xs text-gray-600 mt-1">15 questions, 15 minutes. This will set your starting level across 5 categories.</p>
                         </div>
                     </div>
                 </div>
                 
-                <button @click="mode = 'test'; view = 'train'; startTest();" 
-                        class="w-full bg-pink-500 hover:bg-pink-600 text-white py-4 rounded-2xl font-bold text-lg transition-colors shadow-lg shadow-pink-500/30">
-                    Start Your First IQ Test
-                </button>
+                <div class="space-y-2">
+                    <button @click="mode = 'test'; view = 'train'; startTest('quick');" 
+                            class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold text-lg transition-colors shadow-lg shadow-pink-500/30">
+                        ⚡ Quick Test (15 min)
+                    </button>
+                    
+                </div>
             </div>
         </div>
 
@@ -70,47 +78,57 @@
             <!-- Welcome -->
             <div class="flex flex-col items-center text-center mb-4">
                 <img src="/static/avatars/male_happy.jpg" class="w-24 h-24 rounded-full object-cover border-4 border-pink-200 shadow-xl mb-3">
-                <h2 class="text-2xl font-extrabold text-gray-800" x-text="totalTasks === 0 ? 'Welcome to PALLAS!' : 'Welcome back!'"></h2>
+                <h2 class="text-2xl font-extrabold text-gray-800" x-text="!hasBaseline ? 'Welcome to PALLAS!' : 'Welcome back!'"></h2>
                 <p class="text-sm text-gray-500 font-medium" x-text="email"></p>
             </div>
 
             <!-- STATUS CARD -->
             <div class="bg-gradient-to-br from-pink-500 to-rose-500 rounded-3xl p-6 text-center shadow-lg text-white">
-                <template x-if="totalTasks === 0">
+                <template x-if="!hasBaseline">
                     <div>
                         <p class="text-xs font-bold opacity-90 uppercase tracking-wider mb-2">Let's Begin</p>
                         <p class="text-lg font-bold mb-1">Your baseline is unknown yet</p>
                         <p class="text-sm opacity-90">Take your first IQ Test to find your starting point.</p>
                     </div>
                 </template>
-                <template x-if="totalTasks > 0">
+                <template x-if="hasBaseline">
                     <div>
                         <p class="text-xs font-bold opacity-90 uppercase tracking-wider mb-1">Overall Status</p>
                         <div class="text-4xl font-black mb-1">Level <span x-text="getAverageLevel()"></span></div>
-                        <p class="text-sm font-medium opacity-90" x-text="overallIQ ? ('Practice IQ: ' + overallIQ) : ''"></p>
+                        <p class="text-sm font-medium opacity-90" x-text="totalTasks > 0 ? ('Practice IQ: ' + overallIQ) : 'Practice IQ: ---'"></p>
                     </div>
                 </template>
             </div>
 
             <!-- SUGGESTIONS -->
-            <template x-if="totalTasks === 0">
+            <template x-if="!hasBaseline">
                 <div class="space-y-3">
                     <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
                         <div class="relative">
                             <div class="absolute -top-8 right-0 bg-pink-100 text-pink-600 text-[10px] font-bold px-3 py-1 rounded-bl-lg rounded-tl-lg">PALLAS SUGGESTS</div>
                         </div>
-                        <h3 class="font-extrabold text-gray-800 text-lg mb-2 mt-1">Take your first IQ Test</h3>
-                        <p class="text-sm text-gray-500 font-medium mb-4">15 questions, 15 minutes. This will set your baseline across 3 cognitive categories.</p>
-                        <button @click="mode = 'test'; view = 'train'; startTest();" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold transition-colors">Start IQ Test</button>
+                        <h3 class="font-extrabold text-gray-800 text-lg mb-2">Choose your test</h3>
+                        <p class="text-sm text-gray-500 font-medium mb-4">Quick: 15 questions / 15 min.</p>
+                        <p x-show="!hasBaseline" class="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-xl p-2 mb-3">⚡ Complete the Quick Test first to unlock Full Test, Practice Mode, and Progress.</p>
+                        <div class="space-y-2">
+                            <button @click="mode = 'test'; view = 'train'; startTest('quick');" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold transition-colors shadow-lg shadow-pink-500/30">⚡ Quick Test (15 min)</button>
+                            
+                        </div>
                     </div>
                     
                     <div class="grid grid-cols-1 gap-3">
-                        <button @click="view = 'practice_setup'" class="bg-white border-2 border-gray-100 text-gray-600 py-3 rounded-2xl font-bold hover:bg-gray-50 transition-colors text-sm">Custom Practice (Choose Level)</button>
+                        <div class="flex items-center gap-3 my-4">
+                            <div class="flex-1 h-px bg-gray-200"></div>
+                            <span class="text-xs text-gray-400 font-semibold uppercase tracking-wider">or</span>
+                            <div class="flex-1 h-px bg-gray-200"></div>
+                        </div>
+                        <button @click="view = 'practice_setup'" class="w-full bg-white border-2 border-pink-500 text-pink-500 hover:bg-pink-50 py-3 rounded-2xl font-bold transition-colors">Choose Practice Level</button>
+                        
                     </div>
                 </div>
             </template>
 
-            <template x-if="totalTasks > 0">
+            <template x-if="hasBaseline">
                 <div class="space-y-3">
                     <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
                         <div class="relative">
@@ -121,10 +139,7 @@
                         <button @click="startSuggestedPractice()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold transition-colors">Start Practice (Level <span x-text="getWeakestCategory().level"></span>)</button>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3">
-                        <button @click="view = 'train'; category = 'sequences'; nextTask();" class="bg-white border-2 border-gray-100 text-gray-600 py-3 rounded-2xl font-bold hover:bg-gray-50 transition-colors text-sm">Choose Manually</button>
-                        <button @click="mode = 'test'; view = 'train'; startTest();" class="bg-indigo-50 border-2 border-indigo-100 text-indigo-600 py-3 rounded-2xl font-bold hover:bg-indigo-100 transition-colors text-sm">Take IQ Test</button>
-                    </div>
+                    <button @click="view = 'train'; category = 'sequences'; mode = 'practice'; nextTask();" class="w-full bg-white border-2 border-gray-200 text-gray-700 py-3 rounded-2xl font-bold hover:bg-gray-50 transition-colors">Choose Manually</button>
                 </div>
             </template>
         </div>
@@ -134,7 +149,7 @@
             
             <div class="text-center mb-2">
                 <img src="/static/avatars/male_think.jpg" class="w-20 h-20 rounded-full object-cover border-4 border-pink-100 shadow-md mx-auto mb-3">
-                <h2 class="text-2xl font-extrabold text-gray-800">Choose Level</h2>
+                <h2 class="text-2xl font-extrabold text-gray-800">Choose Practice Level</h2>
                 <p class="text-sm text-gray-500 mt-1">Which difficulty would you like to start with?</p>
             </div>
 
@@ -158,16 +173,23 @@
         <div x-show="activeTab === 'train' && view === 'train'" class="p-5 space-y-5">
             
             <div class="flex bg-gray-200 rounded-2xl p-1 mb-2">
-                <button @click="mode = 'practice'; task = null; answered = false; view = 'dashboard';" class="flex-1 py-2 rounded-xl text-sm font-bold transition-all" :class="mode === 'practice' ? 'bg-white shadow text-pink-500' : 'text-gray-500'">Practice</button>
-                <button @click="mode = 'test'; startTest();" class="flex-1 py-2 rounded-xl text-sm font-bold transition-all" :class="mode === 'test' ? 'bg-white shadow text-pink-500' : 'text-gray-500'">IQ Test</button>
+                <button @click="cancelTest(); mode = 'practice'; task = null; answered = false; view = 'dashboard';" class="flex-1 py-2 rounded-xl text-sm font-bold transition-all" :class="mode === 'practice' ? 'bg-white shadow text-pink-500' : 'text-gray-500'">Practice</button>
+                <button @click="cancelTest(); mode = 'test'; view = 'train';" class="flex-1 py-2 rounded-xl text-sm font-bold transition-all" :class="mode === 'test' ? 'bg-white shadow text-pink-500' : 'text-gray-500'">IQ Test</button>
             </div>
 
             <!-- TEST START SCREEN -->
             <div x-show="mode === 'test' && !testActive && !testFinished" class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 text-center space-y-4">
-                <img src="/static/avatars/male_think.jpg" class="w-20 h-20 rounded-full object-cover border-4 border-pink-100 shadow-md mx-auto">
-                <h2 class="text-xl font-extrabold text-gray-800">Official IQ Test</h2>
-                <p class="text-gray-500 text-sm font-medium">15 questions. 15 min timer.</p>
-                <button @click="startTest()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold text-lg transition-colors shadow-lg mt-2">Start Test</button>
+            <h3 class="font-extrabold text-gray-800 text-lg mb-2">Choose your test</h3>
+            <p class="text-sm text-gray-500 font-medium mb-4">Quick: 15 questions / 15 min. Full: 30 questions / 30 min.</p>
+            <div class="space-y-2">
+                <button @click="startTest('quick')" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold text-lg transition-colors shadow-lg shadow-pink-500/30">
+                    ⚡ Quick Test (15 min)
+                </button>
+                <button @click="startTest('full')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-2xl font-bold text-lg transition-colors shadow-lg shadow-indigo-500/30">
+                    🎯 Full Test (30 min)
+                </button>
+            </div>
+            <button @click="cancelTest(); mode = 'practice'; view = 'dashboard'; refreshProgress();" class="w-full bg-gray-200 text-gray-700 py-3 rounded-2xl font-bold mt-4">Cancel</button>
             </div>
 
             <!-- TEST RESULTS -->
@@ -176,33 +198,66 @@
                 <div class="flex justify-center my-4"><img src="/static/avatars/male_happy.jpg" class="w-24 h-24 rounded-full object-cover border-4 border-pink-200 shadow-xl"></div>
                 <div class="text-6xl font-black text-pink-500 py-2" x-text="estimatedIQ"></div>
                 <p class="font-bold text-gray-600">Estimated IQ Score</p>
-                <p class="text-sm text-gray-500 font-medium">Score: <span x-text="testScore" class="font-bold text-gray-800"></span> / 45 pts</p>
-                <button @click="mode = 'practice'; testFinished = false; testActive = false; view = 'dashboard'; refreshProgress();" class="w-full bg-pink-500 text-white py-4 rounded-2xl font-bold text-lg mt-4 shadow-lg">Back to Dashboard</button>
+                <p class="text-sm text-gray-500 font-medium">Score: <span x-text="testScore" class="font-bold text-gray-800"></span> / <span x-text="testMaxScore" class="font-bold text-gray-800"></span> pts</p>
+                <div class="pt-2 space-y-2.5">
+                    <button @click="shareResult()" :disabled="sharing" class="w-full bg-pink-500 hover:bg-pink-600 disabled:bg-gray-300 text-white py-3.5 rounded-2xl font-extrabold text-lg shadow-lg shadow-pink-500/30 transition-colors" x-text="sharing ? 'Creating link...' : 'Share my result'"></button>
+                    <p x-show="shareCopied" class="text-sm text-green-600 font-bold">Share link copied to clipboard!</p>
+                    <a href="{{ play_url }}" target="_blank" rel="noopener" class="block w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-2xl font-bold transition-colors">Rate PALLAS on Google Play</a>
+                </div>
+                <div x-show="planInfo && !planInfo.is_pro" class="bg-indigo-50 border border-indigo-100 rounded-2xl p-3 text-xs text-indigo-800 font-semibold text-center">
+                    Unlock the Full test, unlimited practice and unlimited AI Coach with <b>PALLAS Pro</b>.
+                    <a href="/pro" class="block mt-1 font-extrabold text-pink-600 hover:underline">See PALLAS Pro →</a>
+                </div>
             </div>
 
             <!-- TASK CARD -->
             
             <!-- CATEGORY SELECTOR -->
-            <div x-show="mode === 'practice'" class="flex gap-2 overflow-x-auto hide-scroll py-1 mb-2">
+            <div x-show="mode === 'practice'" class="grid grid-cols-5 gap-1.5 py-1 mb-2">
                 <template x-for="c in categories" :key="c.slug">
                     <button @click="selectCategory(c.slug)"
-                            class="px-5 py-2.5 rounded-2xl font-bold text-sm transition-all whitespace-nowrap"
+                            class="px-0.5 py-2.5 rounded-2xl font-bold text-[9.5px] leading-tight transition-all truncate"
                             :class="category === c.slug ? 'bg-pink-500 text-white shadow-md shadow-pink-500/30' : 'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50'"
                             x-text="c.name"></button>
                 </template>
             </div>
 
-            <div x-show="((mode === 'practice' && !loading && task) || (mode === 'test' && testActive && task))" class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 space-y-5">
+            <div x-show="((mode === 'practice' && !loading && task) || (mode === 'test' && !loading && testActive && task))" class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 space-y-5">
                 <div class="flex justify-between items-center text-xs font-bold">
-                    <span x-show="mode === 'test'" class="px-3 py-1 bg-gray-100 text-gray-600 rounded-full">Q <span x-text="testIndex + 1"></span> / 15</span>
+                    <span x-show="mode === 'test'" class="px-3 py-1 bg-gray-100 text-gray-600 rounded-full">Q <span x-text="testIndex + 1"></span> / <span x-text="testTotalQuestions"></span></span>
                     <span x-show="mode === 'test'" class="px-3 py-1 bg-red-100 text-red-600 rounded-full font-mono" x-text="Math.floor(testTimeLeft/60) + ':' + String(testTimeLeft%60).padStart(2, '0')"></span>
-                    <span x-show="mode === 'practice'" class="px-3 py-1 bg-gray-100 text-gray-600 rounded-full" x-text="task && task.category"></span>
+                    <span x-show="mode === 'practice'" class="px-3 py-1 bg-gray-100 text-gray-600 rounded-full" x-text="task && ((categories.find(c => c.slug === task.category) || {}).name || task.category)"></span>
+                    <div class="flex items-center gap-2">
+                    <span x-show="task && task.category === 'processing_speed' && !answered" 
+                          class="px-3 py-1 rounded-full font-mono text-sm font-bold transition-all"
+                          :class="speedTimeLeft <= 3 ? 'bg-red-100 text-red-600 animate-pulse' : 'bg-orange-100 text-orange-600'"
+                          x-text="'⏱ ' + speedTimeLeft + 's'"></span>
                     <span class="text-gray-400" x-text="task && ('Level ' + task.difficulty + ' / 10')"></span>
+                </div>
                 </div>
 
                 <div class="flex gap-3 items-start mb-4" :class="task && task.category === 'matrices' ? 'min-h-[200px]' : ''">
                     <img src="/static/avatars/male.jpg" class="w-10 h-10 rounded-full object-cover border-2 border-white shadow-md mt-1 shrink-0">
-                    <div x-show="task && task.category !== 'matrices'" class="text-xl leading-relaxed font-bold text-gray-800" x-text="task && task.stem"></div>
+                    
+                    <!-- Working Memory - STUDY phase -->
+                    <div x-show="task && task.category === 'working_memory' && memoryPhase === 'study'" class="w-full text-center py-4">
+                        <p class="text-sm text-gray-500 font-semibold mb-3">Study this sequence:</p>
+                        <p class="text-3xl font-black text-gray-800 tracking-wider mb-4" x-text="getMemorySequence()"></p>
+                        <div class="inline-flex items-center gap-2 bg-pink-50 border border-pink-200 px-4 py-2 rounded-full">
+                            <span class="text-pink-600 font-bold text-lg" x-text="memoryTimeLeft"></span>
+                            <span class="text-pink-500 text-xs font-semibold">seconds left</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Working Memory - ANSWER phase -->
+                    <div x-show="task && task.category === 'working_memory' && memoryPhase === 'answer'" 
+                         class="text-xl leading-relaxed font-bold text-gray-800" 
+                         x-text="getMemoryQuestion()"></div>
+                    
+                    <!-- Other categories -->
+                    <div x-show="task && task.category !== 'matrices' && task.category !== 'working_memory'" 
+                         class="text-xl leading-relaxed font-bold text-gray-800" 
+                         x-text="task && task.stem"></div>
                     <div x-show="task && task.category === 'matrices'" class="w-full flex flex-col items-center">
                         <p class="font-bold text-gray-800 mb-4">What shape belongs in the missing cell?</p>
                         <div class="grid grid-cols-3 gap-1 bg-gray-300 p-1 rounded-xl shadow-inner" x-show="task && task.grid">
@@ -215,10 +270,10 @@
                     </div>
                 </div>
 
-                <div class="space-y-3">
+                <div class="space-y-3" x-show="memoryPhase !== 'study'">
                     <template x-for="(opt, i) in (task ? task.options : [])" :key="i">
-                        <button @click="answer(i)" :disabled="answered && mode === 'practice'" class="w-full text-left px-5 py-4 rounded-2xl border-2 transition-all flex items-center gap-4" :class="optionClass(i)">
-                            <span class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center font-bold text-sm bg-white/50 text-gray-500" :class="mode === 'practice' && answered && i === result.correct_index ? 'bg-green-100 text-green-700' : ''" x-text="String.fromCharCode(65+i)"></span>
+                        <button @click="answer(i)" :disabled="answered || loading" class="w-full text-left px-5 py-4 rounded-2xl border-2 transition-all flex items-center gap-4" :class="optionClass(i)">
+                            <span class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center font-bold text-sm bg-white/50 text-gray-500" :class="mode === 'practice' && answered && result && i === result.correct_index ? 'bg-green-100 text-green-700' : ''" x-text="String.fromCharCode(65+i)"></span>
                             <span x-show="task && task.category !== 'matrices'" class="font-semibold text-lg" x-text="opt"></span>
                             <div x-show="task && task.category === 'matrices'" class="w-full flex justify-center py-1" x-html="renderShape(opt)"></div>
                         </button>
@@ -229,7 +284,8 @@
                     <div class="flex flex-col items-center gap-2 text-lg font-extrabold mb-2" :class="result && result.is_correct ? 'text-green-500' : 'text-red-500'">
                         <img x-show="result && result.is_correct" src="/static/avatars/male_happy.jpg" class="w-12 h-12 rounded-full object-cover border-2 border-green-400 shadow-sm">
                         <img x-show="result && !result.is_correct" src="/static/avatars/male_sad.jpg" class="w-12 h-12 rounded-full object-cover border-2 border-red-400 shadow-sm">
-                        <span x-text="result && (result.is_correct ? 'Excellent work!' : 'Not quite...')"></span>
+                        <span x-show="lastAnswer !== -1" x-text="result && (result.is_correct ? 'Excellent work!' : 'Not quite...')"></span>
+                        <span x-show="lastAnswer === -1" class="text-orange-500">You ran out of time</span>
                     </div>
                     <div x-show="!result?.is_correct && result?.why_wrong" class="text-sm text-gray-600 bg-gray-50 rounded-2xl p-4 font-medium" x-text="result && ('Why ' + String.fromCharCode(65 + (lastAnswer ?? 0)) + ' was tempting: ' + result.why_wrong)"></div>
                     <div class="text-sm text-gray-700 bg-pink-50 rounded-2xl p-4 border border-pink-100"><span class="font-bold text-pink-600 block mb-1">The Rule:</span><span x-text="result && result.rule" class="font-medium"></span></div>
@@ -264,7 +320,7 @@
 
             <div class="bg-gradient-to-br from-pink-500 to-rose-500 rounded-3xl p-5 text-center shadow-lg text-white">
                 <p class="text-xs font-bold opacity-90 mb-1 uppercase tracking-wider">Practice Average</p>
-                <div class="text-4xl font-black" x-text="overallIQ"></div>
+                <div class="text-4xl font-black" x-text="(totalTasks > 0) ? overallIQ : '---'"></div>
                 <p class="text-xs font-medium opacity-80 mt-1" x-text="'Based on ' + totalTasks + ' solved tasks'"></p>
             </div>
 
@@ -275,7 +331,7 @@
                         <div class="mb-2">
                             <div class="flex justify-between items-end mb-2">
                                 <div>
-                                    <span class="font-bold text-gray-800 capitalize text-lg block" x-text="p.category_slug"></span>
+                                    <span class="font-bold text-gray-800 capitalize text-lg block" x-text="(categories.find(c => c.slug === p.category_slug) || {}).name || p.category_slug"></span>
                                     <span class="text-xs font-bold text-pink-600 bg-pink-50 px-2 py-1 rounded-md inline-block mt-1" x-text="'Level ' + (p.level || 1) + ' (' + (p.level >= 8 ? 'Master' : p.level >= 5 ? 'Advanced' : p.level >= 3 ? 'Intermediate' : 'Beginner') + ')'"></span>
                                 </div>
                                 <span class="text-sm font-bold text-gray-500" x-text="p.total > 0 ? (p.correct + '/' + p.total + ' (' + Math.round(p.correct/p.total*100) + '%)') : 'Not played yet'"></span>
@@ -349,14 +405,21 @@
             <button @click="showTestModal = false" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-2xl font-bold mt-4">Close</button>
         </div>
     </div>
+    {% if adsense_client and adsense_slot_banner %}
+    <div x-show="planInfo && !planInfo.is_pro" x-cloak class="px-4 pb-28">
+        <p class="text-[10px] text-gray-400 text-center mb-1 uppercase tracking-widest font-bold">Advertisement</p>
+        <ins class="adsbygoogle" style="display:block" data-ad-client="{{ adsense_client }}" data-ad-slot="{{ adsense_slot_banner }}" data-ad-format="auto" data-full-width-responsive="true"></ins>
+        <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+    {% endif %}
     </main>
 
     <nav class="absolute bottom-0 w-full bg-white border-t border-gray-100 flex justify-around pt-3 pb-6 z-20">
-        <button @click="activeTab = 'train'" class="flex flex-col items-center gap-1 w-20 transition-colors" :class="activeTab === 'train' ? 'text-pink-500' : 'text-gray-400'">
+        <button @click="handleNavClick('train')" class="flex flex-col items-center gap-1 w-20 transition-colors" :class="activeTab === 'train' ? 'text-pink-500' : 'text-gray-400'">
             <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
             <span class="text-xs font-bold">Train</span>
         </button>
-        <button @click="activeTab = 'progress'" class="flex flex-col items-center gap-1 w-20 transition-colors" :class="activeTab === 'progress' ? 'text-pink-500' : 'text-gray-400'">
+        <button @click="handleNavClick('progress')" class="flex flex-col items-center gap-1 w-20 transition-colors" :class="activeTab === 'progress' ? 'text-pink-500' : 'text-gray-400'">
             <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
             <span class="text-xs font-bold">Progress</span>
         </button>
@@ -374,6 +437,7 @@
                     <div>
                         <div class="font-bold text-gray-800 text-sm">PALLAS</div>
                         <div class="text-xs text-gray-500">Ask about this task</div>
+                        <div class="text-[10px] font-bold text-pink-500" x-show="planInfo && !planInfo.is_pro && planInfo.limits.chat_per_day != null" x-text="planInfo && planInfo.limits.chat_per_day != null ? (Math.max(0, planInfo.limits.chat_per_day - planInfo.usage.chat_today) + ' of ' + planInfo.limits.chat_per_day + ' free messages left today') : ''"></div>
                     </div>
                 </div>
                 <button @click="showChat = false" class="text-gray-400 hover:text-gray-600 text-xl font-bold">✕</button>
@@ -416,33 +480,60 @@ function pallasApp() {
     return {
         email: '', activeTab: 'train', mode: 'practice', view: 'welcome', manualDifficulty: null,
         setupCategory: 'sequences', setupLevel: 3,
-        showCalibrationModal: false, calibrationStatus: {}, calibrationModalInfo: null,
-        categories: [{slug: 'sequences', name: 'Sequences'}, {slug: 'analogies', name: 'Analogies'}, {slug: 'matrices', name: 'Matrices'}],
+        memoryPhase: 'answer', memoryTimeLeft: 0, memoryTimer: null,
+        speedTimeLeft: 0, speedTimer: null, speedTimeLimit: 0,
+        showMasteryModal: false, masteryInfo: null,
+        showCalibrationModal: false,
+        pendingCalibrationModal: false, calibrationStatus: {}, calibrationModalInfo: null,
+        categories: [
+            {slug: 'sequences', name: 'Sequences'},
+            {slug: 'analogies', name: 'Analogies'},
+            {slug: 'matrices', name: 'Matrices'},
+            {slug: 'working_memory', name: 'Memory'},
+            {slug: 'processing_speed', name: 'Speed'}
+        ],
         category: 'sequences', task: null, result: null, answered: false, loading: false, lastAnswer: null,
         elapsedMs: 0, startTime: 0, timerHandle: null, progress: [], daysPracticed: 0, totalTasks: 0,
         testActive: false, testFinished: false, testIndex: 0, testScore: 0, estimatedIQ: 100,
-        testTaskIds: [],
-        testUserAnswers: [], testTotalTime: 0, loadingCompare: false, comparisonData: null,
-        overallIQ: 100, officialIQ: null, testHistory: [],
+        testRunId: null, testFinishing: false, testTotalTime: 0, testTotalQuestions: 15, showTestPicker: false,
+        lastTestId: null, sharing: false, shareCopied: false,
+        planInfo: null, proModal: { show: false, title: '', message: '' },
+        overallIQ: 100, officialIQ: null,
+        hasBaseline: false,
+        handleNavClick(tab) { this.activeTab = tab; this.$nextTick(() => window.scrollTo({ top: 0, behavior: 'smooth' })); }, testHistory: [],
         selectedTest: null, showTestModal: false, testQuestions: [], loadingQuestions: false, testTimeLeft: 900, testTimerHandle: null,
         showChat: false, chatMessages: [], chatInput: '', chatLoading: false,
         
-        testSequence: [
-            {cat:'sequences', diff:1}, {cat:'sequences', diff:2}, {cat:'sequences', diff:3}, {cat:'sequences', diff:4}, {cat:'sequences', diff:5},
-            {cat:'analogies', diff:1}, {cat:'analogies', diff:2}, {cat:'analogies', diff:3}, {cat:'analogies', diff:4}, {cat:'analogies', diff:5},
-            {cat:'matrices', diff:1}, {cat:'matrices', diff:2}, {cat:'matrices', diff:3}, {cat:'matrices', diff:4}, {cat:'matrices', diff:5}
-        ],
+        testMode: 'quick',
+        testMaxScore: 0,
+        testMean: 25.17,
+        testSD: 11.21,
+        quickSequence: [{"cat": "sequences", "diff": 2}, {"cat": "analogies", "diff": 2}, {"cat": "matrices", "diff": 2}, {"cat": "working_memory", "diff": 2}, {"cat": "processing_speed", "diff": 2}, {"cat": "sequences", "diff": 4}, {"cat": "analogies", "diff": 4}, {"cat": "matrices", "diff": 4}, {"cat": "working_memory", "diff": 4}, {"cat": "processing_speed", "diff": 4}, {"cat": "sequences", "diff": 6}, {"cat": "analogies", "diff": 6}, {"cat": "matrices", "diff": 6}, {"cat": "working_memory", "diff": 6}, {"cat": "processing_speed", "diff": 6}],
+        fullSequence: [{"cat": "sequences", "diff": 1}, {"cat": "analogies", "diff": 1}, {"cat": "matrices", "diff": 1}, {"cat": "working_memory", "diff": 1}, {"cat": "processing_speed", "diff": 1}, {"cat": "sequences", "diff": 2}, {"cat": "analogies", "diff": 2}, {"cat": "matrices", "diff": 2}, {"cat": "working_memory", "diff": 2}, {"cat": "processing_speed", "diff": 2}, {"cat": "sequences", "diff": 3}, {"cat": "analogies", "diff": 3}, {"cat": "matrices", "diff": 3}, {"cat": "working_memory", "diff": 3}, {"cat": "processing_speed", "diff": 3}, {"cat": "sequences", "diff": 4}, {"cat": "analogies", "diff": 4}, {"cat": "matrices", "diff": 4}, {"cat": "working_memory", "diff": 4}, {"cat": "processing_speed", "diff": 4}, {"cat": "sequences", "diff": 5}, {"cat": "analogies", "diff": 5}, {"cat": "matrices", "diff": 5}, {"cat": "working_memory", "diff": 5}, {"cat": "processing_speed", "diff": 5}, {"cat": "sequences", "diff": 6}, {"cat": "analogies", "diff": 6}, {"cat": "matrices", "diff": 6}, {"cat": "working_memory", "diff": 6}, {"cat": "processing_speed", "diff": 6}],
+        testSequence: [{"cat": "sequences", "diff": 2}, {"cat": "analogies", "diff": 2}, {"cat": "matrices", "diff": 2}, {"cat": "working_memory", "diff": 2}, {"cat": "processing_speed", "diff": 2}, {"cat": "sequences", "diff": 4}, {"cat": "analogies", "diff": 4}, {"cat": "matrices", "diff": 4}, {"cat": "working_memory", "diff": 4}, {"cat": "processing_speed", "diff": 4}, {"cat": "sequences", "diff": 6}, {"cat": "analogies", "diff": 6}, {"cat": "matrices", "diff": 6}, {"cat": "working_memory", "diff": 6}, {"cat": "processing_speed", "diff": 6}],
 
         async init() {
             const me = await fetch('/api/me').then(r => r.ok ? r.json() : null);
             if (!me) { window.location.href = '/login'; return; }
             this.email = me.email;
             await this.refreshProgress();
+            await this.refreshPlan();
             
             const hasVisited = localStorage.getItem('pallas_visited');
             if (me.total_attempts > 0 || hasVisited === 'true') {
                 this.view = 'dashboard';
             }
+        },
+
+        async refreshPlan() {
+            try {
+                const r = await fetch('/api/plan');
+                if (r.ok) this.planInfo = await r.json();
+            } catch (e) { console.error(e); }
+        },
+
+        showProModal(title, message) {
+            this.proModal = { show: true, title: title || 'PALLAS Pro', message: message || '' };
         },
 
         async refreshProgress() {
@@ -456,12 +547,20 @@ function pallasApp() {
                     this.overallIQ = d.overall_iq || 100;
                     this.officialIQ = d.official_iq || null;
                 }
-                const hRes = await fetch('/api/test/history');
-                if (hRes.ok) {
-                    const hData = await hRes.json();
-                    this.testHistory = hData.history || [];
-                }
-            } catch (e) { console.error(e); }
+                try {
+                    const hRes = await fetch('/api/test/history');
+                    if (hRes.ok) {
+                        const hData = await hRes.json();
+                        this.testHistory = hData.history || [];
+                    }
+                } catch(e) { console.error(e); }
+                
+                // UVIJEK izračunaj hasBaseline
+                this.hasBaseline = (this.totalTasks || 0) > 0 || (this.officialIQ !== null) || (this.testHistory && this.testHistory.length > 0);
+                console.log('[REFRESH] totalTasks:', this.totalTasks, 'hasBaseline:', this.hasBaseline);
+            } catch (e) {
+                console.error(e);
+            }
         },
 
         async selectCategory(slug) {
@@ -469,15 +568,59 @@ function pallasApp() {
             await this.nextTask();
         },
 
-        async startTest() {
+        async startTest(mode) {
+            mode = mode || 'quick';
+            this.testMode = mode;
+            this.mode = 'test';
+            this.view = 'train';
             localStorage.setItem('pallas_visited', 'true');
-            this.testActive = true; this.testFinished = false; this.testIndex = 0; this.testScore = 0;
-            this.testTaskIds = []; this.testUserAnswers = []; this.testTotalTime = 0; this.comparisonData = null;
-            this.testTimeLeft = 900;
+            this.testActive = false;
+            this.testFinished = false;
+            this.testIndex = 0;
+            this.testScore = 0;
+            this.testTotalTime = 0;
+            this.testRunId = null;
+            this.estimatedIQ = 100;
+            this.lastTestId = null;
+            this.sharing = false;
+            this.shareCopied = false;
+
+            // Test zapocinje na serveru - on vodi teskocu, vrijeme i rezultat
+            try {
+                const r = await fetch('/api/test/start', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ mode: mode })
+                });
+                const d = await r.json().catch(() => ({}));
+                if (!r.ok) {
+                    if (d.error === 'daily_test_limit' || d.error === 'pro_required') {
+                        this.showProModal(d.error === 'pro_required' ? 'Full IQ Test is part of PALLAS Pro' : 'Daily test limit reached', d.message || '');
+                    } else {
+                        alert('Could not start the test: ' + (d.error || r.status));
+                    }
+                    return;
+                }
+                this.testRunId = d.run_id;
+                this.testTotalQuestions = d.total_questions;
+                this.testTimeLeft = d.time_limit_s;
+            } catch (e) {
+                console.error('[TEST] Start failed:', e);
+                alert('Network error while starting the test.');
+                return;
+            }
+
+            this.testActive = true;
+            console.log('[TEST] Started', mode, 'run', this.testRunId, 'with', this.testTotalQuestions, 'questions');
+
             if (this.testTimerHandle) clearInterval(this.testTimerHandle);
             this.testTimerHandle = setInterval(() => {
+                if (!this.testActive) { clearInterval(this.testTimerHandle); return; }
                 this.testTimeLeft--;
-                if (this.testTimeLeft <= 0) { clearInterval(this.testTimerHandle); this.finishTest(); }
+                if (this.testTimeLeft <= 0) {
+                    clearInterval(this.testTimerHandle);
+                    this.finishTest();
+                }
             }, 1000);
             await this.nextTask();
         },
@@ -488,18 +631,50 @@ function pallasApp() {
             this.chatInput = '';
             localStorage.setItem('pallas_visited', 'true');
             this.loading = true; this.answered = false; this.result = null;
+            
+            // Ako je kalibracija završila, prikaži modal PRIJE novog zadatka
+            if (this.pendingCalibrationModal) {
+                this.pendingCalibrationModal = false;
+                this.showCalibrationModal = true;
+                return;
+            }
             try {
                 let url = '';
                 if (this.mode === 'test') {
-                    const q = this.testSequence[this.testIndex];
-                    url = '/api/task/new?category=' + q.cat + '&difficulty=' + q.diff;
+                    // Kategoriju, težinu i bodovanje vodi server
+                    url = '/api/test/next?run_id=' + this.testRunId;
                 } else {
                     url = '/api/task/new?category=' + this.category;
                     if (this.manualDifficulty) { url += '&difficulty=' + this.manualDifficulty; }
                 }
                 const r = await fetch(url);
-                if (!r.ok) { const d = await r.json().catch(() => ({})); alert('Task generation failed: ' + (d.error || r.status)); return; }
-                this.task = await r.json();
+                if (!r.ok) {
+                    const d = await r.json().catch(() => ({}));
+                    if (d.error === 'daily_practice_limit') {
+                        this.showProModal("Today's free practice is done", d.message || '');
+                        return;
+                    }
+                    alert('Task generation failed: ' + (d.error || r.status));
+                    return;
+                }
+                const taskData = await r.json();
+                if (this.mode === 'test' && taskData.done) { await this.finishTest(); return; }
+                this.task = taskData;
+
+                // Memory phase handling
+                if (this.task.category === 'working_memory') {
+                    this.startMemoryStudy();
+                } else {
+                    this.memoryPhase = 'answer';
+                    if (this.memoryTimer) clearInterval(this.memoryTimer);
+                }
+                
+                // Processing speed timer
+                if (this.mode === 'practice' && this.task.category === 'processing_speed') {
+                    this.startSpeedTimer(this.task.difficulty);
+                } else {
+                    this.stopSpeedTimer();
+                }
                 this.manualDifficulty = null;
                 if (this.mode === 'practice') { this.category = this.task.category; }
                 this.elapsedMs = 0; this.startTime = performance.now();
@@ -509,10 +684,18 @@ function pallasApp() {
         },
 
         async answer(idx) {
-            if (this.answered && this.mode === 'practice') return;
+            if (this.answered || this.loading) return;
+            this.stopSpeedTimer();
             this.lastAnswer = idx;
             this.elapsedMs = performance.now() - this.startTime;
             if (this.timerHandle) clearInterval(this.timerHandle);
+
+            if (this.mode === 'test') {
+                await this.answerTest(idx);
+                return;
+            }
+
+            this.answered = true;
             const r = await fetch('/api/task/answer', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
@@ -522,26 +705,23 @@ function pallasApp() {
                     time_ms: Math.round(this.elapsedMs)
                 })
             });
-            if (!r.ok) { alert('Failed to submit answer'); return; }
+            if (!r.ok) {
+                const d = await r.json().catch(() => ({}));
+                if (d.error === 'daily_practice_limit') { this.showProModal("Today's free practice is done", d.message || ''); }
+                else { alert('Failed to submit answer'); }
+                this.answered = false;
+                return;
+            }
             this.result = await r.json();
-            this.answered = true;
             console.log('[ANSWER] Result:', this.result);
-            
-            if (this.mode === 'test') {
-                if (this.result.is_correct) this.testScore += this.task.difficulty;
-                this.testTaskIds.push(this.task.id);
-                this.testUserAnswers.push(idx);
-                this.testTotalTime += this.elapsedMs;
-                setTimeout(async () => {
-                    this.testIndex++;
-                    if (this.testIndex >= 15) { this.finishTest(); } else { await this.nextTask(); }
-                }, 300);
-            } else {
+
+            if (this.result) {
                 await this.refreshProgress();
                 
                 // KALIBRACIJA - provjeri je li završila
                 if (this.result && this.result.calibration_complete) {
-                    console.log('[CALIBRATION] Complete!', this.result.calibration_complete);
+                    console.log('[CALIBRATION] Complete - waiting for Next Task to show modal');
+                    // Sačuvaj info, ali NE prikazuj modal odmah
                     const info = this.result.calibration_complete;
                     this.calibrationStatus = info.all_calibrations || {};
                     
@@ -555,31 +735,140 @@ function pallasApp() {
                         remaining: remaining,
                         all_done: info.all_done
                     };
-                    console.log('[CALIBRATION] Modal info:', this.calibrationModalInfo);
-                    this.showCalibrationModal = true;
-                    console.log('[CALIBRATION] showCalibrationModal set to', this.showCalibrationModal);
+                    // NE postavljaj showCalibrationModal = true ovdje
+                    this.pendingCalibrationModal = true;
+                    console.log('[CALIBRATION] pendingCalibrationModal = true');
                 } else {
                     console.log('[CALIBRATION] No calibration_complete in result');
                 }
             }
         },
 
-        async compareWithPallas() {
-            this.loadingCompare = true;
+        async answerTest(idx) {
+            this.answered = true;
+            const taskId = this.task.id;
             try {
-                const r = await fetch('/api/test/compare', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ task_ids: this.testTaskIds, user_score: this.testScore, user_time_ms: this.testTotalTime }) });
-                if (r.ok) { this.comparisonData = await r.json(); }
-            } catch (e) {} finally { this.loadingCompare = false; }
+                const r = await fetch('/api/test/answer', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        run_id: this.testRunId,
+                        task_id: taskId,
+                        user_index: idx,
+                        time_ms: Math.round(this.elapsedMs)
+                    })
+                });
+                const data = await r.json().catch(() => ({}));
+                if (!r.ok) {
+                    console.error('[TEST] Answer failed:', r.status, data);
+                    alert('Failed to submit answer' + (data.error ? ': ' + data.error : ''));
+                    this.answered = false;
+                    return;
+                }
+                this.testTotalTime += this.elapsedMs;
+                this.testIndex++;
+                if (data.done && data.result) {
+                    await this.finishTest(data.result);
+                } else {
+                    await new Promise(resolve => setTimeout(resolve, 250));
+                    await this.nextTask();
+                }
+            } catch (e) {
+                console.error('[TEST] Answer failed:', e);
+                alert('Network error while submitting your answer.');
+                this.answered = false;
+            }
         },
 
-        finishTest() {
-            if (this.testTimerHandle) clearInterval(this.testTimerHandle);
-            this.testActive = false; this.testFinished = true;
-            const T = [70,73,76,79,82,85,88,91,94,96,98,100,102,105,108,111,114,117,120,123,126,129,132,135,138,141,145];
-            let iqIndex = Math.min(26, Math.round((Math.min(45, this.testScore)/45) * 26));
-            this.estimatedIQ = T[iqIndex];
-            this.refreshProgress();
-            fetch('/api/test/save', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ score: this.testScore, total: 45, time_ms: this.testTotalTime, estimated_iq: this.estimatedIQ, task_ids: this.testTaskIds, user_answers: this.testUserAnswers }) });
+        async finishTest(serverResult) {
+            if (this.testFinishing) return;
+            this.testFinishing = true;
+            if (this.testTimerHandle) { clearInterval(this.testTimerHandle); this.testTimerHandle = null; }
+            let result = serverResult || null;
+            try {
+                if (!result && this.testRunId) {
+                    try {
+                        const r = await fetch('/api/test/finish', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({ run_id: this.testRunId })
+                        });
+                        const d = await r.json().catch(() => ({}));
+                        if (!r.ok) {
+                            console.error('[TEST] Finish failed with status:', r.status, d);
+                            alert('Failed to save your test result. Status: ' + r.status + ' Details: ' + (d.error || ''));
+                        } else {
+                            result = d;
+                        }
+                    } catch (e) {
+                        console.error('[TEST] Finish failed:', e);
+                        alert('Network error while saving your test result.');
+                    }
+                }
+                this.testRunId = null;
+                if (result && result.ok) {
+                    this.testScore = result.score;
+                    this.testMaxScore = result.total;
+                    this.estimatedIQ = result.estimated_iq;
+                    this.lastTestId = result.test_id || null;
+                    this.testActive = false;
+                    this.testFinished = true;
+                    console.log('[TEST] Finished:', this.testMode, 'score:', result.score, '/', result.total, '→ IQ:', result.estimated_iq);
+                    await this.refreshProgress();
+                    console.log('[TEST] hasBaseline =', this.hasBaseline);
+                } else {
+                    this.testActive = false;
+                    this.testFinished = false;
+                }
+            } finally {
+                this.testFinishing = false;
+            }
+        },
+
+        async shareResult() {
+            if (this.sharing || !this.lastTestId) return;
+            this.sharing = true;
+            this.shareCopied = false;
+            try {
+                const r = await fetch('/api/test/' + this.lastTestId + '/share', { method: 'POST' });
+                const d = await r.json().catch(() => ({}));
+                if (!r.ok || !d.path) { alert('Could not create the share link. Please try again.'); return; }
+                const url = location.origin + d.path;
+                const text = 'I scored ' + this.estimatedIQ + ' on PALLAS, the adaptive IQ test. Can you beat me?';
+                if (navigator.share) {
+                    try { await navigator.share({ title: 'PALLAS IQ Test', text: text, url: url }); return; }
+                    catch (e) { if (e && e.name === 'AbortError') return; }
+                }
+                try {
+                    await navigator.clipboard.writeText(url);
+                    this.shareCopied = true;
+                    setTimeout(() => { this.shareCopied = false; }, 3000);
+                } catch (e) {
+                    window.prompt('Copy your result link:', url);
+                }
+            } catch (e) {
+                console.error('[SHARE] failed:', e);
+                alert('Network error while creating the share link.');
+            } finally {
+                this.sharing = false;
+            }
+        },
+
+        async cancelTest() {
+            if (this.testTimerHandle) { clearInterval(this.testTimerHandle); this.testTimerHandle = null; }
+            const runId = this.testRunId;
+            this.testActive = false;
+            this.testFinished = false;
+            this.testRunId = null;
+            if (runId) {
+                try {
+                    await fetch('/api/test/abandon', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({ run_id: runId })
+                    });
+                } catch (e) { console.error(e); }
+            }
         },
 
         openChat() {
@@ -608,9 +897,16 @@ function pallasApp() {
                 if (r.ok) {
                     const data = await r.json();
                     this.chatMessages.push({ role: 'assistant', content: data.response });
+                    if (data.plan) this.planInfo = data.plan;
+                    else if (this.planInfo) this.planInfo.usage.chat_today++;
                 } else {
                     const err = await r.json().catch(() => ({}));
-                    this.chatMessages.push({ role: 'assistant', content: err.error || 'Greška. Pokušaj ponovno.' });
+                    if (err.error === 'daily_chat_limit') {
+                        this.chatMessages.push({ role: 'assistant', content: err.message || 'Daily free AI Coach limit reached. PALLAS Pro gives you unlimited coaching.' });
+                        if (this.planInfo && this.planInfo.limits.chat_per_day != null) this.planInfo.usage.chat_today = this.planInfo.limits.chat_per_day;
+                    } else {
+                        this.chatMessages.push({ role: 'assistant', content: err.error || 'Something went wrong. Please try again.' });
+                    }
                 }
             } catch (e) {
                 this.chatMessages.push({ role: 'assistant', content: 'Connection error.' });
@@ -627,32 +923,26 @@ function pallasApp() {
         renderShape(cell) {
             if (!cell || cell === '?') return '<span class="text-3xl text-gray-400 font-bold">?</span>';
             if (typeof cell !== 'string') return '<span class="text-red-500 font-bold text-xs">ERR</span>';
-            
             let parts = cell.split('_');
             let shape = parts[0] || 'circle';
             let rotation = 0;
             let fill = 'light';
-            
             if (parts.length === 2) {
                 fill = parts[1];
             } else if (parts.length === 3 && parts[1].startsWith('r')) {
                 rotation = parseInt(parts[1].substring(1)) || 0;
                 fill = parts[2];
             }
-            
             let fillColor = fill === 'light' ? '#ffffff' : '#374151';
-            let stroke = '#6b7280';
-            
+            let stroke = fill === 'light' ? '#9ca3af' : '#374151';
             let s = '<svg viewBox="0 0 100 100" class="w-10 h-10">';
             s += '<g transform="rotate(' + rotation + ' 50 50)">';
-            
-            if (shape === 'circle') s += '<circle cx="50" cy="50" r="35" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="4"/>';
-            if (shape === 'square') s += '<rect x="15" y="15" width="70" height="70" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="4"/>';
-            if (shape === 'triangle') s += '<polygon points="50,10 90,85 10,85" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="4"/>';
-            if (shape === 'pentagon') s += '<polygon points="50,5 93,38 75,95 25,95 7,38" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="4"/>';
-            if (shape === 'hexagon') s += '<polygon points="50,5 93,25 93,75 50,95 7,75 7,25" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="4"/>';
-            if (shape === 'star') s += '<polygon points="50,5 61,35 95,35 68,55 78,85 50,65 22,85 32,55 5,35 39,35" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="4"/>';
-            
+            if (shape === 'circle') s += '<circle cx="50" cy="50" r="35" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="3"/>';
+            if (shape === 'square') s += '<rect x="15" y="15" width="70" height="70" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="3"/>';
+            if (shape === 'triangle') s += '<polygon points="50,10 90,85 10,85" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="3"/>';
+            if (shape === 'pentagon') s += '<polygon points="50,5 93,38 75,95 25,95 7,38" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="3"/>';
+            if (shape === 'diamond') s += '<polygon points="50,5 95,50 50,95 5,50" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="3"/>';
+            if (shape === 'star') s += '<polygon points="50,5 61,35 95,35 68,55 78,85 50,65 22,85 32,55 5,35 39,35" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="3"/>';
             s += '</g></svg>';
             return s;
         },
@@ -678,9 +968,86 @@ function pallasApp() {
             this.nextTask();
         },
 
+        handleMastery(info) {
+            this.masteryInfo = info;
+            this.showMasteryModal = true;
+        },
+
+        closeMastery() {
+            this.showMasteryModal = false;
+        },
+
+        startMemoryStudy() {
+            this.memoryPhase = 'study';
+            const seconds = this.task.memory_seconds || 5;
+            this.memoryTimeLeft = seconds;
+            if (this.memoryTimer) clearInterval(this.memoryTimer);
+            this.memoryTimer = setInterval(() => {
+                this.memoryTimeLeft--;
+                if (this.memoryTimeLeft <= 0) {
+                    clearInterval(this.memoryTimer);
+                    this.memoryPhase = 'answer';
+                }
+            }, 1000);
+        },
+
+        getMemorySequence() {
+            if (!this.task || !this.task.stem) return '';
+            const parts = this.task.stem.split('|||');
+            return parts[0] ? parts[0].trim() : '';
+        },
+
+        getMemoryQuestion() {
+            if (!this.task || !this.task.stem) return '';
+            const parts = this.task.stem.split('|||');
+            return parts[1] ? parts[1].trim() : this.task.stem;
+        },
+
+        startSpeedTimer(difficulty) {
+            this.speedTimeLimit = Math.max(5, 16 - difficulty);
+            this.speedTimeLeft = this.speedTimeLimit;
+            if (this.speedTimer) clearInterval(this.speedTimer);
+            this.speedTimer = setInterval(() => {
+                this.speedTimeLeft--;
+                if (this.speedTimeLeft <= 0) {
+                    clearInterval(this.speedTimer);
+                    this.submitTimeout();
+                }
+            }, 1000);
+        },
+
+        stopSpeedTimer() {
+            if (this.speedTimer) {
+                clearInterval(this.speedTimer);
+                this.speedTimer = null;
+            }
+        },
+
+        async submitTimeout() {
+            if (this.answered) return;
+            this.lastAnswer = -1;
+            try {
+                const r = await fetch('/api/task/answer', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        task_id: this.task.id,
+                        user_index: -1,
+                        time_ms: this.speedTimeLimit * 1000
+                    })
+                });
+                if (r.ok) {
+                    this.result = await r.json();
+                    this.answered = true;
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        },
+
         optionClass(i) {
             if (this.mode === 'test') return 'bg-white border-gray-100 hover:border-pink-300 hover:bg-pink-50';
-            if (!this.answered) return 'bg-white border-gray-100 hover:border-pink-300 hover:bg-pink-50';
+            if (!this.answered || !this.result) return 'bg-white border-gray-100 hover:border-pink-300 hover:bg-pink-50';
             if (i === this.result.correct_index) return 'bg-green-50 border-green-500 text-green-900';
             if (i === this.lastAnswer) return 'bg-red-50 border-red-500 text-red-900 opacity-90';
             return 'bg-white border-gray-100 opacity-50';
@@ -740,7 +1107,7 @@ function pallasApp() {
             this.mode = 'practice';
             this.view = 'train';
             await this.nextTask();
-        }
+        },
     
         async continueCalibration(nextCategory) {
             console.log('[CALIBRATION] continueCalibration called with:', nextCategory);
@@ -834,5 +1201,75 @@ function pallasApp() {
         </div>
     </div>
 
+
+    <!-- MASTERY MODAL -->
+    <div x-show="showMasteryModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" x-cloak>
+        <div class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl text-center space-y-4">
+            <div class="text-6xl mb-2">🏆</div>
+            <h3 class="text-2xl font-extrabold text-gray-800">Level 10 Mastered!</h3>
+            <p class="text-sm text-gray-600">
+                You've answered 3 correct in a row at the highest level (<b class="capitalize" x-text="masteryInfo?.category"></b>).
+            </p>
+            <p class="text-sm text-gray-500">
+                You've demonstrated mastery at the maximum level. What would you like to do next?
+            </p>
+            <div class="space-y-2 mt-4">
+                
+                <button @click="closeMastery()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold transition-colors">
+                    Keep Practicing Level 10
+                </button>
+                <button @click="closeMastery(); view = 'dashboard'; refreshProgress();" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-2xl font-bold transition-colors">
+                    Back to Dashboard
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- PRO / LIMIT MODAL -->
+    <div x-show="proModal.show" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" x-cloak>
+        <div class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl text-center space-y-3">
+            <div class="text-4xl">✨</div>
+            <h3 class="text-xl font-extrabold text-gray-800" x-text="proModal.title"></h3>
+            <p class="text-sm text-gray-600 font-medium" x-text="proModal.message"></p>
+            <a href="/pro" class="block w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-extrabold transition-colors">See PALLAS Pro</a>
+            <button @click="proModal.show = false" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-2xl font-bold transition-colors">Maybe later</button>
+        </div>
+    </div>
+
+    <!-- TEST PICKER MODAL -->
+    <div x-show="showTestPicker" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" x-cloak>
+        <div @click.outside="showTestPicker = false" class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl">
+            <div class="text-center mb-4">
+                <div class="text-4xl mb-2">🧠</div>
+                <h3 class="text-xl font-extrabold text-gray-800">Choose Your Test</h3>
+                <p class="text-sm text-gray-500 mt-1">Pick the format that fits your time</p>
+            </div>
+            
+            <div class="space-y-3">
+                <button @click="showTestPicker = false; startTest('quick')" 
+                        class="w-full bg-pink-500 hover:bg-pink-600 text-white py-4 rounded-2xl font-bold transition-colors text-left px-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="font-extrabold text-lg">⚡ Quick Test</div>
+                            <div class="text-xs opacity-90 mt-0.5">15 questions · 15 min · 5 categories</div>
+                        </div>
+                    </div>
+                </button>
+                
+                
+            </div>
+            
+            <button @click="showTestPicker = false" class="w-full mt-4 text-gray-400 text-sm font-semibold hover:text-gray-600">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js').catch((e) => console.warn('SW registration failed', e));
+            });
+        }
+    </script>
 </body>
 </html>

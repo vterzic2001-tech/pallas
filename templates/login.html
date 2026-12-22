@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>PALLAS - Sign in</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/vendor/tailwind.css">
+    <link rel="stylesheet" href="/static/vendor/nunito.css">
+    <script defer src="/static/vendor/alpine.min.js"></script>
     <style>body { font-family: 'Nunito', sans-serif; }</style>
 </head>
 <body class="bg-[#fcf5f5] text-gray-800 min-h-screen flex items-center justify-center p-4">
@@ -17,6 +17,7 @@
             </div>
             <h1 class="text-4xl font-extrabold text-gray-900 tracking-tight">PALLAS</h1>
             <p class="text-gray-500 mt-2 font-medium">Your cognitive trainer.</p>
+            <a href="/" class="inline-block mt-3 text-xs font-bold text-gray-400 hover:text-pink-500">&larr; Back to home</a>
         </div>
 
         <form @submit.prevent="submit" class="space-y-4">
@@ -37,6 +38,9 @@
         
         <p class="text-center text-sm text-gray-500 mt-6 font-medium">
             Don't have an account? <a href="/register" class="text-pink-500 hover:text-pink-600 font-bold">Sign up</a>
+        </p>
+        <p class="text-center text-xs text-gray-400 mt-3">
+            <a href="/privacy" class="hover:underline">Privacy Policy</a>
         </p>
     </div>
     <script>

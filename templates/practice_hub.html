@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Free Practice Questions – Matrix Reasoning, Number Sequences, Analogies, Processing Speed</title>
+    <meta name="description" content="Free practice questions with answers and explanations for matrix reasoning, number sequences, verbal analogies and processing speed – perfect warm-up for IQ and psychometric tests.">
+    <link rel="canonical" href="{{ site_url }}/practice">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="PALLAS">
+    <meta property="og:title" content="Free Practice Questions – PALLAS">
+    <meta property="og:description" content="10 free questions per skill with answers and explanations: matrix reasoning, number sequences, verbal analogies and processing speed.">
+    <meta property="og:image" content="{{ site_url }}/static/og-image.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#ec4899">
+    <link rel="icon" type="image/png" href="/static/icon-192.png">
+    <link rel="stylesheet" href="/static/vendor/tailwind.css">
+    <link rel="stylesheet" href="/static/vendor/nunito.css">
+    <style>body { font-family: 'Nunito', sans-serif; }</style>
+    {% include "_ads_head.html" %}
+</head>
+<body class="bg-[#f7f8fa] text-gray-800 antialiased">
+<header class="bg-white border-b border-gray-100 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-5 h-16 flex items-center justify-between">
+        <a href="/" class="flex items-center gap-2.5">
+            <img src="/static/icon-192.png" alt="PALLAS" class="w-9 h-9 rounded-full">
+            <span class="text-xl font-extrabold tracking-tight text-gray-900">PALLAS</span>
+        </a>
+        <nav class="flex items-center gap-5 text-sm font-bold text-gray-500">
+            <a href="/practice" class="text-pink-500">Free practice</a>
+            <a href="/login" class="hover:text-pink-500">Sign in</a>
+            <a href="/register" class="bg-pink-500 hover:bg-pink-600 text-white px-4 py-2.5 rounded-xl shadow-md shadow-pink-500/30 transition-colors">Start free test</a>
+        </nav>
+    </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-5 py-12 md:py-16">
+    <div class="text-center max-w-3xl mx-auto">
+        <span class="inline-block bg-pink-50 text-pink-600 border border-pink-100 rounded-full px-4 py-1.5 text-xs font-extrabold tracking-widest uppercase">Free sample questions</span>
+        <h1 class="mt-4 text-3xl md:text-5xl font-extrabold text-gray-900 tracking-tight">Free Practice Questions</h1>
+        <p class="mt-4 text-lg text-gray-600 font-medium">Ten sample questions for each cognitive skill — with the correct answer and the rule behind it. No account needed. Warm up here, then take the full adaptive test to get your estimated IQ and your level in all five skills.</p>
+    </div>
+
+    <div class="mt-10 grid sm:grid-cols-2 gap-5">
+        {% for p in hub %}
+        <a href="/practice/{{ p.slug }}" class="group bg-white rounded-3xl p-6 border border-gray-100 shadow-sm hover:shadow-md hover:border-pink-200 transition-all block">
+            <h2 class="text-xl font-extrabold text-gray-900 group-hover:text-pink-600 transition-colors">{{ p.h1 }}</h2>
+            <p class="mt-2 text-gray-600 font-medium text-sm">{{ p.description }}</p>
+            <span class="inline-block mt-4 text-pink-500 font-extrabold text-sm">Start practicing →</span>
+        </a>
+        {% endfor %}
+    </div>
+
+    {% with slot=adsense_slot_inline %}{% include "_ads_slot.html" %}{% endwith %}
+
+    <div class="mt-12 bg-gradient-to-r from-pink-500 to-rose-500 rounded-3xl p-8 text-center text-white shadow-xl shadow-pink-500/20">
+        <h2 class="text-2xl md:text-3xl font-extrabold">Ready for the real thing?</h2>
+        <p class="mt-2 text-white/90 font-semibold">Take the free adaptive IQ test — 15 questions, 15 minutes, and every answer explained.</p>
+        <a href="/register" class="inline-block mt-6 bg-white text-pink-600 hover:bg-pink-50 font-extrabold text-lg px-7 py-3.5 rounded-2xl shadow-lg transition-colors">Start free IQ test</a>
+    </div>
+</main>
+
+<footer class="border-t border-gray-100 bg-white">
+    <div class="max-w-5xl mx-auto px-5 py-8 text-center">
+        <p class="text-xs text-gray-400 font-medium">PALLAS is a cognitive training and self-assessment tool. Practice questions are for training and entertainment purposes only.</p>
+        <p class="mt-2 text-xs text-gray-400 font-semibold"><a href="/" class="hover:text-pink-500">Home</a> &middot; <a href="/privacy" class="hover:text-pink-500">Privacy</a> &middot; © 2026 PALLAS</p>
+    </div>
+</footer>
+</body>
+</html>

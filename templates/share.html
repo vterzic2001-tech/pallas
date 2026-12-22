@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% if not_found %}
+    <title>Result not found – PALLAS</title>
+    <meta name="robots" content="noindex">
+    {% else %}
+    <title>I scored {{ test.estimated_iq }} on PALLAS – Adaptive IQ Test</title>
+    <meta name="description" content="Can you beat my score? Take the free adaptive IQ test in 15 minutes — 5 cognitive skills, 10 levels, every answer explained.">
+    <link rel="canonical" href="{{ site_url }}/r/{{ request.path.split('/')[-1] }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="PALLAS">
+    <meta property="og:title" content="I scored {{ test.estimated_iq }} on PALLAS – Adaptive IQ Test">
+    <meta property="og:description" content="Can you beat my score? Take the free adaptive IQ test in 15 minutes and discover your estimated IQ.">
+    <meta property="og:image" content="{{ site_url }}/static/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    {% endif %}
+    <meta name="theme-color" content="#ec4899">
+    <link rel="icon" type="image/png" href="/static/icon-192.png">
+    <link rel="stylesheet" href="/static/vendor/tailwind.css">
+    <link rel="stylesheet" href="/static/vendor/nunito.css">
+    <style>body { font-family: 'Nunito', sans-serif; }</style>
+</head>
+<body class="bg-[#f7f8fa] text-gray-800 antialiased min-h-screen flex flex-col">
+<header class="bg-gradient-to-r from-pink-500 to-rose-500 text-white">
+    <div class="max-w-xl mx-auto px-5 py-4 flex items-center justify-between">
+        <a href="/" class="flex items-center gap-2.5">
+            <img src="/static/icon-192.png" alt="PALLAS" class="w-9 h-9 rounded-full border border-white/40">
+            <span class="text-xl font-extrabold tracking-tight">PALLAS</span>
+        </a>
+        <a href="/register" class="text-sm font-extrabold bg-white/15 hover:bg-white/25 border border-white/30 px-4 py-2 rounded-xl">Take the test</a>
+    </div>
+</header>
+
+<main class="flex-1 max-w-xl w-full mx-auto px-4 py-6">
+    {% if not_found %}
+    <div class="bg-white rounded-3xl p-8 text-center shadow-sm border border-gray-100">
+        <div class="text-5xl mb-3">🔍</div>
+        <h1 class="text-2xl font-extrabold text-gray-900">This result link is not valid</h1>
+        <p class="mt-2 text-gray-600 font-medium">The link may be incomplete or the result is no longer shared.</p>
+        <a href="/" class="inline-block mt-6 bg-pink-500 hover:bg-pink-600 text-white font-extrabold px-6 py-3 rounded-2xl">Go to PALLAS</a>
+    </div>
+    {% else %}
+    <div class="bg-gradient-to-br from-pink-500 to-rose-500 rounded-3xl p-7 text-center text-white shadow-xl shadow-pink-500/25">
+        <p class="text-xs font-extrabold uppercase tracking-widest text-white/80">PALLAS IQ Test Result</p>
+        <div class="text-7xl font-black mt-2 leading-none">{{ test.estimated_iq }}</div>
+        <p class="font-extrabold mt-2">Estimated IQ Score</p>
+        <p class="text-sm font-bold text-white/90 mt-1">Score: {{ test.score }} / {{ test.total }} pts</p>
+        {% if test.created_at %}<p class="text-xs font-semibold text-white/70 mt-2">{{ test.created_at[:10] }}</p>{% endif %}
+    </div>
+
+    {% if cats %}
+    <div class="bg-white rounded-3xl p-5 mt-4 border border-gray-100 shadow-sm">
+        <h2 class="font-extrabold text-gray-900 mb-1">Accuracy by category</h2>
+        <p class="text-xs text-gray-400 font-semibold mb-4">A quick 15-minute test covers all five skills.</p>
+        {% for c in cats %}
+        <div class="mb-3">
+            <div class="flex justify-between text-sm font-bold">
+                <span class="text-gray-700">{{ c.category_slug.replace('_', ' ') | title }}</span>
+                <span class="text-gray-500">{{ c.correct }}/{{ c.total }}</span>
+            </div>
+            <div class="h-2.5 bg-gray-100 rounded-full overflow-hidden mt-1">
+                <div class="h-full bg-pink-500 rounded-full" style="width: {{ (100 * c.correct / c.total) | round | int if c.total else 0 }}%"></div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="mt-5 space-y-2.5">
+        <a href="/register" class="block w-full text-center bg-pink-500 hover:bg-pink-600 text-white font-extrabold text-lg py-4 rounded-2xl shadow-lg shadow-pink-500/30 transition-colors">Can you beat {{ test.estimated_iq }}? Take the free test</a>
+        <a href="{{ play_url }}" target="_blank" rel="noopener" class="block w-full text-center bg-white hover:bg-gray-50 text-gray-700 font-bold py-3.5 rounded-2xl border border-gray-200 transition-colors">Get PALLAS on Google Play</a>
+    </div>
+
+    <p class="text-xs text-gray-400 font-medium text-center mt-5">PALLAS is a cognitive training and self-assessment tool. Estimated IQ scores are for entertainment and personal development only and are not a clinical, medical or certified intelligence assessment.</p>
+    {% endif %}
+</main>
+
+<footer class="text-center text-xs text-gray-400 font-semibold pb-8">
+    <a href="/" class="hover:text-pink-500">PALLAS</a> &middot; <a href="/practice" class="hover:text-pink-500">Free practice</a> &middot; <a href="/privacy" class="hover:text-pink-500">Privacy</a>
+</footer>
+</body>
+</html>

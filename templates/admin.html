@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PALLAS – Admin dashboard</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ec4899">
+    <link rel="icon" type="image/png" href="/static/icon-192.png">
+    <link rel="stylesheet" href="/static/vendor/tailwind.css">
+    <link rel="stylesheet" href="/static/vendor/nunito.css">
+    <style>body { font-family: 'Nunito', sans-serif; }</style>
+</head>
+<body class="bg-[#f7f8fa] text-gray-800 antialiased">
+
+<header class="bg-white border-b border-gray-100 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
+        <a href="/" class="flex items-center gap-2.5">
+            <img src="/static/icon-192.png" alt="PALLAS" class="w-9 h-9 rounded-full">
+            <span class="text-xl font-extrabold tracking-tight text-gray-900">PALLAS</span>
+            <span class="ml-1 bg-gray-900 text-white text-[10px] font-extrabold tracking-widest uppercase px-2 py-0.5 rounded-md">Admin</span>
+        </a>
+        <div class="flex items-center gap-2 text-xs font-extrabold">
+            {% for d in [7, 14, 30, 90] %}
+            <a href="/admin?days={{ d }}" class="px-3 py-2 rounded-xl transition-colors {{ 'bg-pink-500 text-white shadow-md shadow-pink-500/30' if s.days == d else 'bg-gray-100 text-gray-500 hover:bg-gray-200' }}">{{ d }} dana</a>
+            {% endfor %}
+            <a href="/admin?days={{ s.days }}" class="px-3 py-2 rounded-xl bg-white border border-gray-200 text-gray-600 hover:bg-gray-50">Osvježi</a>
+        </div>
+    </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-5 py-8 space-y-6">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-2">
+        <div>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-gray-900">Dashboard</h1>
+            <p class="text-sm text-gray-500 font-semibold">Period: {{ s.start }} – {{ s.today }} ({{ s.days }} dana, UTC) · sve brojke iz vlastite baze, bez third-party analitike</p>
+        </div>
+        <div class="flex gap-2 text-xs font-extrabold">
+            <a href="/" class="px-3 py-2 rounded-xl bg-white border border-gray-200 text-gray-600 hover:bg-gray-50">Aplikacija</a>
+            <a href="/pro" class="px-3 py-2 rounded-xl bg-white border border-gray-200 text-gray-600 hover:bg-gray-50">/pro</a>
+            <a href="/practice" class="px-3 py-2 rounded-xl bg-white border border-gray-200 text-gray-600 hover:bg-gray-50">Practice</a>
+            <a href="/api/admin/stats?days={{ s.days }}" class="px-3 py-2 rounded-xl bg-white border border-gray-200 text-gray-600 hover:bg-gray-50">JSON</a>
+        </div>
+    </div>
+
+    <!-- KPI kartice -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm">
+            <p class="text-[11px] font-extrabold text-gray-400 uppercase tracking-widest">Posjete landingu</p>
+            <p class="text-3xl font-black text-gray-900 mt-1">{{ s.totals.views }}</p>
+            <p class="text-xs text-gray-500 font-semibold mt-1">ukupno sve vrijeme: {{ s.funnel.views_all }}</p>
+        </div>
+        <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm">
+            <p class="text-[11px] font-extrabold text-gray-400 uppercase tracking-widest">Registracije</p>
+            <p class="text-3xl font-black text-gray-900 mt-1">{{ s.totals.signups }}</p>
+            <p class="text-xs text-gray-500 font-semibold mt-1">posjeta → registracija: <b class="text-pink-600">{{ (s.funnel.views_to_signup ~ '%') if s.funnel.views_to_signup is not none else 'n/a' }}</b></p>
+        </div>
+        <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm">
+            <p class="text-[11px] font-extrabold text-gray-400 uppercase tracking-widest">Dovršeni IQ testovi</p>
+            <p class="text-3xl font-black text-gray-900 mt-1">{{ s.totals.tests }}</p>
+            <p class="text-xs text-gray-500 font-semibold mt-1">registracija → test (7 dana): <b class="text-pink-600">{{ (s.funnel.signup_to_test ~ '%') if s.funnel.signup_to_test is not none else 'n/a' }}</b></p>
+        </div>
+        <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm">
+            <p class="text-[11px] font-extrabold text-gray-400 uppercase tracking-widest">Aktivni (7 dana)</p>
+            <p class="text-3xl font-black text-gray-900 mt-1">{{ s.funnel.active_7 }}</p>
+            <p class="text-xs text-gray-500 font-semibold mt-1">od {{ s.funnel.users_all }} registriranih ukupno</p>
+        </div>
+        <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm">
+            <p class="text-[11px] font-extrabold text-gray-400 uppercase tracking-widest">Praksa (zadaci)</p>
+            <p class="text-3xl font-black text-gray-900 mt-1">{{ s.totals.practices }}</p>
+            <p class="text-xs text-gray-500 font-semibold mt-1">ukupno sve vrijeme: {{ s.funnel.attempts_all }}</p>
+        </div>
+        <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm">
+            <p class="text-[11px] font-extrabold text-gray-400 uppercase tracking-widest">Povratak D1</p>
+            <p class="text-3xl font-black text-gray-900 mt-1">{{ (s.funnel.d1 ~ '%') if s.funnel.d1 is not none else 'n/a' }}</p>
+            <p class="text-xs text-gray-500 font-semibold mt-1">korisnici aktivni 1. dan nakon registracije</p>
+        </div>
+        <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm">
+            <p class="text-[11px] font-extrabold text-gray-400 uppercase tracking-widest">PALLAS Pro (aktivni)</p>
+            <p class="text-3xl font-black text-gray-900 mt-1">{{ s.plans.pro }}</p>
+            <p class="text-xs text-gray-500 font-semibold mt-1">free: {{ s.plans.free }} · udio Pro: {{ (s.plans.pro_share ~ '%') if s.plans.pro_share is not none else 'n/a' }}</p>
+        </div>
+        <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm">
+            <p class="text-[11px] font-extrabold text-gray-400 uppercase tracking-widest">Zainteresirani za Pro</p>
+            <p class="text-3xl font-black text-gray-900 mt-1">{{ s.plans.interest_total }}</p>
+            <p class="text-xs text-gray-500 font-semibold mt-1">u periodu: +{{ s.plans.interest_period }} · konverzija u Pro: {{ (s.plans.interest_to_pro ~ '%') if s.plans.interest_to_pro is not none else 'n/a' }}</p>
+        </div>
+    </section>
+
+    <!-- Dnevni graf -->
+    <section class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-lg font-extrabold text-gray-900">Dnevna aktivnost</h2>
+            <div class="flex items-center gap-4 text-xs font-bold text-gray-500">
+                <span class="flex items-center gap-1.5"><span class="inline-block w-3 h-3 rounded bg-pink-300"></span>Posjete</span>
+                <span class="flex items-center gap-1.5"><span class="inline-block w-3 h-3 rounded bg-pink-500"></span>Registracije</span>
+                <span class="flex items-center gap-1.5"><span class="inline-block w-3 h-3 rounded bg-indigo-500"></span>Testovi</span>
+            </div>
+        </div>
+        <div class="flex items-end gap-1 h-40">
+            {% for d in s.daily %}
+            <div class="flex-1 flex flex-col items-center gap-1 min-w-0" title="{{ d.date }}: posjete {{ d.views }}, registracije {{ d.signups }}, testovi {{ d.tests }}, praksa {{ d.practices }}">
+                <div class="w-full flex items-end justify-center gap-0.5 h-32">
+                    <div class="w-1/3 max-w-[10px] rounded-t bg-pink-300" style="height: {{ [((d.views / s.max_views * 100) | round | int), 2] | max }}%"></div>
+                    <div class="w-1/3 max-w-[10px] rounded-t bg-pink-500" style="height: {{ [((d.signups / s.max_signups * 100) | round | int), 2] | max }}%"></div>
+                    <div class="w-1/3 max-w-[10px] rounded-t bg-indigo-500" style="height: {{ [((d.tests / s.max_tests * 100) | round | int), 2] | max }}%"></div>
+                </div>
+                <span class="text-[9px] text-gray-400 font-bold whitespace-nowrap">{{ d.label }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- Dnevna tablica -->
+    <section class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+        <h2 class="text-lg font-extrabold text-gray-900 px-6 pt-5 pb-3">Dnevna tablica</h2>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-gray-50 text-[11px] uppercase tracking-wider text-gray-400 font-extrabold">
+                    <tr>
+                        <th class="text-left px-6 py-2.5">Datum</th>
+                        <th class="text-right px-3 py-2.5">Posjete</th>
+                        <th class="text-right px-3 py-2.5">Registr.</th>
+                        <th class="text-right px-3 py-2.5">Testovi</th>
+                        <th class="text-right px-3 py-2.5">Praksa</th>
+                        <th class="text-right px-3 py-2.5">Aktivni</th>
+                        <th class="text-right px-3 py-2.5">Povratnici</th>
+                        <th class="text-right px-6 py-2.5">Pro interes</th>
+                    </tr>
+                </thead>
+                <tbody class="font-semibold text-gray-700">
+                    {% for d in s.daily %}
+                    <tr class="border-t border-gray-50">
+                        <td class="px-6 py-2 text-gray-500">{{ d.date }}</td>
+                        <td class="px-3 py-2 text-right">{{ d.views }}</td>
+                        <td class="px-3 py-2 text-right">{{ d.signups }}</td>
+                        <td class="px-3 py-2 text-right">{{ d.tests }}</td>
+                        <td class="px-3 py-2 text-right">{{ d.practices }}</td>
+                        <td class="px-3 py-2 text-right">{{ d.active }}</td>
+                        <td class="px-3 py-2 text-right">{{ d.returning }}</td>
+                        <td class="px-6 py-2 text-right {{ 'text-pink-600' if d.pro_int else 'text-gray-400' }}">{{ d.pro_int }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="bg-gray-50 font-extrabold text-gray-800">
+                    <tr>
+                        <td class="px-6 py-2.5">Ukupno</td>
+                        <td class="px-3 py-2.5 text-right">{{ s.totals.views }}</td>
+                        <td class="px-3 py-2.5 text-right">{{ s.totals.signups }}</td>
+                        <td class="px-3 py-2.5 text-right">{{ s.totals.tests }}</td>
+                        <td class="px-3 py-2.5 text-right">{{ s.totals.practices }}</td>
+                        <td class="px-3 py-2.5 text-right">–</td>
+                        <td class="px-3 py-2.5 text-right">–</td>
+                        <td class="px-6 py-2.5 text-right">{{ s.totals.pro_int }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </section>
+
+    <div class="grid lg:grid-cols-2 gap-6">
+        <!-- Izvori posjeta -->
+        <section class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+            <h2 class="text-lg font-extrabold text-gray-900">Izvori posjeta (30 dana)</h2>
+            {% if s.sources %}
+            <div class="mt-4 space-y-3">
+                {% for src in s.sources %}
+                <div>
+                    <div class="flex justify-between text-sm font-bold"><span class="text-gray-700 truncate">{{ src.source }}</span><span class="text-gray-500">{{ src.views }} ({{ src.share }}%)</span></div>
+                    <div class="h-2.5 bg-gray-100 rounded-full overflow-hidden mt-1"><div class="h-full bg-pink-500 rounded-full" style="width: {{ src.share }}%"></div></div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="mt-3 text-sm text-gray-400 font-semibold">Nema zabilježenih posjeta landingu u zadnjih 30 dana.</p>
+            {% endif %}
+            <p class="mt-4 text-xs text-gray-400 font-medium">Izvori se bilježe bez kolačića: <code>utm_source</code> ako postoji, inače domena preporuke ili <code>direct</code>. Koristi različite UTM oznake po kanalu (vidi <code>docs/marketing.md</code>).</p>
+        </section>
+
+        <!-- Troskovi -->
+        <section class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+            <h2 class="text-lg font-extrabold text-gray-900">Troškovi i pokrivenost (procjena)</h2>
+            <div class="mt-4 space-y-2 text-sm font-semibold text-gray-700">
+                <div class="flex justify-between"><span>Render (Starter + disk, fiksno)</span><span>{{ s.costs.render_monthly_eur }} €/mj <span class="text-gray-400 font-semibold">({{ s.costs.render_monthly_usd }} $)</span></span></div>
+                <div class="flex justify-between"><span>Domena</span><span>{{ s.costs.domain_monthly_eur }} €/mj <span class="text-gray-400 font-semibold">({{ s.costs.domain_yearly_eur }} €/god)</span></span></div>
+                <div class="flex justify-between"><span>DeepSeek API – LLM pozivi u periodu</span><span>{{ s.costs.llm_calls }} poziva</span></div>
+                <div class="flex justify-between text-xs text-gray-500 pl-4"><span>objašnjenja (praksa seq./analog.)</span><span>{{ s.costs.explain_calls }}</span></div>
+                <div class="flex justify-between text-xs text-gray-500 pl-4"><span>AI Coach poruke</span><span>{{ s.costs.chat_calls }}</span></div>
+                <div class="flex justify-between text-xs text-gray-500 pl-4"><span>procjena tokena (ulaz / izlaz)</span><span>{{ '{:,}'.format(s.costs.tokens_in).replace(',', '.') }} / {{ '{:,}'.format(s.costs.tokens_out).replace(',', '.') }}</span></div>
+                <div class="flex justify-between"><span>DeepSeek API – trošak perioda</span><span>{{ '%.4f'|format(s.costs.llm_cost_eur) }} € <span class="text-gray-400 font-semibold">(≈ {{ s.costs.llm_monthly_eur }} €/mj)</span></span></div>
+                <div class="border-t border-gray-100 pt-2 flex justify-between text-base font-extrabold text-gray-900"><span>Ukupno mjesečno (procjena)</span><span>{{ s.costs.monthly_total_eur }} €/mj</span></div>
+            </div>
+
+            <div class="mt-5 grid grid-cols-2 gap-3">
+                <div class="bg-gray-50 rounded-2xl p-4 border border-gray-100">
+                    <p class="text-[11px] font-extrabold text-gray-400 uppercase tracking-widest">Potencijalni MRR (bruto)</p>
+                    <p class="text-2xl font-black text-gray-900 mt-1">{{ s.costs.mrr_gross }} €</p>
+                    <p class="text-xs text-gray-500 font-semibold">{{ s.plans.pro }} Pro × {{ s.costs.price_eur }} € · neto ~15% provizije: {{ s.costs.mrr_net }} €</p>
+                </div>
+                <div class="rounded-2xl p-4 border {{ 'bg-green-50 border-green-100' if s.costs.balance >= 0 else 'bg-red-50 border-red-100' }}">
+                    <p class="text-[11px] font-extrabold {{ 'text-green-600' if s.costs.balance >= 0 else 'text-red-500' }} uppercase tracking-widest">Pokrivenost (neto MRR − trošak)</p>
+                    <p class="text-2xl font-black mt-1 {{ 'text-green-700' if s.costs.balance >= 0 else 'text-red-600' }}">{{ '%+.2f'|format(s.costs.balance) }} €/mj</p>
+                    <p class="text-xs text-gray-500 font-semibold">za pokrivenost treba ≈ {{ s.costs.pro_payers_needed }} Pro pretplatnika (pri {{ s.costs.price_eur }} €/mj)</p>
+                </div>
+            </div>
+            <p class="mt-4 text-xs text-gray-400 font-medium">Trošak API-ja je procjena iz stvarne aktivnosti (broj LLM poziva × prosječni tokeni × cijena po tokenu). Cijene i fiksni troškovi se podešavaju env varijablama: <code>RENDER_MONTHLY_USD</code>, <code>DOMAIN_YEARLY_EUR</code>, <code>USD_EUR</code>, <code>DEEPSEEK_IN_USD</code>, <code>DEEPSEEK_CACHE_IN_USD</code>, <code>DEEPSEEK_OUT_USD</code>, <code>PRO_PRICE_EUR</code>. MRR je potencijal iz broja aktivnih Pro planova — stvarni prihod dolazi tek kad je Play Billing spojen.</p>
+        </section>
+    </div>
+
+    <section class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+        <h2 class="text-lg font-extrabold text-gray-900">Kako čitati ove brojke</h2>
+        <div class="mt-3 grid md:grid-cols-3 gap-4 text-sm font-medium text-gray-600">
+            <p><b class="text-gray-900">Posjeta → registracija.</b> Ako je nisko, popravi landing (hero, društveni dokaz) ili provjeri izvor prometa.</p>
+            <p><b class="text-gray-900">Registracija → test.</b> Ako je nisko, pojednostavi onboarding (odmah ponudi Quick test nakon registracije) i koristi Pro modal za poticaj.</p>
+            <p><b class="text-gray-900">Pro interes / konverzija.</b> Rast <code>pro_int</code> kolone i broja zainteresiranih znači da je vrijeme za registraciju poslovnog subjekta i Play Billing.</p>
+        </div>
+    </section>
+</main>
+
+<footer class="border-t border-gray-100 bg-white mt-10">
+    <div class="max-w-6xl mx-auto px-5 py-6 text-center text-xs text-gray-400 font-semibold">
+        PALLAS admin dashboard · podaci su u vremenskoj zoni UTC · <a href="/" class="hover:text-pink-500">Aplikacija</a> &middot; <a href="/privacy" class="hover:text-pink-500">Privacy</a>
+    </div>
+</footer>
+</body>
+</html>

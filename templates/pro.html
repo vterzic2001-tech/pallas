@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PALLAS Pro – Unlimited IQ tests, practice and AI Coach</title>
+    <meta name="description" content="PALLAS Pro unlocks the Full IQ test, unlimited practice, unlimited AI Coach messages and full history. Monthly subscription through Google Play.">
+    <link rel="canonical" href="{{ site_url }}/pro">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="PALLAS">
+    <meta property="og:title" content="PALLAS Pro – Unlimited IQ tests, practice and AI Coach">
+    <meta property="og:description" content="Go further with PALLAS Pro: Full IQ test, unlimited practice, unlimited AI Coach, complete history and no ads.">
+    <meta property="og:image" content="{{ site_url }}/static/og-image.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#ec4899">
+    <link rel="icon" type="image/png" href="/static/icon-192.png">
+    <link rel="stylesheet" href="/static/vendor/tailwind.css">
+    <link rel="stylesheet" href="/static/vendor/nunito.css">
+    <style>body { font-family: 'Nunito', sans-serif; }</style>
+</head>
+<body class="bg-[#f7f8fa] text-gray-800 antialiased">
+
+<header class="bg-white border-b border-gray-100 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-5 h-16 flex items-center justify-between">
+        <a href="/" class="flex items-center gap-2.5">
+            <img src="/static/icon-192.png" alt="PALLAS" class="w-9 h-9 rounded-full">
+            <span class="text-xl font-extrabold tracking-tight text-gray-900">PALLAS</span>
+        </a>
+        <div class="flex items-center gap-4 text-sm font-bold">
+            <a href="/practice" class="text-gray-500 hover:text-pink-500 hidden sm:inline">Free practice</a>
+            <a href="/login" class="text-gray-600 hover:text-pink-500">Sign in</a>
+            <a href="/register" class="bg-pink-500 hover:bg-pink-600 text-white px-4 py-2.5 rounded-xl shadow-md shadow-pink-500/30 transition-colors">Start free test</a>
+        </div>
+    </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-5 py-12 md:py-16">
+    <div class="text-center max-w-3xl mx-auto">
+        <span class="inline-block bg-pink-50 text-pink-600 border border-pink-100 rounded-full px-4 py-1.5 text-xs font-extrabold tracking-widest uppercase">PALLAS Pro</span>
+        <h1 class="mt-4 text-3xl md:text-5xl font-extrabold text-gray-900 tracking-tight">Go further with PALLAS Pro</h1>
+        <p class="mt-4 text-lg text-gray-600 font-medium">The IQ test and daily practice stay free. Pro removes the limits: the Full IQ test, unlimited practice, unlimited AI Coach and your complete history — with no ads.</p>
+    </div>
+
+    <div class="mt-10 grid md:grid-cols-3 gap-6 items-start">
+        <!-- FREE -->
+        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+            <h2 class="text-xl font-extrabold text-gray-900">Free</h2>
+            <div class="mt-3 text-4xl font-black text-gray-900">0 €<span class="text-base font-bold text-gray-400"> / month</span></div>
+            <ul class="mt-5 space-y-2.5 text-sm font-semibold text-gray-600">
+                <li class="flex gap-2"><span class="text-pink-500">✓</span>1 Quick IQ test per day (15 questions, 15 min)</li>
+                <li class="flex gap-2"><span class="text-pink-500">✓</span>Practice 5 skills up to 15 tasks per day</li>
+                <li class="flex gap-2"><span class="text-pink-500">✓</span>5 AI Coach messages per day</li>
+                <li class="flex gap-2"><span class="text-pink-500">✓</span>Every answer explained</li>
+                <li class="flex gap-2"><span class="text-gray-300">–</span>Full IQ test (30 questions)</li>
+                <li class="flex gap-2"><span class="text-gray-300">–</span>No ads</li>
+            </ul>
+            <a href="/register" class="block text-center mt-6 bg-gray-100 hover:bg-gray-200 text-gray-700 font-extrabold py-3 rounded-2xl transition-colors">Start free</a>
+        </div>
+
+        <!-- PRO -->
+        <div class="bg-gradient-to-br from-pink-500 to-rose-500 rounded-3xl p-6 text-white shadow-xl shadow-pink-500/25 md:-mt-3 md:pb-8 relative">
+            <span class="absolute top-5 right-5 bg-white/20 border border-white/35 rounded-full px-3 py-1 text-[10px] font-extrabold tracking-widest uppercase">Best value</span>
+            <h2 class="text-xl font-extrabold">PALLAS Pro</h2>
+            <div class="mt-3 text-5xl font-black">{{ price }} €<span class="text-base font-bold text-white/80"> / month</span></div>
+            <p class="text-xs font-semibold text-white/80 mt-1">Billed monthly. Cancel anytime.</p>
+            <ul class="mt-5 space-y-2.5 text-sm font-semibold text-white/95">
+                <li class="flex gap-2"><span class="text-pink-100">✓</span><b>Unlimited</b> IQ tests, including the <b>Full IQ test</b> (30 questions)</li>
+                <li class="flex gap-2"><span class="text-pink-100">✓</span><b>Unlimited</b> practice across all 5 skills and 10 levels</li>
+                <li class="flex gap-2"><span class="text-pink-100">✓</span><b>Unlimited</b> AI Coach messages</li>
+                <li class="flex gap-2"><span class="text-pink-100">✓</span>Complete test history and category analytics</li>
+                <li class="flex gap-2"><span class="text-pink-100">✓</span><b>No ads</b></li>
+            </ul>
+            {% if interested_count and interested_count > 0 %}
+            <div class="mt-5 flex items-center justify-center gap-2 bg-white/15 border border-white/25 rounded-2xl px-3 py-2 text-xs font-extrabold text-center">
+                <span>{{ interested_count }}</span>
+                <span>{{ 'person is' if interested_count == 1 else 'people are' }} already on the Pro interest list</span>
+            </div>
+            {% endif %}
+            {% if plan %}
+                {% if plan.is_pro %}
+                <div class="mt-6 bg-white/20 border border-white/35 rounded-2xl px-4 py-3 text-center font-extrabold">You are on PALLAS Pro ✓</div>
+                <a href="/" class="block text-center mt-3 bg-white text-pink-600 hover:bg-pink-50 font-extrabold py-3 rounded-2xl transition-colors">Open the app</a>
+                {% elif pro_interested %}
+                <div class="mt-6 bg-white/20 border border-white/35 rounded-2xl px-4 py-3 text-center font-extrabold text-sm">You're on the list — we'll let you know when Pro launches.</div>
+                <a href="/" class="block text-center mt-3 bg-white text-pink-600 hover:bg-pink-50 font-extrabold py-3 rounded-2xl transition-colors">Back to the app</a>
+                {% else %}
+                <div class="mt-6 bg-white/15 border border-white/30 rounded-2xl px-4 py-3 text-xs font-semibold text-white/90 text-center">Subscriptions are coming to Google Play. Leave your interest and we'll notify you when Pro launches.</div>
+                <button id="notifyPro" type="button" class="w-full mt-3 bg-white hover:bg-pink-50 text-pink-600 font-extrabold py-3 rounded-2xl transition-colors">Notify me when Pro launches</button>
+                <a href="/" class="block text-center mt-3 bg-white/20 hover:bg-white/30 border border-white/35 text-white font-bold py-3 rounded-2xl transition-colors">Back to the app</a>
+                {% endif %}
+            {% else %}
+                <div class="mt-6 bg-white/15 border border-white/30 rounded-2xl px-4 py-3 text-xs font-semibold text-white/90 text-center">Subscriptions are coming to Google Play. Create a free account, start your IQ test and leave your interest in Account.</div>
+                <a href="/register" class="block text-center mt-3 bg-white text-pink-600 hover:bg-pink-50 font-extrabold py-3 rounded-2xl transition-colors">Start free IQ test</a>
+                <a href="/login" class="block text-center mt-3 bg-white/20 hover:bg-white/30 border border-white/35 text-white font-bold py-3 rounded-2xl transition-colors">I already have an account</a>
+            {% endif %}
+        </div>
+
+        <!-- WHY PRO -->
+        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+            <h2 class="text-xl font-extrabold text-gray-900">Why go Pro?</h2>
+            <ul class="mt-4 space-y-3 text-sm font-medium text-gray-600">
+                <li><b class="text-gray-900">Measure precisely.</b> The 30-question Full test gives a more reliable estimate across all five skills.</li>
+                <li><b class="text-gray-900">Train without limits.</b> The fastest improvement comes from daily practice — Pro removes the daily cap.</li>
+                <li><b class="text-gray-900">Never get stuck.</b> Ask the AI Coach about every task as often as you like.</li>
+                <li><b class="text-gray-900">See the trend.</b> Full history shows how your estimated IQ and levels move over weeks.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="mt-10 bg-white rounded-3xl p-6 border border-gray-100 text-sm text-gray-500 font-medium text-center">
+        Prices are shown in EUR; on Google Play you may be charged in your local currency, with applicable taxes. Subscriptions renew monthly and can be cancelled at any time in your Google Play account.
+        {% if play_url %}<span class="block mt-1"><a href="{{ play_url }}" target="_blank" rel="noopener" class="text-pink-500 font-bold hover:underline">PALLAS on Google Play →</a></span>{% endif %}
+    </div>
+
+    <div class="mt-6 text-center">
+        <a href="/practice" class="text-sm font-bold text-gray-500 hover:text-pink-500">Try free sample questions first →</a>
+    </div>
+</main>
+
+<footer class="border-t border-gray-100 bg-white mt-10">
+    <div class="max-w-5xl mx-auto px-5 py-8 text-center">
+        <p class="text-xs text-gray-400 font-medium">PALLAS is a cognitive training and self-assessment tool. Estimated IQ scores are for entertainment and personal development purposes only.</p>
+        <p class="mt-2 text-xs text-gray-400 font-semibold"><a href="/" class="hover:text-pink-500">Home</a> &middot; <a href="/practice" class="hover:text-pink-500">Free practice</a> &middot; <a href="/privacy" class="hover:text-pink-500">Privacy</a> &middot; © 2026 PALLAS</p>
+    </div>
+</footer>
+
+{% if plan and not plan.is_pro and not pro_interested %}
+<script>
+    const btn = document.getElementById('notifyPro');
+    if (btn) btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+            const r = await fetch('/api/pro/interest', { method: 'POST' });
+            if (r.ok) { btn.textContent = "You're on the list ✓"; btn.classList.add('bg-green-100'); btn.classList.remove('bg-white'); }
+            else { btn.disabled = false; btn.textContent = 'Something went wrong — try again'; }
+        } catch (e) { btn.disabled = false; btn.textContent = 'Network error — try again'; }
+    });
+</script>
+{% endif %}
+</body>
+</html>

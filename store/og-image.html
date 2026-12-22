@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PALLAS - Open Graph image (1200x630)</title>
+<style>
+  @font-face { font-family:'Nunito'; font-weight:400 800; font-display:block; src:url('../static/vendor/fonts/nunito-latin-ext.woff2') format('woff2'); }
+  @font-face { font-family:'Nunito'; font-weight:400 800; font-display:block; src:url('../static/vendor/fonts/nunito-latin.woff2') format('woff2'); }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:1200px; height:630px; overflow:hidden; }
+  body { font-family:'Nunito',sans-serif; color:#fff; background:linear-gradient(135deg,#ec4899 0%,#f43f5e 100%); position:relative; }
+  .blob1 { position:absolute; width:620px; height:620px; border-radius:50%; right:-200px; top:-260px; background:rgba(255,255,255,.10); }
+  .blob2 { position:absolute; width:360px; height:360px; border-radius:50%; left:-140px; bottom:-190px; background:rgba(255,255,255,.08); }
+  .dots { position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,.16) 1.6px, transparent 1.6px); background-size:28px 28px; opacity:.5;
+          -webkit-mask-image:linear-gradient(115deg, transparent 28%, #000 100%); mask-image:linear-gradient(115deg, transparent 28%, #000 100%); }
+  .text { position:absolute; left:64px; top:70px; width:640px; }
+  .badge { display:inline-flex; align-items:center; gap:8px; background:rgba(255,255,255,.18); border:1.5px solid rgba(255,255,255,.36); border-radius:999px; padding:7px 16px 7px 12px; font-size:15px; font-weight:800; letter-spacing:1.6px; text-transform:uppercase; }
+  .badge .dot { width:10px; height:10px; border-radius:50%; background:#fff; }
+  h1 { font-size:122px; font-weight:800; line-height:.95; letter-spacing:-1px; margin-top:12px; text-shadow:0 5px 0 rgba(190,24,93,.22); }
+  .sub { font-size:34px; font-weight:800; line-height:1.16; margin-top:10px; }
+  .sub span { color:#ffe4ef; }
+  .chips { display:flex; gap:10px; margin-top:24px; }
+  .chip { background:rgba(255,255,255,.17); border:1.5px solid rgba(255,255,255,.34); border-radius:999px; padding:8px 15px; font-size:17px; font-weight:800; white-space:nowrap; }
+  .tag { margin-top:24px; font-size:19px; font-weight:700; color:rgba(255,255,255,.95); display:flex; align-items:center; gap:9px; }
+  .card { position:absolute; right:104px; top:96px; width:292px; background:#fff; border-radius:26px; padding:14px 16px; box-shadow:0 24px 46px rgba(136,19,55,.38); color:#1f2937; }
+  .card-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:9px; }
+  .card-head .lbl { font-size:11.5px; font-weight:800; color:#6b7280; text-transform:uppercase; letter-spacing:.8px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .cell { height:58px; border-radius:12px; background:#f8fafc; border:1.5px solid #eef2f7; display:flex; align-items:center; justify-content:center; }
+  .cell.missing { border:2.5px dashed #ec4899; background:#fff0f6; color:#ec4899; font-size:30px; font-weight:800; }
+  .cell svg { width:36px; height:36px; }
+  .opts { display:flex; gap:7px; margin-top:10px; }
+  .opt { flex:1; height:40px; border-radius:10px; background:#fff; border:1.5px solid #e5e7eb; display:flex; align-items:center; justify-content:center; }
+  .opt.sel { border:2.5px solid #ec4899; background:#fdf2f8; }
+  .opt svg { width:23px; height:23px; }
+  .avatar { position:absolute; right:60px; top:42px; width:122px; height:122px; border-radius:50%; border:6px solid #fff; box-shadow:0 18px 34px rgba(136,19,55,.42); object-fit:cover; z-index:3; }
+  .bubble { position:absolute; right:86px; top:520px; display:flex; align-items:center; gap:10px; background:#fff; color:#1f2937; border-radius:999px; padding:9px 17px 9px 10px; box-shadow:0 14px 28px rgba(136,19,55,.34); font-size:15px; font-weight:800; z-index:4; }
+  .bubble .ic { width:30px; height:30px; border-radius:50%; background:linear-gradient(135deg,#ec4899,#f43f5e); display:flex; align-items:center; justify-content:center; }
+  .bubble .ic svg { width:16px; height:16px; }
+  .bubble small { display:block; font-size:11px; font-weight:700; color:#9ca3af; margin-top:-2px; }
+</style>
+</head>
+<body>
+  <div class="dots"></div><div class="blob1"></div><div class="blob2"></div>
+  <div class="text">
+    <div class="badge"><span class="dot"></span>Cognitive trainer</div>
+    <h1>PALLAS</h1>
+    <div class="sub">IQ Test &amp; <span>Adaptive</span> Brain Training</div>
+    <div class="chips">
+      <div class="chip">5 skills</div>
+      <div class="chip">10 levels</div>
+      <div class="chip">1,400+ questions</div>
+    </div>
+    <div class="tag">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+      Discover your IQ in 15 minutes
+    </div>
+  </div>
+  <img class="avatar" src="../static/icon-512.png" alt="">
+  <div class="card">
+    <div class="card-head"><span class="lbl">Matrix reasoning · Level 3</span></div>
+    <div class="grid">
+      <div class="cell"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="#fff" stroke="#9ca3af" stroke-width="7"/></svg></div>
+      <div class="cell"><svg viewBox="0 0 100 100"><rect x="18" y="18" width="64" height="64" fill="#374151" stroke="#374151" stroke-width="7"/></svg></div>
+      <div class="cell"><svg viewBox="0 0 100 100"><polygon points="50,12 88,84 12,84" fill="#fff" stroke="#9ca3af" stroke-width="7"/></svg></div>
+      <div class="cell"><svg viewBox="0 0 100 100"><rect x="18" y="18" width="64" height="64" fill="#374151" stroke="#374151" stroke-width="7"/></svg></div>
+      <div class="cell"><svg viewBox="0 0 100 100"><polygon points="50,12 88,84 12,84" fill="#fff" stroke="#9ca3af" stroke-width="7"/></svg></div>
+      <div class="cell"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="#374151" stroke="#374151" stroke-width="7"/></svg></div>
+      <div class="cell"><svg viewBox="0 0 100 100"><polygon points="50,12 88,84 12,84" fill="#fff" stroke="#9ca3af" stroke-width="7"/></svg></div>
+      <div class="cell"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="#374151" stroke="#374151" stroke-width="7"/></svg></div>
+      <div class="cell missing">?</div>
+    </div>
+    <div class="opts">
+      <div class="opt"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="#fff" stroke="#9ca3af" stroke-width="8"/></svg></div>
+      <div class="opt sel"><svg viewBox="0 0 100 100"><rect x="18" y="18" width="64" height="64" fill="#fff" stroke="#9ca3af" stroke-width="8"/></svg></div>
+      <div class="opt"><svg viewBox="0 0 100 100"><rect x="18" y="18" width="64" height="64" fill="#374151" stroke="#374151" stroke-width="8"/></svg></div>
+      <div class="opt"><svg viewBox="0 0 100 100"><polygon points="50,12 88,84 12,84" fill="#374151" stroke="#374151" stroke-width="8"/></svg></div>
+    </div>
+  </div>
+  <div class="bubble">
+    <span class="ic"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.2 6.1L20.5 10l-6.3 1.9L12 18l-2.2-6.1L3.5 10l6.3-1.9L12 2z"/></svg></span>
+    <span>AI Coach<small>every answer explained</small></span>
+  </div>
+</body>
+</html>

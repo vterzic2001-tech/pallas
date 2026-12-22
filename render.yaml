@@ -1,0 +1,36 @@
+# Render.com Blueprint za PALLAS.
+# Fiksna cijena (Starter + 1 GB diska) ne raste s brojem korisnika; racunaj na ~8 $/mjesec.
+# VAZNO: persistentni disk (disk:) trazi placeni plan (starter). Na free planu baza je
+# efemerna (brise se pri svakom restartu) - vidi docs/deploy.md.
+services:
+  - type: web
+    name: pallas
+    runtime: python
+    plan: starter
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn api:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120 --access-logfile -
+    healthCheckPath: /health
+    disk:
+      name: pallas-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: FLASK_DEBUG
+        value: "0"
+      - key: DB_PATH
+        value: /var/data/pallas.db
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: CONTACT_EMAIL
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false

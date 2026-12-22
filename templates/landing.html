@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PALLAS – Adaptive IQ Test &amp; Brain Training</title>
+    <meta name="description" content="Free adaptive IQ test in 15 minutes and a brain trainer that explains every answer. Train number sequences, analogies, matrix reasoning, working memory and processing speed with your AI Coach.">
+    <link rel="canonical" href="{{ site_url }}{{ request.path }}">
+    <meta name="theme-color" content="#ec4899">
+    <link rel="icon" type="image/png" href="/static/icon-192.png">
+    <link rel="apple-touch-icon" href="/static/icon-192.png">
+
+    <!-- Open Graph / Twitter -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="PALLAS">
+    <meta property="og:title" content="PALLAS – Adaptive IQ Test &amp; Brain Training">
+    <meta property="og:description" content="Discover your estimated IQ in 15 minutes. 5 cognitive skills, 10 adaptive levels, 1,400+ questions — every answer explained by the AI Coach.">
+    <meta property="og:url" content="{{ site_url }}{{ request.path }}">
+    <meta property="og:image" content="{{ site_url }}/static/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="PALLAS – Adaptive IQ Test &amp; Brain Training">
+    <meta name="twitter:description" content="Discover your estimated IQ in 15 minutes. 5 cognitive skills, 10 adaptive levels, 1,400+ questions — every answer explained.">
+    <meta name="twitter:image" content="{{ site_url }}/static/og-image.jpg">
+
+    <link rel="stylesheet" href="/static/vendor/tailwind.css">
+    <link rel="stylesheet" href="/static/vendor/nunito.css">
+    <style>
+        body { font-family: 'Nunito', sans-serif; }
+        html { scroll-behavior: smooth; }
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .hide-scroll { scrollbar-width: none; }
+        details > summary { list-style: none; cursor: pointer; }
+        details > summary::-webkit-details-marker { display: none; }
+        details[open] .chev { transform: rotate(180deg); }
+    </style>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "PALLAS",
+      "alternateName": "PALLAS – Cognitive Trainer",
+      "url": "{{ site_url }}/",
+      "description": "Adaptive IQ test and cognitive trainer with AI coach explanations. Train number sequences, verbal analogies, matrix reasoning, working memory and processing speed.",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Web, Android",
+      "image": "{{ site_url }}/static/og-image.jpg",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    }
+    </script>
+</head>
+<body class="bg-white text-gray-800 antialiased">
+
+<!-- HEADER -->
+<header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-gray-100">
+    <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
+        <a href="/" class="flex items-center gap-2.5">
+            <img src="/static/icon-192.png" alt="PALLAS" class="w-9 h-9 rounded-full shadow-sm">
+            <span class="text-xl font-extrabold tracking-tight text-gray-900">PALLAS</span>
+        </a>
+        <nav class="hidden md:flex items-center gap-8 text-sm font-bold text-gray-500">
+            <a href="/practice" class="text-pink-500 hover:text-pink-600">Free practice</a>
+            <a href="/pro" class="hover:text-pink-500">Pricing</a>
+            <a href="#how" class="hover:text-pink-500">How it works</a>
+            <a href="#skills" class="hover:text-pink-500">Skills</a>
+            <a href="#screens" class="hover:text-pink-500">Screenshots</a>
+            <a href="#faq" class="hover:text-pink-500">FAQ</a>
+        </nav>
+        <div class="flex items-center gap-3">
+            <a href="/login" class="text-sm font-bold text-gray-600 hover:text-pink-500">Sign in</a>
+            <a href="/register" class="bg-pink-500 hover:bg-pink-600 text-white text-sm font-extrabold px-4 py-2.5 rounded-xl shadow-md shadow-pink-500/30 transition-colors">Start free test</a>
+        </div>
+    </div>
+</header>
+
+<!-- HERO -->
+<section class="relative overflow-hidden bg-gradient-to-br from-pink-500 to-rose-500 text-white">
+    <div class="max-w-6xl mx-auto px-5 pt-14 pb-20 md:pt-20 md:pb-24 grid lg:grid-cols-2 gap-12 items-center">
+        <div class="text-center lg:text-left">
+            <span class="inline-flex items-center gap-2 bg-white/15 border border-white/30 rounded-full px-4 py-1.5 text-xs font-extrabold tracking-widest uppercase">Cognitive trainer</span>
+            <h1 class="mt-5 text-4xl md:text-6xl font-extrabold leading-tight tracking-tight">Find your IQ in <span class="text-pink-100">15 minutes</span></h1>
+            <p class="mt-5 text-lg md:text-xl font-semibold text-white/90 max-w-xl mx-auto lg:mx-0">An adaptive IQ test and brain trainer that explains every answer. Five cognitive skills, 10 levels, 1,400+ questions — with an AI Coach at your side.</p>
+            <div class="mt-8 flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
+                <a href="/register" class="bg-white text-pink-600 hover:bg-pink-50 font-extrabold text-lg px-7 py-4 rounded-2xl shadow-xl transition-colors">Start free IQ test</a>
+                <a href="/login" class="bg-white/15 hover:bg-white/25 border border-white/35 text-white font-extrabold text-lg px-7 py-4 rounded-2xl transition-colors">Sign in</a>
+            </div>
+            <p class="mt-5 text-sm font-bold text-white/80">Free to start &middot; PALLAS Pro is ad-free &middot; Works on your phone and desktop</p>
+        </div>
+        <div class="flex justify-center lg:justify-end">
+            <div class="bg-white p-2.5 rounded-[2rem] shadow-2xl w-64 sm:w-72 rotate-1">
+                <img src="/static/landing/hero-question.jpg" alt="PALLAS IQ test – a matrix reasoning question with a timer" class="rounded-[1.6rem] w-full" width="1080" height="2400">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how" class="max-w-6xl mx-auto px-5 py-16 md:py-20">
+    <h2 class="text-3xl md:text-4xl font-extrabold text-center text-gray-900">How it works</h2>
+    <p class="mt-3 text-center text-gray-500 font-semibold max-w-2xl mx-auto">Three simple steps from curiosity to a training routine.</p>
+    <div class="mt-10 grid md:grid-cols-3 gap-5">
+        <div class="bg-gray-50 rounded-3xl p-6 border border-gray-100">
+            <div class="w-11 h-11 rounded-2xl bg-pink-500 text-white font-extrabold flex items-center justify-center text-lg">1</div>
+            <h3 class="mt-4 text-xl font-extrabold text-gray-900">Take the adaptive test</h3>
+            <p class="mt-2 text-gray-600 font-medium">15 questions in 15 minutes (or 30 in 30). Difficulty rises when you answer right and drops after a mistake — so the test adjusts to you in real time.</p>
+        </div>
+        <div class="bg-gray-50 rounded-3xl p-6 border border-gray-100">
+            <div class="w-11 h-11 rounded-2xl bg-pink-500 text-white font-extrabold flex items-center justify-center text-lg">2</div>
+            <h3 class="mt-4 text-xl font-extrabold text-gray-900">Get your score &amp; review</h3>
+            <p class="mt-2 text-gray-600 font-medium">See your estimated IQ, your score and a full review of every question with the correct answer and the rule behind it.</p>
+        </div>
+        <div class="bg-gray-50 rounded-3xl p-6 border border-gray-100">
+            <div class="w-11 h-11 rounded-2xl bg-pink-500 text-white font-extrabold flex items-center justify-center text-lg">3</div>
+            <h3 class="mt-4 text-xl font-extrabold text-gray-900">Train &amp; ask the AI Coach</h3>
+            <p class="mt-2 text-gray-600 font-medium">Practice 5 skills across 10 levels. Stuck or curious? Ask the AI Coach why an answer was wrong or for a similar example — it explains step by step.</p>
+        </div>
+    </div>
+</section>
+
+<!-- SKILLS -->
+<section id="skills" class="bg-[#f7f8fa] py-16 md:py-20">
+    <div class="max-w-6xl mx-auto px-5">
+        <h2 class="text-3xl md:text-4xl font-extrabold text-center text-gray-900">Train 5 cognitive skills</h2>
+        <p class="mt-3 text-center text-gray-500 font-semibold max-w-2xl mx-auto">Each skill has its own adaptive level, from 1 to 10. Reach Level 10 to master a category.</p>
+        <div class="mt-10 grid grid-cols-2 lg:grid-cols-5 gap-4">
+            <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm text-center">
+                <div class="text-3xl">🔢</div>
+                <h3 class="mt-2 font-extrabold text-gray-900">Number Sequences</h3>
+                <p class="mt-1 text-sm text-gray-500 font-medium">Find the hidden rule behind the numbers.</p>
+            </div>
+            <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm text-center">
+                <div class="text-3xl">💬</div>
+                <h3 class="mt-2 font-extrabold text-gray-900">Verbal Analogies</h3>
+                <p class="mt-1 text-sm text-gray-500 font-medium">Discover the relationship between word pairs.</p>
+            </div>
+            <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm text-center">
+                <div class="text-3xl">🧩</div>
+                <h3 class="mt-2 font-extrabold text-gray-900">Matrix Reasoning</h3>
+                <p class="mt-1 text-sm text-gray-500 font-medium">Detect the pattern in a 3×3 grid.</p>
+            </div>
+            <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm text-center">
+                <div class="text-3xl">🧠</div>
+                <h3 class="mt-2 font-extrabold text-gray-900">Working Memory</h3>
+                <p class="mt-1 text-sm text-gray-500 font-medium">Hold and manipulate information in your head.</p>
+            </div>
+            <div class="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm text-center col-span-2 lg:col-span-1">
+                <div class="text-3xl">⚡</div>
+                <h3 class="mt-2 font-extrabold text-gray-900">Processing Speed</h3>
+                <p class="mt-1 text-sm text-gray-500 font-medium">Solve simple problems quickly and accurately.</p>
+            </div>
+        </div>
+
+        <a href="/practice" class="mt-8 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white rounded-2xl p-5 border border-pink-100 shadow-sm hover:shadow-md hover:border-pink-200 transition-all">
+            <span class="text-center sm:text-left"><b class="text-gray-900 font-extrabold">Not sure yet? Try free sample questions first.</b><span class="block text-sm text-gray-500 font-semibold">10 questions per skill with answers and explanations — no account needed.</span></span>
+            <span class="text-pink-500 font-extrabold whitespace-nowrap">Open free practice →</span>
+        </a>
+
+        <div class="mt-12 grid md:grid-cols-2 gap-4">
+            <div class="flex gap-3 items-start bg-white rounded-2xl p-5 border border-gray-100">
+                <span class="text-pink-500 text-xl font-extrabold">✓</span>
+                <p class="font-semibold text-gray-700"><b class="text-gray-900">Every answer explained.</b> Not just right or wrong — you see the rule and the reasoning.</p>
+            </div>
+            <div class="flex gap-3 items-start bg-white rounded-2xl p-5 border border-gray-100">
+                <span class="text-pink-500 text-xl font-extrabold">✓</span>
+                <p class="font-semibold text-gray-700"><b class="text-gray-900">AI Coach on call.</b> Ask why your answer was wrong, for a simpler explanation or a similar example.</p>
+            </div>
+            <div class="flex gap-3 items-start bg-white rounded-2xl p-5 border border-gray-100">
+                <span class="text-pink-500 text-xl font-extrabold">✓</span>
+                <p class="font-semibold text-gray-700"><b class="text-gray-900">Truly adaptive.</b> Calibration sets your start level, then the difficulty follows your performance.</p>
+            </div>
+            <div class="flex gap-3 items-start bg-white rounded-2xl p-5 border border-gray-100">
+                <span class="text-pink-500 text-xl font-extrabold">✓</span>
+                <p class="font-semibold text-gray-700"><b class="text-gray-900">Progress you can see.</b> Accuracy by category, practice days, test history and your personal best.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- SCREENSHOTS -->
+<section id="screens" class="max-w-6xl mx-auto px-5 py-16 md:py-20">
+    <h2 class="text-3xl md:text-4xl font-extrabold text-center text-gray-900">A look inside</h2>
+    <p class="mt-3 text-center text-gray-500 font-semibold max-w-2xl mx-auto">Clean, distraction-free design made for focus — on any device.</p>
+    <div class="mt-10 flex gap-4 overflow-x-auto hide-scroll snap-x snap-mandatory pb-2">
+        <img src="/static/landing/gallery-1-start.jpg" alt="Choose Quick or Full IQ test – adaptive test start" class="snap-center w-52 md:w-60 rounded-3xl shadow-lg border border-gray-100 flex-none" width="1080" height="2400">
+        <img src="/static/landing/gallery-2-result.jpg" alt="IQ test result – estimated IQ score" class="snap-center w-52 md:w-60 rounded-3xl shadow-lg border border-gray-100 flex-none" width="1080" height="2400">
+        <img src="/static/landing/gallery-3-explained.jpg" alt="Every answer is explained with the rule" class="snap-center w-52 md:w-60 rounded-3xl shadow-lg border border-gray-100 flex-none" width="1080" height="2400">
+        <img src="/static/landing/gallery-4-coach.jpg" alt="AI Coach explains the strategy" class="snap-center w-52 md:w-60 rounded-3xl shadow-lg border border-gray-100 flex-none" width="1080" height="2400">
+        <img src="/static/landing/gallery-5-progress.jpg" alt="Progress dashboard with accuracy by category" class="snap-center w-52 md:w-60 rounded-3xl shadow-lg border border-gray-100 flex-none" width="1080" height="2400">
+    </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" class="bg-[#f7f8fa] py-16 md:py-20">
+    <div class="max-w-3xl mx-auto px-5">
+        <h2 class="text-3xl md:text-4xl font-extrabold text-center text-gray-900">Frequently asked questions</h2>
+        <div class="mt-10 space-y-3">
+            <details class="bg-white rounded-2xl border border-gray-100 p-5">
+                <summary class="flex justify-between items-center gap-4 font-extrabold text-gray-900">Is PALLAS an official IQ test?
+                    <span class="chev text-pink-500 transition-transform">▾</span></summary>
+                <p class="mt-3 text-gray-600 font-medium">PALLAS gives you an <b>estimated IQ score</b> based on an adaptive test. It is a cognitive training and self-assessment tool for entertainment and personal development — not a clinical or certified intelligence test.</p>
+            </details>
+            <details class="bg-white rounded-2xl border border-gray-100 p-5">
+                <summary class="flex justify-between items-center gap-4 font-extrabold text-gray-900">Is it free? Are there ads?
+                    <span class="chev text-pink-500 transition-transform">▾</span></summary>
+                <p class="mt-3 text-gray-600 font-medium">Yes &mdash; the core IQ test and daily practice are free. Free users may see ads; PALLAS Pro removes all ads and daily limits. Create an account with your email and start the test right away.</p>
+            </details>
+            <details class="bg-white rounded-2xl border border-gray-100 p-5">
+                <summary class="flex justify-between items-center gap-4 font-extrabold text-gray-900">How long does the test take?
+                    <span class="chev text-pink-500 transition-transform">▾</span></summary>
+                <p class="mt-3 text-gray-600 font-medium">The Quick test has 15 questions and a 15-minute time limit. The Full test has 30 questions and 30 minutes. Practice sessions are untimed (except the quick Processing Speed round).</p>
+            </details>
+            <details class="bg-white rounded-2xl border border-gray-100 p-5">
+                <summary class="flex justify-between items-center gap-4 font-extrabold text-gray-900">How does the AI Coach work?
+                    <span class="chev text-pink-500 transition-transform">▾</span></summary>
+                <p class="mt-3 text-gray-600 font-medium">After you answer a question, you can ask the AI Coach to explain why an answer was wrong, to simplify the explanation or to show a similar example. The question, your answer and your message are sent to our AI model provider only to generate the reply. See our <a href="/privacy" class="text-pink-500 font-bold hover:underline">Privacy Policy</a>.</p>
+            </details>
+            <details class="bg-white rounded-2xl border border-gray-100 p-5">
+                <summary class="flex justify-between items-center gap-4 font-extrabold text-gray-900">Can I use it on my phone?
+                    <span class="chev text-pink-500 transition-transform">▾</span></summary>
+                <p class="mt-3 text-gray-600 font-medium">Yes. PALLAS is a progressive web app — open the site in your phone browser and add it to your home screen for an app-like experience. A Google Play app is coming soon.</p>
+            </details>
+            <details class="bg-white rounded-2xl border border-gray-100 p-5">
+                <summary class="flex justify-between items-center gap-4 font-extrabold text-gray-900">How do I delete my account and data?
+                    <span class="chev text-pink-500 transition-transform">▾</span></summary>
+                <p class="mt-3 text-gray-600 font-medium">In the app open <b>Account</b> and confirm deletion with your password. All of your data — account, answers, progress, test history — is deleted permanently. More details in the <a href="/privacy" class="text-pink-500 font-bold hover:underline">Privacy Policy</a>.</p>
+            </details>
+        </div>
+    </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="bg-gradient-to-r from-pink-500 to-rose-500 text-white">
+    <div class="max-w-4xl mx-auto px-5 py-16 text-center">
+        <h2 class="text-3xl md:text-4xl font-extrabold">Can you reach Level 10 in all five skills?</h2>
+        <p class="mt-3 text-lg font-semibold text-white/90">Start with the 15-minute IQ test, find your baseline and track every level.</p>
+        <a href="/register" class="inline-block mt-8 bg-white text-pink-600 hover:bg-pink-50 font-extrabold text-lg px-8 py-4 rounded-2xl shadow-xl transition-colors">Start free IQ test</a>
+    </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="bg-white border-t border-gray-100">
+    <div class="max-w-6xl mx-auto px-5 py-10">
+        <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+            <a href="/" class="flex items-center gap-2.5">
+                <img src="/static/icon-192.png" alt="PALLAS" class="w-8 h-8 rounded-full">
+                <span class="text-lg font-extrabold tracking-tight text-gray-900">PALLAS</span>
+            </a>
+            <nav class="flex items-center gap-6 text-sm font-bold text-gray-500">
+                <a href="/practice" class="hover:text-pink-500">Free practice</a>
+                <a href="/pro" class="hover:text-pink-500">Pricing</a>
+                <a href="#how" class="hover:text-pink-500">How it works</a>
+                <a href="#faq" class="hover:text-pink-500">FAQ</a>
+                <a href="/privacy" class="hover:text-pink-500">Privacy</a>
+                <a href="/login" class="hover:text-pink-500">Sign in</a>
+                <a href="/register" class="hover:text-pink-500">Sign up</a>
+            </nav>
+        </div>
+        <p class="mt-6 text-xs text-gray-400 font-medium text-center md:text-left">PALLAS is a cognitive training and self-assessment tool. Estimated IQ scores are for entertainment and personal development purposes only and are not a clinical, medical or certified intelligence assessment.</p>
+        <p class="mt-2 text-xs text-gray-400 font-medium text-center md:text-left">© 2026 PALLAS</p>
+    </div>
+</footer>
+
+</body>
+</html>
