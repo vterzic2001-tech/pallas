@@ -21,6 +21,10 @@
         details > summary { list-style: none; cursor: pointer; }
         details > summary::-webkit-details-marker { display: none; }
         details[open] .chev { transform: rotate(180deg); }
+        .opt-btn { cursor: pointer; }
+        .opt-btn:disabled { cursor: default; opacity: 1; }
+        .opt-btn.opt-correct { background: #f0fdf4 !important; border-color: #22c55e !important; box-shadow: 0 0 0 1px #22c55e; }
+        .opt-btn.opt-wrong { background: #fef2f2 !important; border-color: #ef4444 !important; box-shadow: 0 0 0 1px #ef4444; }
     </style>
     <script type="application/ld+json">
     {
@@ -86,10 +90,11 @@
                 </div>
                 <div class="grid grid-cols-2 gap-2 flex-1">
                     {% for opt in item.options %}
-                    <div class="flex items-center gap-2 bg-gray-50 border border-gray-100 rounded-xl px-3 py-2">
+                    <button type="button" data-q="{{ item.n }}" data-correct="{{ '1' if item.letters[loop.index0] == item.answer_letter else '0' }}"
+                            class="opt-btn w-full text-left flex items-center gap-2 bg-gray-50 border border-gray-100 rounded-xl px-3 py-2 transition-colors hover:bg-pink-50 hover:border-pink-200">
                         <span class="text-xs font-extrabold text-gray-400">{{ item.letters[loop.index0] }}</span>
                         <span class="flex items-center justify-center">{{ opt }}</span>
-                    </div>
+                    </button>
                     {% endfor %}
                 </div>
             </div>
@@ -97,15 +102,17 @@
             <p class="font-extrabold text-gray-800 text-lg md:text-xl">{{ item.stem }}</p>
             <div class="mt-4 grid sm:grid-cols-2 gap-2">
                 {% for opt in item.options %}
-                <div class="flex items-center gap-3 bg-gray-50 border border-gray-100 rounded-xl px-4 py-2.5">
+                <button type="button" data-q="{{ item.n }}" data-correct="{{ '1' if item.letters[loop.index0] == item.answer_letter else '0' }}"
+                        class="opt-btn w-full text-left flex items-center gap-3 bg-gray-50 border border-gray-100 rounded-xl px-4 py-2.5 transition-colors hover:bg-pink-50 hover:border-pink-200">
                     <span class="text-xs font-extrabold text-gray-400">{{ item.letters[loop.index0] }}</span>
                     <span class="font-bold text-gray-800">{{ opt }}</span>
-                </div>
+                </button>
                 {% endfor %}
             </div>
             {% endif %}
 
-            <details class="mt-4 bg-pink-50 border border-pink-100 rounded-2xl px-4 py-3">
+            <p class="feedback hidden mt-4 text-sm font-extrabold" data-q="{{ item.n }}"></p>
+            <details class="mt-4 bg-pink-50 border border-pink-100 rounded-2xl px-4 py-3" data-q="{{ item.n }}">
                 <summary class="flex justify-between items-center font-extrabold text-pink-600">
                     <span>Show answer &amp; explanation</span>
                     <span class="chev transition-transform">▾</span>
@@ -155,5 +162,28 @@
         <p class="mt-2 text-xs text-gray-400 font-semibold"><a href="/" class="hover:text-pink-500">Home</a> &middot; <a href="/practice" class="hover:text-pink-500">Free practice</a> &middot; <a href="/privacy" class="hover:text-pink-500">Privacy</a> &middot; © 2026 PALLAS</p>
     </div>
 </footer>
+<script>
+    document.querySelectorAll('.opt-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var q = btn.dataset.q;
+            var correct = btn.dataset.correct === '1';
+            var group = document.querySelectorAll('.opt-btn[data-q="' + q + '"]');
+            for (var i = 0; i < group.length; i++) {
+                var b = group[i];
+                b.disabled = true;
+                if (b.dataset.correct === '1') b.classList.add('opt-correct');
+            }
+            if (!correct) btn.classList.add('opt-wrong');
+            var fb = document.querySelector('.feedback[data-q="' + q + '"]');
+            if (fb) {
+                fb.textContent = correct ? '\u2713 Correct!' : '\u2717 Not quite \u2014 the correct answer is highlighted above.';
+                fb.style.color = correct ? '#16a34a' : '#dc2626';
+                fb.classList.remove('hidden');
+            }
+            var det = document.querySelector('details[data-q="' + q + '"]');
+            if (det) det.open = true;
+        });
+    });
+</script>
 </body>
 </html>
