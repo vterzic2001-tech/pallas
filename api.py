@@ -37,9 +37,12 @@ storage.seed_db()
 
 # IQ test definition: number of questions, max score, reference mean/SD and time limit.
 # The score is the sum of the difficulty levels of correctly answered questions.
+# Mean/SD are fitted to the 10-level ladder (L1~85, L4~100, L7~115, L10~140): a simulated taker
+# who solves everything below level T and ~50% at T gets quick mean 28 (sd 23) / full mean 54 (sd 47)
+# and lands on the same IQ label as T (L4 -> 100, L7 -> 115, L10 -> ~140).
 IQ_TEST_MODES = {
-    "quick": {"questions": 15, "max_score": 105, "mean": 52.5, "sd": 15.0, "time_limit_ms": 900_000},
-    "full": {"questions": 30, "max_score": 210, "mean": 105.0, "sd": 30.0, "time_limit_ms": 1_800_000},
+    "quick": {"questions": 15, "max_score": 105, "mean": 28.0, "sd": 23.0, "time_limit_ms": 900_000},
+    "full": {"questions": 30, "max_score": 210, "mean": 54.0, "sd": 47.0, "time_limit_ms": 1_800_000},
 }
 
 def login_required(f):
@@ -613,7 +616,7 @@ def api_progress():
         overall_iq = None
     else:
         avg_level = sum(p.get("level", 1) for p in enhanced_progress) / len(enhanced_progress)
-        level_to_iq = {1: 85, 2: 90, 3: 95, 4: 100, 5: 105, 6: 110, 7: 115, 8: 122, 9: 132, 10: 140}
+        level_to_iq = {1: 85, 2: 90, 3: 95, 4: 100, 5: 105, 6: 110, 7: 115, 8: 120, 9: 130, 10: 140}
         base_iq = level_to_iq.get(round(avg_level), 100)
         
         with storage.get_conn() as conn:
@@ -708,6 +711,8 @@ def _finalize_test_run(run_id):
     z = (score - cfg["mean"]) / cfg["sd"]
     iq_raw = max(70.0, min(145.0, 100.0 + z * 15.0))
     estimated_iq = int(math.floor(iq_raw + 0.5))
+    if score <= 0:
+        estimated_iq = 70  # nista tocno = pod ljestvice (linearna skala bi inace dala ~82)
 
     task_ids = [r["task_id"] for r in answered]
     user_answers = [r["user_index"] for r in answered]
