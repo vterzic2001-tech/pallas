@@ -19,7 +19,7 @@ Kratki operativni vodič: što je spremno u aplikaciji, kako mjeriti, koje kanal
 ## 1. Pozicioniranje i poruka
 
 - **One-liner:** „An adaptive IQ test and brain trainer that explains every answer — get your score in 15 minutes."
-- **Diferencijatori (ponavljati svugdje):** svaki odgovor objašnjen • AI Coach objašnjava zašto je odgovor pogrešan • adaptivna težina 1–10 • 1.400+ pitanja / 5 kategorija • besplatan osnovni dio (dnevne kvote) • PALLAS Pro bez limita i bez reklama.
+- **Diferencijatori (ponavljati svugdje):** svaki odgovor objašnjen • AI Coach objašnjava zašto je odgovor pogrešan • adaptivna težina 1–10 • 1.500+ pitanja / 5 kategorija • besplatan osnovni dio (dnevne kvote) • PALLAS Pro bez limita i bez reklama.
 - **Publike:** znatiželjni („Can you solve this in 10 seconds?"), studenti i kandidati za posao (psihometrijski testovi), ljubitelji mozgalica.
 - **Nikad ne tvrdi:** „official/certified IQ", medicinske dobrobiti. Disclaimer je na landing pageu, share stranici, Play opisu i u aplikaciji.
 
