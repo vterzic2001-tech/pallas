@@ -380,7 +380,7 @@
                             <b>✅ Calibrated!</b><br>
                             Your level is set to <b><span x-text="result?.calibration?.next_level"></span></b>. You can now progress normally.
                         </div>
-                        <button @click="nextTask()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-4 rounded-2xl font-bold text-lg shadow-lg mt-2">Next Task</button>
+                        <button @click="nextTask()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-4 rounded-2xl font-bold text-lg shadow-lg mt-2" x-text="(result && result.level_mastered) ? 'Finish Level 10' : 'Next Task'"></button>
                 </div>
             </div>
             
@@ -434,6 +434,7 @@
                                 <div>
                                     <span class="font-bold text-gray-800 capitalize text-lg block" x-text="(categories.find(c => c.slug === p.category_slug) || {}).name || p.category_slug"></span>
                                     <span class="text-xs font-bold text-pink-600 bg-pink-50 px-2 py-1 rounded-md inline-block mt-1" x-text="'Level ' + (p.level || 1) + ' (' + (p.level >= 8 ? 'Master' : p.level >= 5 ? 'Advanced' : p.level >= 3 ? 'Intermediate' : 'Beginner') + ')'"></span>
+                            <span x-show="(mastered[p.category_slug] || []).includes(10)" class="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-1 rounded-md inline-block mt-1 ml-1">🏆 Mastered</span>
                                 </div>
                                 <span class="text-sm font-bold text-gray-500" x-text="p.total > 0 ? (p.correct + '/' + p.total + ' (' + Math.round(p.correct/p.total*100) + '%)') : 'Not played yet'"></span>
                             </div>
@@ -583,7 +584,7 @@ function pallasApp() {
         setupCategory: 'sequences', setupLevel: 3,
         memoryPhase: 'answer', memoryTimeLeft: 0, memoryTimer: null,
         speedTimeLeft: 0, speedTimer: null, speedTimeLimit: 0,
-        showMasteryModal: false, masteryInfo: null,
+        showMasteryModal: false, masteryInfo: null, pendingMastery: null,
         showCalibrationModal: false,
         pendingCalibrationModal: false, calibrationStatus: {}, calibrationModalInfo: null,
         categories: [
@@ -600,7 +601,7 @@ function pallasApp() {
         lastTestId: null, sharing: false, shareCopied: false,
         testPercentile: null, testRank: null, testRankedTotal: 0,
         planInfo: null, proModal: { show: false, title: '', message: '' },
-        overallIQ: 100, officialIQ: null,
+        overallIQ: 100, officialIQ: null, mastered: {},
         daily: null, dailyLoading: false, lastCat: (function(){ try { return localStorage.getItem('pallas_last_cat'); } catch(e) { return null; } })(),
         dailySummary: { streak: 0, active_today: false, best_streak: 0, goal_target: 10, goal_done: 0, goal_reached: false },
         hasBaseline: false,
@@ -650,6 +651,7 @@ function pallasApp() {
                     this.totalTasks = d.total_attempts || 0;
                     this.overallIQ = d.overall_iq || 100;
                     this.officialIQ = d.official_iq || null;
+                    this.mastered = d.mastered || {};
                     if (d.daily) this.dailySummary = d.daily;
                 }
                 try {
@@ -670,13 +672,14 @@ function pallasApp() {
         },
 
         async selectCategory(slug) {
-            this.category = slug; this.task = null; this.answered = false; this.result = null;
+            this.category = slug; this.task = null; this.answered = false; this.result = null; this.pendingMastery = null;
             await this.nextTask();
         },
 
         async startTest(mode) {
             mode = mode || 'quick';
             this.testMode = mode;
+            this.pendingMastery = null;
             this.mode = 'test';
             this.view = 'train';
             localStorage.setItem('pallas_visited', 'true');
@@ -737,6 +740,12 @@ function pallasApp() {
             this.chatMessages = [];
             this.chatInput = '';
             localStorage.setItem('pallas_visited', 'true');
+            if (this.pendingMastery) {
+                const info = this.pendingMastery;
+                this.pendingMastery = null;
+                this.handleMastery(info);
+                return;
+            }
             this.loading = true; this.answered = false; this.result = null;
             
             // Ako je kalibracija završila, prikaži modal PRIJE novog zadatka
@@ -825,6 +834,10 @@ function pallasApp() {
             }
             this.result = await r.json();
             console.log('[ANSWER] Result:', this.result);
+            if (this.result && this.result.level_mastered) {
+                this.pendingMastery = this.result.level_mastered;
+                console.log('[MASTERY] Level 10 mastered:', this.pendingMastery);
+            }
 
             if (this.result) {
                 await this.refreshProgress();
@@ -1082,6 +1095,7 @@ function pallasApp() {
             this.manualDifficulty = this.setupLevel;
             this.mode = 'practice';
             this.view = 'train';
+            this.pendingMastery = null;
             this.nextTask();
         },
 
@@ -1230,6 +1244,7 @@ function pallasApp() {
             const p = (this.progress || []).find(x => x.category_slug === cat);
             this.category = cat; this.mode = 'practice'; this.view = 'train';
             this.manualDifficulty = (p && p.level) ? p.level : 1;
+            this.pendingMastery = null;
             await this.nextTask();
         },
 
@@ -1247,6 +1262,7 @@ function pallasApp() {
             let weak = this.getWeakestCategory();
             this.category = weak.slug; this.mode = 'practice'; this.view = 'train';
             this.manualDifficulty = weak.level;
+            this.pendingMastery = null;
             await this.nextTask();
         },
 
@@ -1280,6 +1296,7 @@ function pallasApp() {
             this.category = category;
             this.mode = 'practice';
             this.view = 'train';
+            this.pendingMastery = null;
             await this.nextTask();
         },
     
@@ -1312,6 +1329,7 @@ function pallasApp() {
                 this.category = nextCategory;
                 this.mode = 'practice';
                 this.view = 'train';
+                this.pendingMastery = null;
                 
                 console.log('[CALIBRATION] Loading task for category:', nextCategory);
                 await this.nextTask();
@@ -1389,7 +1407,7 @@ function pallasApp() {
             </p>
             <div class="space-y-2 mt-4">
                 
-                <button @click="closeMastery()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold transition-colors">
+                <button @click="closeMastery(); nextTask();" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold transition-colors">
                     Keep Practicing Level 10
                 </button>
                 <button @click="closeMastery(); view = 'dashboard'; refreshProgress();" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-2xl font-bold transition-colors">

@@ -609,8 +609,8 @@ def api_task_answer():
             print(f"[CALIBRATION COMPLETE] category={task['category']} level={new_level} all_done={all_done}")
             print(f"[CALIBRATION COMPLETE] all_calibrations={all_cals}")
     
-    # MASTERY: 3 correct in a row at Level 10
-    if task["difficulty"] == 10 and is_correct:
+    # MASTERY: 3 correct in a row at Level 10 (free practice only, not tests/calibration)
+    if not is_test and cal_result is None and task["difficulty"] == 10 and is_correct:
         mastery = storage.check_and_mark_mastery(session["user_id"], task["category"])
         if mastery:
             response["level_mastered"] = mastery
@@ -661,6 +661,7 @@ def api_progress():
         "total_attempts": total_attempts,
         "overall_iq": overall_iq,
         "official_iq": best_test["estimated_iq"] if best_test else None,
+        "mastered": storage.get_mastered_levels(uid),
         "daily": {
             "streak": streak["current"],
             "active_today": streak["active_today"],

@@ -662,9 +662,13 @@ def update_calibration(user_id, category, current_level, is_correct):
                 # Going down, correct → STOP at current
                 new_level = current
                 calibrated = 1
+            elif current >= 10:
+                # Top level (10) reached and correct → STOP at 10 (cannot go to 11)
+                new_level = 10
+                calibrated = 1
             else:
                 # Going up or at start, correct → UP, continue
-                new_level = min(10, current + 1)
+                new_level = current + 1
                 calibrated = 0
         else:
             if current < starting:
