@@ -56,7 +56,13 @@ def dedupe_bank(con):
         " SELECT MIN(id) FROM question_bank GROUP BY category_slug, stem,"
         " CASE WHEN category_slug = 'matrices' THEN grid_json ELSE '' END, options_json, correct_index)"
     )
-    return cur.rowcount
+    removed = cur.rowcount
+    # matrice: ista mreza (s razlicitim redoslijedom opcija) je isto pitanje -> zadrzi jedno
+    cur = con.execute(
+        "DELETE FROM question_bank WHERE category_slug = 'matrices' AND id NOT IN ("
+        " SELECT MIN(id) FROM question_bank WHERE category_slug = 'matrices' GROUP BY grid_json)"
+    )
+    return removed + cur.rowcount
 
 
 def reladder_matrices(con):

@@ -304,7 +304,7 @@ def api_task_new():
 
 
 
-_SHAPE_WORDS = {"circle": "circle", "square": "square", "triangle": "triangle", "pentagon": "pentagon", "diamond": "diamond", "star": "star"}
+_SHAPE_WORDS = {"circle": "circle", "square": "square", "triangle": "triangle", "pentagon": "pentagon", "diamond": "diamond", "star": "star", "hexagon": "hexagon", "arrow": "arrow", "drop": "droplet"}
 
 
 def _pretty_option(token):

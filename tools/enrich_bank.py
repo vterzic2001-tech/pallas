@@ -29,6 +29,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 COLS = ["category_slug", "difficulty", "stem", "options_json", "correct_index", "rule", "derivation", "why_wrong_json", "grid_json"]
 
 SHAPES = ["circle", "square", "triangle", "pentagon", "diamond", "star"]
+# Oblici kod kojih je rotacija vizualno vidljiva (krug/kvadrat/dijamant izgledaju isto pod 90/180)
+ROT_SHAPES = ["triangle", "pentagon", "star", "hexagon", "arrow", "drop"]
 
 
 def tok(shape, fill="light", rot=None):
@@ -66,9 +68,23 @@ def pick3(candidates, answer, rng):
 # MATRICES
 # =====================================================================
 
+def _vis_key(token):
+    """Vizualni identitet tokena: rotacija se ignorira za simetricne oblike."""
+    parts = token.split("_")
+    shape = parts[0]
+    fill = parts[-1]
+    rot = 0
+    if len(parts) == 3 and parts[1].startswith("r") and parts[1][1:].isdigit():
+        rot = int(parts[1][1:])
+    if shape not in ROT_SHAPES:
+        rot = 0
+    return (shape, fill, rot)
+
+
 def _mat_item(level, cells, correct, distractors, rule, rng):
     options = [correct] + distractors
     assert len(set(options)) == 4, options
+    assert len({_vis_key(o) for o in options}) == 4, ("vizualno iste opcije", options)
     rng.shuffle(options)
     return {
         "category_slug": "matrices", "difficulty": level,
@@ -124,7 +140,7 @@ def matrix_latin_col_fill(rng):
 
 
 def matrix_latin_col_rot(rng):
-    shapes = rng.sample(SHAPES, 3)
+    shapes = rng.sample(ROT_SHAPES, 3)
     rots = [0, 90, 180]
     cells = [[tok(_latin(r, c, shapes), "light", rots[c]) for c in range(3)] for r in range(3)]
     cells[2][2] = "?"
@@ -137,7 +153,7 @@ def matrix_latin_col_rot(rng):
 
 
 def matrix_same_rot_checker(rng):
-    s = rng.choice(SHAPES)
+    s = rng.choice(ROT_SHAPES)
     cells = [[tok(s, "light" if (r + c) % 2 == 0 else "dark", ((r + c) * 90) % 360) for c in range(3)] for r in range(3)]
     cells[2][2] = "?"
     correct = tok(s, "light", 0)
@@ -180,7 +196,7 @@ MATRIX_GENS = [(matrix_row_checker, 14), (matrix_col_checker, 14), (matrix_latin
 
 def matrix_latin_checker_colrot(rng):
     """L9: Latin + šahovnica ispune + rotacija po stupcima (0/90/180)."""
-    shapes = rng.sample(SHAPES, 3)
+    shapes = rng.sample(ROT_SHAPES, 3)
     rots = [0, 90, 180]
     cells = [[tok(_latin(r, c, shapes), "light" if (r + c) % 2 == 0 else "dark", rots[c]) for c in range(3)] for r in range(3)]
     cells[2][2] = "?"
@@ -196,7 +212,7 @@ def matrix_latin_checker_colrot(rng):
 
 def matrix_three_rowfill_rowrot(rng):
     """L10: Latin + cijeli redovi izmjenjuju ispunu + rotacija po redovima (0/90/180)."""
-    shapes = rng.sample(SHAPES, 3)
+    shapes = rng.sample(ROT_SHAPES, 3)
     rots = [0, 90, 180]
     cells = [[tok(_latin(r, c, shapes), "dark" if r == 1 else "light", rots[r]) for c in range(3)] for r in range(3)]
     cells[2][2] = "?"
@@ -534,7 +550,9 @@ def main():
 
     # matrices (deterministicki: tocno args.n_matrices kandidata po tipu; postojeci se preskacu bez ponovnog izvlacenja)
     for gen, _default in MATRIX_GENS:
-        for _ in range(args.n_matrices):
+        # matrix_same_rot_checker ima samo 6 jedinstvenih mreza (jedan oblik), pa mu je dosta 6 kandidata
+        draws = 6 if gen is matrix_same_rot_checker else args.n_matrices
+        for _ in range(draws):
             item = gen(rng)
             key = (item["grid_json"], item["options_json"])
             if key in existing_mats:

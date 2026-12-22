@@ -14,6 +14,9 @@ _SHAPES = {
     "pentagon": '<polygon points="50,5 93,38 75,95 25,95 7,38" fill="{fill}" stroke="{stroke}" stroke-width="3"/>',
     "diamond": '<polygon points="50,5 95,50 50,95 5,50" fill="{fill}" stroke="{stroke}" stroke-width="3"/>',
     "star": '<polygon points="50,5 61,35 95,35 68,55 78,85 50,65 22,85 32,55 5,35 39,35" fill="{fill}" stroke="{stroke}" stroke-width="3"/>',
+    "hexagon": '<polygon points="30,50 45,24 75,24 90,50 75,76 45,76" fill="{fill}" stroke="{stroke}" stroke-width="3"/>',
+    "arrow": '<polygon points="10,40 55,40 55,22 90,50 55,78 55,60 10,60" fill="{fill}" stroke="{stroke}" stroke-width="3"/>',
+    "drop": '<polygon points="50,8 70,45 78,62 68,82 50,88 32,82 22,62 30,45" fill="{fill}" stroke="{stroke}" stroke-width="3"/>',
 }
 
 LEVELS = list(range(1, 11))
@@ -99,6 +102,25 @@ PAGES = {
 
 HUB_ORDER = ["matrix-reasoning", "number-sequences", "verbal-analogies", "processing-speed"]
 
+_SYM_SHAPES = {"circle", "square", "diamond"}
+
+
+def _vis_key(token):
+    """Vizualni identitet tokena (rotacija se ignorira za simetricne oblike)."""
+    parts = str(token).split("_")
+    shape = parts[0]
+    fill = parts[-1]
+    rot = 0
+    if len(parts) == 3 and parts[1].startswith("r") and parts[1][1:].isdigit():
+        rot = int(parts[1][1:])
+    if shape in _SYM_SHAPES:
+        rot = 0
+    return (shape, fill, rot)
+
+
+def _options_visually_distinct(options):
+    return len({_vis_key(o) for o in options}) == len(options)
+
 
 def _svg_for_token(token):
     """'star_light' / 'triangle_r90_dark' -> inline SVG (bez JS-a)."""
@@ -148,8 +170,14 @@ def _pick_questions(category, levels):
             def ok(r):
                 if r["stem"] in used_stems:
                     return False
-                if category == "matrices" and (r["grid_json"], r["options_json"]) in used_grids:
-                    return False
+                if category == "matrices":
+                    if (r["grid_json"], r["options_json"]) in used_grids:
+                        return False
+                    try:
+                        if not _options_visually_distinct(json.loads(r["options_json"] or "[]")):
+                            return False
+                    except ValueError:
+                        return False
                 return True
 
             fresh = [r for r in ordered if ok(r)]

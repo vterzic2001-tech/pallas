@@ -943,6 +943,9 @@ function pallasApp() {
             if (shape === 'pentagon') s += '<polygon points="50,5 93,38 75,95 25,95 7,38" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="3"/>';
             if (shape === 'diamond') s += '<polygon points="50,5 95,50 50,95 5,50" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="3"/>';
             if (shape === 'star') s += '<polygon points="50,5 61,35 95,35 68,55 78,85 50,65 22,85 32,55 5,35 39,35" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="3"/>';
+            if (shape === 'hexagon') s += '<polygon points="30,50 45,24 75,24 90,50 75,76 45,76" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="3"/>';
+            if (shape === 'arrow') s += '<polygon points="10,40 55,40 55,22 90,50 55,78 55,60 10,60" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="3"/>';
+            if (shape === 'drop') s += '<polygon points="50,8 70,45 78,62 68,82 50,88 32,82 22,62 30,45" fill="' + fillColor + '" stroke="' + stroke + '" stroke-width="3"/>';
             s += '</g></svg>';
             return s;
         },
