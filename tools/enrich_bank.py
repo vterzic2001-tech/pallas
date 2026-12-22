@@ -176,6 +176,43 @@ MATRIX_GENS = [(matrix_row_checker, 14), (matrix_col_checker, 14), (matrix_latin
                (matrix_latin_col_rot, 14), (matrix_same_rot_checker, 14), (matrix_one_light_row, 14), (matrix_dark_from_right, 14)]
 
 
+# --- teski tipovi za L9/L10 (tri pravila) ---
+
+def matrix_latin_checker_colrot(rng):
+    """L9: Latin + šahovnica ispune + rotacija po stupcima (0/90/180)."""
+    shapes = rng.sample(SHAPES, 3)
+    rots = [0, 90, 180]
+    cells = [[tok(_latin(r, c, shapes), "light" if (r + c) % 2 == 0 else "dark", rots[c]) for c in range(3)] for r in range(3)]
+    cells[2][2] = "?"
+    missing = _latin(2, 2, shapes)
+    correct = tok(missing, "light", 180)
+    dist = [tok(missing, "light", 90), tok(missing, "dark", 180), tok(shapes[0], "light", 180)]
+    if shapes[0] == missing:
+        dist[2] = tok(shapes[2], "light", 180)
+    rule = ("Each shape appears exactly once per row and column, the fill alternates in a checkerboard pattern, and each column "
+            "turns its shapes 90\u00b0 clockwise more than the previous column (column 1: 0\u00b0, column 2: 90\u00b0, column 3: 180\u00b0).")
+    return _mat_item(9, cells, correct, dist, rule, rng)
+
+
+def matrix_three_rowfill_rowrot(rng):
+    """L10: Latin + cijeli redovi izmjenjuju ispunu + rotacija po redovima (0/90/180)."""
+    shapes = rng.sample(SHAPES, 3)
+    rots = [0, 90, 180]
+    cells = [[tok(_latin(r, c, shapes), "dark" if r == 1 else "light", rots[r]) for c in range(3)] for r in range(3)]
+    cells[2][2] = "?"
+    missing = _latin(2, 2, shapes)
+    correct = tok(missing, "light", 180)
+    dist = [tok(missing, "light", 90), tok(missing, "dark", 180), tok(shapes[0], "light", 180)]
+    if shapes[0] == missing:
+        dist[2] = tok(shapes[2], "light", 180)
+    rule = ("Three patterns combine: each shape appears once per row and column, whole rows alternate fill (light, dark, light), "
+            "and each row turns its shapes 90\u00b0 clockwise more than the row above (row 1: 0\u00b0, row 2: 90\u00b0, row 3: 180\u00b0).")
+    return _mat_item(10, cells, correct, dist, rule, rng)
+
+
+HARD_MATRIX_GENS = [(matrix_latin_checker_colrot, 16), (matrix_three_rowfill_rowrot, 16)]
+
+
 # =====================================================================
 # SEQUENCES
 # =====================================================================
@@ -495,19 +532,26 @@ def main():
 
     new_items = []
 
-    # matrices
+    # matrices (deterministicki: tocno args.n_matrices kandidata po tipu; postojeci se preskacu bez ponovnog izvlacenja)
     for gen, _default in MATRIX_GENS:
-        added = 0
-        tries = 0
-        while added < args.n_matrices and tries < args.n_matrices * 20:
-            tries += 1
+        for _ in range(args.n_matrices):
             item = gen(rng)
             key = (item["grid_json"], item["options_json"])
             if key in existing_mats:
                 continue
             existing_mats.add(key)
             new_items.append(item)
-            added += 1
+
+    # teski tipovi za L9/L10: zaseban RNG da raniji generatori ostanu deterministicni
+    rng_hard = random.Random(99173)
+    for gen, _default in HARD_MATRIX_GENS:
+        for _ in range(16):
+            item = gen(rng_hard)
+            key = (item["grid_json"], item["options_json"])
+            if key in existing_mats:
+                continue
+            existing_mats.add(key)
+            new_items.append(item)
 
     # sequences (dedupe by stem)
     for item in gen_sequences(rng):

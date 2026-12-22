@@ -327,6 +327,20 @@ def _explain_matrix(task, user_index, is_correct):
     correct = _pretty_option(task["options"][task["correct_index"]])
     user_choice = _pretty_option(task["options"][user_index])
 
+    if "turns its shapes 90" in rule and "Three patterns combine" in rule:
+        # L10: tri pravila (Latin + redovi se izmjenjuju + rotacija po redovima)
+        if is_correct:
+            return (f"Correct! Three rules combine: each shape appears exactly once per row and column, whole rows alternate fill "
+                    f"(light, dark, light), and each row rotates its shapes 90 degrees more than the row above (0, 90, 180). The answer is {correct}.")
+        return (f"Not quite. Three rules combine: shapes appear once per row and column, whole rows alternate fill (light, dark, light), "
+                f"and the rotation grows by 90 degrees from row to row (0, 90, 180). You chose {user_choice}, but the correct answer is {correct}.")
+    if "turns its shapes 90" in rule:
+        # L9: tri pravila (Latin + sah-ispuna + rotacija po stupcima)
+        if is_correct:
+            return (f"Correct! Three rules work together: each shape appears exactly once per row and column, the fill alternates like a checkerboard, "
+                    f"and each column rotates its shapes 90 degrees more than the previous column (0, 90, 180). The answer is {correct}.")
+        return (f"Not quite. Three rules work together: shapes appear once per row and column, the fill alternates like a checkerboard, "
+                f"and the rotation grows by 90 degrees from column to column (0, 90, 180). You chose {user_choice}, but the correct answer is {correct}.")
     # --- novi tipovi matrica (dodani u banku) ---
     if "Each row has its own shape" in rule:
         if is_correct:

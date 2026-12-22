@@ -1,16 +1,22 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""Rebalans razina u question_bank (bez mijenjanja ukupnog broja pitanja) + novi seed JSON.
+"""Rebalans razina u question_bank (bez mijenjanja broja pitanja) + novi seed JSON.
 
 Sto radi:
-  - sequences: 'Add 3 each time.' prebacuje iz L2 u L1 -> L1 = korak 2-3, L2 = korak 4-8
-  - matrices:  sva 'Shapes follow a progression...' pitanja -> L9, sva 'Three patterns combine...' -> L10
-  - zapisuje data/question_bank_seed.json (za svjeze deploye)
+  - sequences: 'Add 3 each time.' -> L1 (L1 = korak 2-3, L2 = korak 4-8)
+  - matrices:  puna ljestvica L1..L10 po tezini (vidi MATRIX_LADDER):
+      L1/L2  isti oblik + šahovnica, red/kolona-oblik + šahovnica
+      L3/L4  Latin kvadrat svijetli (+ ispuna po redovima/stupcima)
+      L5/L6  Latin + šahovnica (+ jedno svijetlo polje po redu / rotacija po stupcima)
+      L7     Latin + cijeli stupac tamne ispune / broj tamnih polja raste po redu
+      L8     Latin + dijagonala / isti oblik rotira + šahovnica
+      L9     rotacijska progresija / Latin + šahovnica + rotacija po stupcima
+      L10    tri pravila (stari tip + Latin + redovi se izmjenjuju + rotacija po redovima)
+  - zapisuje data/question_bank_seed.json
 
-Upotreba:
+Idempotentno. Upotreba:
   python tools/rebalance_bank.py                 # output/pallas.db
   python tools/rebalance_bank.py --db /var/data/pallas.db
-Idempotentno je (ponovno pokretanje ne mijenja nista).
 """
 import argparse
 import json
@@ -21,15 +27,62 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 COLS = ["category_slug", "difficulty", "stem", "options_json", "correct_index", "rule", "derivation", "why_wrong_json", "grid_json"]
 
+# (LIKE uzorak na rule, popis ciljnih razina; ako je 2 razine -> redovi se dijele na pola po id-u)
+MATRIX_LADDER = [
+    ("The shape stays the same, but the fill alternates%", [1, 2]),
+    ("Each row has its own shape%", [1]),
+    ("Each column has its own shape%", [2]),
+    ("Each shape appears exactly once in every row and every column.%", [3, 4]),
+    ("Each shape appears exactly once per row and column, and whole rows alternate fill%", [3]),
+    ("Each shape appears exactly once per row and column, and whole columns alternate fill%", [4]),
+    ("Each shape appears exactly once per row and column. The fill alternates%", [5, 6]),
+    ("In each row exactly one cell is light%", [5]),
+    ("Each shape appears exactly once per row and column, and each column turns every shape%", [6]),
+    ("Shapes Latin Square. ONE full column is dark.%", [7]),
+    ("Each row has one more dark cell than the row above%", [7]),
+    ("Shapes Latin Square. Diagonal pattern.%", [8]),
+    ("All cells hold the same shape%", [8]),
+    ("Shapes follow a progression through the grid.%", [9]),
+    ("Each shape appears exactly once per row and column, the fill alternates in a checkerboard pattern, and each column turns its shapes%", [9]),
+    ("Three patterns combine: each shape appears once per row and column, whole rows alternate fill%", [10]),
+    ("Three patterns combine%", [10]),
+]
+
+
+def dedupe_bank(con):
+    """Ukloni tocne duplikate pitanja (isti stem + opcije + odgovor; za matrice i ista mreza)."""
+    cur = con.execute(
+        "DELETE FROM question_bank WHERE id NOT IN ("
+        " SELECT MIN(id) FROM question_bank GROUP BY category_slug, stem,"
+        " CASE WHEN category_slug = 'matrices' THEN grid_json ELSE '' END, options_json, correct_index)"
+    )
+    return cur.rowcount
+
+
+def reladder_matrices(con):
+    changed = 0
+    for pattern, targets in MATRIX_LADDER:
+        ids = [r[0] for r in con.execute(
+            "SELECT id FROM question_bank WHERE category_slug = 'matrices' AND rule LIKE ? ORDER BY id", (pattern,)
+        ).fetchall()]
+        if not ids:
+            continue
+        if len(targets) == 1:
+            for tid in ids:
+                changed += con.execute("UPDATE question_bank SET difficulty = ? WHERE id = ? AND difficulty != ?", (targets[0], tid, targets[0])).rowcount
+        else:
+            half = len(ids) // 2
+            for i, tid in enumerate(ids):
+                lvl = targets[0] if i < half else targets[1]
+                changed += con.execute("UPDATE question_bank SET difficulty = ? WHERE id = ? AND difficulty != ?", (lvl, tid, lvl)).rowcount
+    return changed
+
 
 def export_seed(con, path):
-    rows = [list(r) for r in con.execute(
-        f"SELECT {','.join(COLS)} FROM question_bank ORDER BY category_slug, difficulty, id"
-    ).fetchall()]
-    payload = {"columns": COLS, "rows": rows}
+    rows = [list(r) for r in con.execute(f"SELECT {','.join(COLS)} FROM question_bank ORDER BY category_slug, difficulty, id").fetchall()]
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump({"columns": COLS, "rows": rows}, f, ensure_ascii=False, separators=(",", ":"))
     os.replace(tmp, path)
     return len(rows)
 
@@ -45,20 +98,19 @@ def main():
     before = con.execute("SELECT COUNT(*) FROM question_bank").fetchone()[0]
 
     changes = 0
+    # sequences
     changes += con.execute(
         "UPDATE question_bank SET difficulty = 1 WHERE category_slug = 'sequences' AND difficulty = 2 AND rule = 'Add 3 each time.'"
     ).rowcount
-    changes += con.execute(
-        "UPDATE question_bank SET difficulty = 9 WHERE category_slug = 'matrices' AND rule LIKE 'Shapes follow a progression%'"
-    ).rowcount
-    changes += con.execute(
-        "UPDATE question_bank SET difficulty = 10 WHERE category_slug = 'matrices' AND rule LIKE 'Three patterns combine%'"
-    ).rowcount
+    # matrices ladder
+    changes += reladder_matrices(con)
+    # ukloni tocne duplikate (npr. stari analogni parovi koji su se ponavljali)
+    removed_dups = dedupe_bank(con)
     con.commit()
 
     after = con.execute("SELECT COUNT(*) FROM question_bank").fetchone()[0]
     n = export_seed(con, args.seed)
-    print(f"redaka promijenjeno: {changes} | ukupno pitanja: {before} -> {after} | seed: {n} pitanja -> {args.seed}")
+    print(f"redaka promijenjeno: {changes} | uklonjeno duplikata: {removed_dups} | ukupno pitanja: {before} -> {after} | seed: {n} pitanja -> {args.seed}")
     for cat in ("sequences", "matrices"):
         dist = con.execute("SELECT difficulty, COUNT(*) FROM question_bank WHERE category_slug = ? GROUP BY difficulty ORDER BY difficulty", (cat,)).fetchall()
         print(f"  {cat}: " + ", ".join(f"L{d}:{c}" for d, c in dist))
