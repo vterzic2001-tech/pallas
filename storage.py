@@ -225,24 +225,34 @@ def seed_db():
     seed_question_bank()
 
 def seed_question_bank():
-    """Napuni question_bank iz data/question_bank_seed.json kad je banka prazna (svjezi deploy)."""
+    """Napuni ili osvjezi question_bank iz data/question_bank_seed.json (prazna baza ili promijenjen seed)."""
+    import hashlib
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "question_bank_seed.json")
+    if not os.path.exists(path):
+        print("[SEED] data/question_bank_seed.json not found; question bank stays empty")
+        return 0
+    with open(path, "rb") as f:
+        fingerprint = hashlib.sha256(f.read()).hexdigest()
     with get_conn() as c:
+        c.execute("CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT)")
+        row = c.execute("SELECT value FROM app_meta WHERE key = 'question_bank_seed_sha256'").fetchone()
+        current_fp = row["value"] if row else None
         count = c.execute("SELECT COUNT(*) AS n FROM question_bank").fetchone()["n"]
-        if count:
-            return 0
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "question_bank_seed.json")
-        if not os.path.exists(path):
-            print("[SEED] data/question_bank_seed.json not found; question bank stays empty")
+        if count and current_fp == fingerprint:
             return 0
         with open(path, "r", encoding="utf-8") as f:
             payload = json.load(f)
         cols = payload["columns"]
         rows = payload["rows"]
+        if count:
+            # seed je noviji od baze (npr. stariji Render deploy) -> zamijeni banku
+            c.execute("DELETE FROM question_bank")
         c.executemany(
             "INSERT INTO question_bank (" + ",".join(cols) + ") VALUES (" + ",".join("?" * len(cols)) + ")",
             rows,
         )
-        print(f"[SEED] question_bank: inserted {len(rows)} tasks")
+        c.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('question_bank_seed_sha256', ?)", (fingerprint,))
+        print(f"[SEED] question_bank: {'refreshed' if count else 'inserted'} {len(rows)} tasks")
         return len(rows)
 
 def create_user(email, password_hash):
