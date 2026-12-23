@@ -17,6 +17,91 @@ def get_conn():
         pass
     return conn
 
+_WM_PRODUCTS = sorted({a * b for a in range(1, 10) for b in range(1, 10)})
+
+
+def _wm_answer_kind(question):
+    """Vrsta odgovora za working-memory pitanje: (vrsta, min, max)."""
+    q = (question or "").lower()
+    if "what was the" in q or "reverse this sequence, what is the" in q:
+        return "digit", 1, 9
+    if "product" in q:
+        return "product", _WM_PRODUCTS[0], _WM_PRODUCTS[-1]
+    if "difference" in q:
+        return "range", 0, 8
+    if "three middle" in q or "second, and last" in q:
+        return "range", 3, 27
+    if "first and last" in q:
+        return "range", 2, 18
+    return "range", 0, 99
+
+
+def _wm_option_ok(question, opt):
+    kind, lo, hi = _wm_answer_kind(question)
+    s = str(opt).strip()
+    if not re.fullmatch(r"-?\d+", s):
+        return False
+    v = int(s)
+    if kind == "digit":
+        return 1 <= v <= 9
+    if kind == "product":
+        return v in _WM_PRODUCTS
+    return lo <= v <= hi
+
+
+def _wm_build_options(question, seq_digits, correct_str, rng):
+    """Plausibilni distraktori: jednoznamenkasti za pitanja o nizu, realni rasponi za racunska pitanja."""
+    correct = int(str(correct_str).strip())
+    kind, lo, hi = _wm_answer_kind(question)
+    if kind == "digit":
+        opts = {correct}
+        pool = [d for d in seq_digits if d != correct]
+        rng.shuffle(pool)
+        for d in pool:
+            if len(opts) >= 4:
+                break
+            opts.add(d)
+        while len(opts) < 4:
+            opts.add(rng.randint(1, 9))
+        return [str(v) for v in opts]
+    cand = [v for v in (_WM_PRODUCTS if kind == "product" else range(lo, hi + 1)) if v != correct]
+    rng.shuffle(cand)
+    cand.sort(key=lambda v: abs(v - correct))
+    picks = [correct] + rng.sample(cand[:6], 3)
+    return [str(v) for v in picks]
+
+
+def migrate_working_memory_options(c):
+    """Ispravi distraktore u banci working_memory (npr. dvoznamenkasti broj uz jednoznamenkasti odgovor)."""
+    rows = c.execute("SELECT id, stem, options_json, correct_index FROM question_bank WHERE category_slug = 'working_memory'").fetchall()
+    fixed = 0
+    for r in rows:
+        stem = r["stem"] or ""
+        seq_part, sep, question = stem.partition("|||")
+        if not sep:
+            continue
+        question = question.strip()
+        try:
+            opts = json.loads(r["options_json"] or "[]")
+        except Exception:
+            continue
+        ci = r["correct_index"]
+        if not isinstance(ci, int) or ci < 0 or ci >= len(opts):
+            continue
+        correct_str = str(opts[ci]).strip()
+        if not re.fullmatch(r"-?\d+", correct_str):
+            continue
+        if len(opts) == 4 and len(set(str(o) for o in opts)) == 4 and all(_wm_option_ok(question, o) for o in opts):
+            continue
+        seq_digits = [int(x.strip()) for x in seq_part.split(",") if re.fullmatch(r"\d+", x.strip())]
+        rng = random.Random(r["id"])
+        new_opts = _wm_build_options(question, seq_digits, correct_str, rng)
+        rng.shuffle(new_opts)
+        c.execute("UPDATE question_bank SET options_json = ?, correct_index = ? WHERE id = ?",
+                  (json.dumps(new_opts), new_opts.index(correct_str), r["id"]))
+        fixed += 1
+    return fixed
+
 def init_db():
     with get_conn() as c:
         try:
@@ -122,6 +207,9 @@ def init_db():
         # Backfill aktivnosti iz postojecih pokusaja i testova (idempotentno)
         c.execute("INSERT OR IGNORE INTO user_activity (user_id, day) SELECT DISTINCT user_id, date(created_at) FROM pokusaji WHERE user_id IS NOT NULL")
         c.execute("INSERT OR IGNORE INTO user_activity (user_id, day) SELECT DISTINCT user_id, date(created_at) FROM iq_tests WHERE user_id IS NOT NULL")
+        fixed_wm = migrate_working_memory_options(c)
+        if fixed_wm:
+            print(f"[MIGRATE] working_memory options fixed: {fixed_wm}")
 
 def seed_db():
     cats = [
@@ -903,19 +991,11 @@ def generate_working_memory_python(difficulty):
         rule = f"Original: {', '.join(map(str, sequence))}. {detail.capitalize()}."
         memory_seconds = 7
     
-    # Distraktori blizu točnom
-    correct_num = int(correct)
-    options = [correct]
-    deltas = [-5, -3, -2, -1, 1, 2, 3, 5, 8, 10]
-    random.shuffle(deltas)
-    for d in deltas:
-        if len(options) >= 4:
-            break
-        opt = str(correct_num + d)
-        if int(opt) >= 0 and opt not in options:
-            options.append(opt)
-    
+    # Plausibilni distraktori: za pitanja o nizu samo jednoznamenkasti brojevi (1-9),
+    # za racunska pitanja vrijednosti unutar stvarnog raspona operacije.
+    options = _wm_build_options(question, sequence, str(correct), random)
     random.shuffle(options)
+    correct = str(correct)
     
     return {
         "category": "working_memory",

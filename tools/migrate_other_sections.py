@@ -27,6 +27,9 @@ if HERE not in sys.path:
 import enrich_bank as eb  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+import storage as _storage  # noqa: E402
 
 ANALOGY_RULE_FIXES = {
     "monarchy : king :: democracy : ?": "A monarchy is led by a king; a democracy is led by the answer.",
@@ -128,16 +131,7 @@ def _wm_item(rng, level):
             detail = f"{sequence[0]} + {sequence[1]} + {sequence[-1]} = {correct}"
     stem = f"{', '.join(map(str, sequence))} ||| What is {desc}?"
     rule = f"In the sequence, {detail}."
-    cor = int(correct)
-    opts = [correct]
-    deltas = [-5, -3, -2, -1, 1, 2, 3, 5, 8, 10]
-    rng.shuffle(deltas)
-    for d in deltas:
-        if len(opts) >= 4:
-            break
-        o = str(cor + d)
-        if cor + d >= 0 and o not in opts:
-            opts.append(o)
+    opts = _storage._wm_build_options(f"What is {desc}?", sequence, correct, rng)
     rng.shuffle(opts)
     return {
         "category_slug": "working_memory", "difficulty": level, "stem": stem,
