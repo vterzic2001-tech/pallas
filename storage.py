@@ -9,12 +9,20 @@ DB_PATH = os.getenv("DB_PATH", "output/pallas.db")
 def get_conn():
     d = os.path.dirname(DB_PATH)
     if d: os.makedirs(d, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=15)
     conn.row_factory = sqlite3.Row
+    try:
+        conn.execute("PRAGMA busy_timeout = 15000")
+    except sqlite3.Error:
+        pass
     return conn
 
 def init_db():
     with get_conn() as c:
+        try:
+            c.execute("PRAGMA journal_mode=WAL")  # manje 'database is locked' pod vise gunicorn threadova
+        except sqlite3.Error:
+            pass
         c.executescript("""
             CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, plan TEXT DEFAULT 'free', pro_expires_at TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
             CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, description TEXT);

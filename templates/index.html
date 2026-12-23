@@ -833,8 +833,9 @@ function pallasApp() {
             });
             if (!r.ok) {
                 const d = await r.json().catch(() => ({}));
+                if (r.status === 401) { window.location.href = '/login'; return; }
                 if (d.error === 'daily_practice_limit') { this.showProModal("Today's free practice is done", d.message || ''); }
-                else { alert('Failed to submit answer'); }
+                else { alert('Failed to submit answer (' + r.status + '): ' + (d.error || 'server error') + '. Please try again.'); }
                 this.answered = false;
                 return;
             }
@@ -887,7 +888,8 @@ function pallasApp() {
                 const data = await r.json().catch(() => ({}));
                 if (!r.ok) {
                     console.error('[TEST] Answer failed:', r.status, data);
-                    alert('Failed to submit answer' + (data.error ? ': ' + data.error : ''));
+                    if (r.status === 401) { window.location.href = '/login'; return; }
+                    alert('Failed to submit answer' + (data.error ? ': ' + data.error : ' (HTTP ' + r.status + ')') + '. Please try again.');
                     this.answered = false;
                     return;
                 }

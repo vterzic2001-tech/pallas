@@ -568,7 +568,13 @@ def api_task_answer():
         # U test modu se objasnjenje ne prikazuje (pregled koristi pravilo) -> bez LLM poziva
         explanation = shown["rule"]
     elif task["category"] == "matrices":
-        explanation = _explain_matrix(shown, user_index, is_correct)
+        try:
+            explanation = _explain_matrix(shown, user_index, is_correct)
+        except Exception:
+            if is_correct:
+                explanation = f"Correct! {shown['rule']}"
+            else:
+                explanation = f"Not quite. {shown['rule']} The correct answer was: {shown['options'][shown['correct_index']]}."
     elif task["category"] in ("working_memory", "processing_speed"):
         if is_correct:
             explanation = f"Correct! {shown['rule']}"
