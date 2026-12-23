@@ -1,6 +1,6 @@
 {
   "packageId": "com.vterzic.pallas",
-  "host": "pallas.onrender.com",
+  "host": "pallas-35de.onrender.com",
   "name": "PALLAS: IQ Test & Training",
   "launcherName": "PALLAS",
   "display": "standalone",
@@ -13,8 +13,8 @@
   "backgroundColor": "#ec4899",
   "enableNotifications": false,
   "startUrl": "/",
-  "iconUrl": "https://pallas.onrender.com/static/icon-512.png",
-  "maskableIconUrl": "https://pallas.onrender.com/static/icon-512.png",
+  "iconUrl": "https://pallas-35de.onrender.com/static/icon-512.png",
+  "maskableIconUrl": "https://pallas-35de.onrender.com/static/icon-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./android.keystore",
@@ -24,7 +24,7 @@
   "appVersionCode": 1,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://pallas.onrender.com/static/manifest.json",
+  "webManifestUrl": "https://pallas-35de.onrender.com/static/manifest.json",
   "fallbackType": "customtabs",
   "features": {},
   "alphaDependencies": {
@@ -33,7 +33,7 @@
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://pallas.onrender.com/",
+  "fullScopeUrl": "https://pallas-35de.onrender.com/",
   "minSdkVersion": 21,
   "orientation": "portrait",
   "fingerprints": [],
