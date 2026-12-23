@@ -607,6 +607,7 @@ function pallasApp() {
         email: '', activeTab: 'train', mode: 'practice', view: 'welcome', manualDifficulty: null,
         setupCategory: 'sequences', setupLevel: 3,
         memoryPhase: 'answer', memoryTimeLeft: 0, memoryTimer: null,
+        wmHintCount: (function(){ try { return parseInt(localStorage.getItem('pallas_wm_seen') || '0', 10) || 0; } catch(e) { return 0; } })(),
         speedTimeLeft: 0, speedTimer: null, speedTimeLimit: 0,
         showCalibrationModal: false,
         pendingCalibrationModal: false, calibrationStatus: {}, calibrationModalInfo: null,
@@ -1126,15 +1127,30 @@ function pallasApp() {
             this.nextTask();
         },
 
+        needsWmIntro() {
+            // Uputa "Show the sequence" samo prva 2 puta; poslije korisnik zna kako radi.
+            if (this.wmHintCount >= 2) return false;
+            const p = (this.progress || []).find(x => x.category_slug === 'working_memory');
+            return !(p && (p.total || 0) >= 2);
+        },
+
         prepareMemoryStudy() {
-            // Prvo ekran "Spreman?" - niz se ne prikazuje dok korisnik sam ne krene,
-            // pa ga ne moze propustiti dok traje odbrojavanje.
+            // Prva 2 puta: ekran "Spreman?" s gumbom (niz se ne prikaze dok korisnik ne krene).
+            // Poslije: niz se prikazuje odmah s odbrojavanjem.
             if (this.memoryTimer) clearInterval(this.memoryTimer);
-            this.memoryPhase = 'ready';
             this.memoryTimeLeft = this.task.memory_seconds || 5;
+            if (this.needsWmIntro()) {
+                this.memoryPhase = 'ready';
+                return;
+            }
+            this.startMemoryStudy();
         },
 
         startMemoryStudy() {
+            if (this.memoryPhase === 'ready') {
+                this.wmHintCount++;
+                try { localStorage.setItem('pallas_wm_seen', String(this.wmHintCount)); } catch (e) {}
+            }
             this.memoryPhase = 'study';
             const seconds = this.task.memory_seconds || 5;
             this.memoryTimeLeft = seconds;

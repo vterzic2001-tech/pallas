@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pallas-v13';
+const CACHE_NAME = 'pallas-v14';
 // Sve sto je potrebno za prvo (offline) otvaranje; preskacemo '/' jer zna biti 302 na /login
 const ASSETS = [
   '/login',
