@@ -89,22 +89,28 @@ def init_db():
             CREATE TABLE IF NOT EXISTS user_activity (user_id INTEGER NOT NULL, day TEXT NOT NULL, PRIMARY KEY (user_id, day));
             CREATE TABLE IF NOT EXISTS daily_answers (user_id INTEGER NOT NULL, day TEXT NOT NULL, question_id INTEGER NOT NULL, user_index INTEGER, is_correct INTEGER, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (user_id, day));
         """)
-        # Migracija starijih baza: iq_tests.user_answers_json je dodan kroz razvoj
-        iq_cols = [r[1] for r in c.execute("PRAGMA table_info(iq_tests)").fetchall()]
-        if "user_answers_json" not in iq_cols:
-            c.execute("ALTER TABLE iq_tests ADD COLUMN user_answers_json TEXT")
-        if "share_token" not in iq_cols:
-            c.execute("ALTER TABLE iq_tests ADD COLUMN share_token TEXT")
+        # Migracija starijih baza: CREATE TABLE IF NOT EXISTS ne dira postojece tablice,
+        # pa svaki put provjeri da sve kolone koje kod ocekuje postoje (npr. stara Render baza).
+        expected_cols = {
+            "users": {"plan": "TEXT DEFAULT 'free'", "pro_expires_at": "TEXT"},
+            "zadaci": {"derivation": "TEXT", "why_wrong_json": "TEXT", "grid_json": "TEXT"},
+            "pokusaji": {"time_ms": "INTEGER", "explanation": "TEXT"},
+            "iq_tests": {"task_ids_json": "TEXT", "user_answers_json": "TEXT", "share_token": "TEXT"},
+            "question_bank": {"derivation": "TEXT", "why_wrong_json": "TEXT", "grid_json": "TEXT", "times_served": "INTEGER DEFAULT 0"},
+            "calibration_log": {"starting_level": "INTEGER", "current_level": "INTEGER", "is_calibrated": "INTEGER DEFAULT 0"},
+            "test_runs": {"score": "INTEGER DEFAULT 0", "time_ms": "INTEGER DEFAULT 0", "finished_at": "TIMESTAMP"},
+            "test_run_tasks": {"user_index": "INTEGER", "is_correct": "INTEGER", "time_ms": "INTEGER", "answered_at": "TIMESTAMP"},
+            "level_mastery": {"announced": "INTEGER DEFAULT 0"},
+        }
+        for table, cols in expected_cols.items():
+            have = [r[1] for r in c.execute(f"PRAGMA table_info({table})").fetchall()]
+            if not have:
+                continue
+            for col, ddl in cols.items():
+                if col not in have:
+                    c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
+                    print(f"[MIGRATE] {table}.{col} added")
         c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_iq_tests_share ON iq_tests(share_token)")
-        user_cols = [r[1] for r in c.execute("PRAGMA table_info(users)").fetchall()]
-        if "plan" not in user_cols:
-            c.execute("ALTER TABLE users ADD COLUMN plan TEXT DEFAULT 'free'")
-        if "pro_expires_at" not in user_cols:
-            c.execute("ALTER TABLE users ADD COLUMN pro_expires_at TEXT")
-        mastery_cols = [r[1] for r in c.execute("PRAGMA table_info(level_mastery)").fetchall()]
-        if "announced" not in mastery_cols:
-            # starije mastery oznake nikad nisu bile prikazane korisniku -> announced=0
-            c.execute("ALTER TABLE level_mastery ADD COLUMN announced INTEGER DEFAULT 0")
         # Backfill aktivnosti iz postojecih pokusaja i testova (idempotentno)
         c.execute("INSERT OR IGNORE INTO user_activity (user_id, day) SELECT DISTINCT user_id, date(created_at) FROM pokusaji WHERE user_id IS NOT NULL")
         c.execute("INSERT OR IGNORE INTO user_activity (user_id, day) SELECT DISTINCT user_id, date(created_at) FROM iq_tests WHERE user_id IS NOT NULL")

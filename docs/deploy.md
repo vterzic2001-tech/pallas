@@ -49,7 +49,8 @@ pokrivenost/potencijalni MRR. Pristup imaju samo prijavljeni korisnici čiji je 
 
 **Migracije baze:** `init_db()` na startu automatski dodaje nove tablice i stupce
 (`share_token`, `landing_views`, ranije `test_runs`, `user_seen_tasks`, `level_mastery`,
-`user_answers_json`) pa postojeći deploy ne treba ručnu intervenciju.
+`user_answers_json`, `zadaci.grid_json`/`why_wrong_json`/`derivation` i dr.) pa postojeći
+deploy ne treba ručnu intervenciju.
 
 ## 1. Render.com (preporučeno, najmanje posla)
 
