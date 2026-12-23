@@ -325,6 +325,13 @@
                 <div class="flex gap-3 items-start mb-4" :class="task && task.category === 'matrices' ? 'min-h-[200px]' : ''">
                     <img src="/static/avatars/male.jpg" class="w-10 h-10 rounded-full object-cover border-2 border-white shadow-md mt-1 shrink-0">
                     
+                    <!-- Working Memory - READY phase -->
+                    <div x-show="task && task.category === 'working_memory' && memoryPhase === 'ready'" class="w-full text-center py-4 space-y-3">
+                        <p class="text-sm text-gray-500 font-semibold">Working memory</p>
+                        <p class="text-base text-gray-700 font-bold">A sequence will appear for a few seconds and then disappear. Remember it!</p>
+                        <button @click="startMemoryStudy()" class="px-6 py-3 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-extrabold shadow-lg shadow-pink-500/30 transition-colors">Show the sequence</button>
+                    </div>
+
                     <!-- Working Memory - STUDY phase -->
                     <div x-show="task && task.category === 'working_memory' && memoryPhase === 'study'" class="w-full text-center py-4">
                         <p class="text-sm text-gray-500 font-semibold mb-3">Study this sequence:</p>
@@ -336,9 +343,10 @@
                     </div>
                     
                     <!-- Working Memory - ANSWER phase -->
-                    <div x-show="task && task.category === 'working_memory' && memoryPhase === 'answer'" 
-                         class="text-xl leading-relaxed font-bold text-gray-800" 
-                         x-text="getMemoryQuestion()"></div>
+                    <div x-show="task && task.category === 'working_memory' && memoryPhase === 'answer'" class="w-full">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1">Sequence hidden — answer from memory</p>
+                        <div class="text-xl leading-relaxed font-bold text-gray-800" x-text="getMemoryQuestion()"></div>
+                    </div>
                     
                     <!-- Other categories -->
                     <div x-show="task && task.category !== 'matrices' && task.category !== 'working_memory'" 
@@ -356,7 +364,7 @@
                     </div>
                 </div>
 
-                <div class="space-y-3" x-show="memoryPhase !== 'study'">
+                <div class="space-y-3" x-show="memoryPhase === 'answer'">
                     <template x-for="(opt, i) in (task ? task.options : [])" :key="i">
                         <button @click="answer(i)" :disabled="answered || loading" class="w-full text-left px-5 py-4 rounded-2xl border-2 transition-all flex items-center gap-4" :class="optionClass(i)">
                             <span class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center font-bold text-sm bg-white/50 text-gray-500" :class="mode === 'practice' && answered && result && i === result.correct_index ? 'bg-green-100 text-green-700' : ''" x-text="String.fromCharCode(65+i)"></span>
@@ -787,7 +795,7 @@ function pallasApp() {
 
                 // Memory phase handling
                 if (this.task.category === 'working_memory') {
-                    this.startMemoryStudy();
+                    this.prepareMemoryStudy();
                 } else {
                     this.memoryPhase = 'answer';
                     if (this.memoryTimer) clearInterval(this.memoryTimer);
@@ -813,6 +821,7 @@ function pallasApp() {
 
         async answer(idx) {
             if (this.answered || this.loading) return;
+            if (this.task && this.task.category === 'working_memory' && this.memoryPhase !== 'answer') return;
             this.stopSpeedTimer();
             this.lastAnswer = idx;
             this.elapsedMs = performance.now() - this.startTime;
@@ -1115,6 +1124,14 @@ function pallasApp() {
             this.mode = 'practice';
             this.view = 'train';
             this.nextTask();
+        },
+
+        prepareMemoryStudy() {
+            // Prvo ekran "Spreman?" - niz se ne prikazuje dok korisnik sam ne krene,
+            // pa ga ne moze propustiti dok traje odbrojavanje.
+            if (this.memoryTimer) clearInterval(this.memoryTimer);
+            this.memoryPhase = 'ready';
+            this.memoryTimeLeft = this.task.memory_seconds || 5;
         },
 
         startMemoryStudy() {
