@@ -283,6 +283,7 @@
                 <div class="pt-2 space-y-2.5">
                     <button @click="shareResult()" :disabled="sharing" class="w-full bg-pink-500 hover:bg-pink-600 disabled:bg-gray-300 text-white py-3.5 rounded-2xl font-extrabold text-lg shadow-lg shadow-pink-500/30 transition-colors" x-text="sharing ? 'Creating link...' : 'Share my result'"></button>
                     <p x-show="shareCopied" class="text-sm text-green-600 font-bold">Share link copied to clipboard!</p>
+                    <button @click="backToTrainingAfterTest()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3.5 rounded-2xl font-extrabold text-lg shadow-lg shadow-pink-500/30 transition-colors">Back to Training</button>
                     {% if play_url %}
                     <a href="{{ play_url }}" target="_blank" rel="noopener" class="block w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-2xl font-bold transition-colors">Rate PALLAS on Google Play</a>
                     {% endif %}
@@ -618,7 +619,7 @@ function pallasApp() {
         daily: null, dailyLoading: false, lastCat: (function(){ try { return localStorage.getItem('pallas_last_cat'); } catch(e) { return null; } })(),
         dailySummary: { streak: 0, active_today: false, best_streak: 0, goal_target: 10, goal_done: 0, goal_reached: false },
         hasBaseline: false,
-        handleNavClick(tab) { this.activeTab = tab; this.$nextTick(() => window.scrollTo({ top: 0, behavior: 'smooth' })); }, testHistory: [],
+        handleNavClick(tab) { if (tab === 'train' && this.mode === 'test' && (this.testFinished || !this.testActive)) { this.backToTrainingAfterTest(); return; } this.activeTab = tab; this.$nextTick(() => window.scrollTo({ top: 0, behavior: 'smooth' })); }, testHistory: [],
         selectedTest: null, showTestModal: false, testQuestions: [], loadingQuestions: false, testTimeLeft: 900, testTimerHandle: null,
         showChat: false, chatMessages: [], chatInput: '', chatLoading: false,
         
@@ -954,6 +955,19 @@ function pallasApp() {
             } finally {
                 this.testFinishing = false;
             }
+        },
+
+        backToTrainingAfterTest() {
+            this.mode = 'practice';
+            this.testFinished = false;
+            this.testActive = false;
+            this.task = null;
+            this.answered = false;
+            this.result = null;
+            this.view = 'dashboard';
+            this.activeTab = 'train';
+            this.refreshProgress();
+            this.$nextTick(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
         },
 
         async shareResult() {
@@ -1424,6 +1438,11 @@ function pallasApp() {
 
     <script>
         if ('serviceWorker' in navigator) {
+            const hadController = !!navigator.serviceWorker.controller;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                // nova verzija SW-a preuzela stranicu -> osvježi da se ne prikazuje stari HTML/JS
+                if (hadController && !window.__pallasReloading) { window.__pallasReloading = true; window.location.reload(); }
+            });
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('/service-worker.js').catch((e) => console.warn('SW registration failed', e));
             });

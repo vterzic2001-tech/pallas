@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pallas-v10';
+const CACHE_NAME = 'pallas-v11';
 // Sve sto je potrebno za prvo (offline) otvaranje; preskacemo '/' jer zna biti 302 na /login
 const ASSETS = [
   '/login',
@@ -48,7 +48,8 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (response.status === 200 && !response.redirected) {
+        const isHtml = event.request.mode === 'navigate' || ((response.headers.get('content-type') || '').includes('text/html'));
+        if (response.status === 200 && !response.redirected && !isHtml) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
