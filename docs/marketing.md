@@ -11,7 +11,7 @@ Kratki operativni vodič: što je spremno u aplikaciji, kako mjeriti, koje kanal
 | `robots.txt`, `sitemap.xml` | rute u `api.py` | indeksiranje |
 | SEO primjer-pitanja | `/practice`, `/practice/<slug>` (4 stranice po 10 pitanja s odgovorima) | besplatan organski promet s Googlea |
 | Dijeljenje rezultata | gumb „Share my result" na ekranu rezultata → `/r/<token>` | viralni loop; javna stranica ima CTA „Can you beat 126?" |
-| „Rate PALLAS" | gumb na ekranu rezultata (vodi na Play listing; env `PLAY_STORE_URL`) | ocjene na Playu |
+| „Rate PALLAS" | gumb na ekranu rezultata (vidi se kad je postavljen env `PLAY_STORE_URL`) | ocjene na Playu |
 | Mjerenje posjeta | tablica `landing_views` (bez kolačića: `utm_source` ili domena preporuke) | funnel izvještaj |
 | Funnel izvještaj | `tools/funnel_report.py` | posjete → registracije → test → povratak |
 | PALLAS Pro + oglasi | `/pro`, `/api/plan`, AdSense slotovi (env) | naplata i gating — detalji u `docs/monetization.md` |

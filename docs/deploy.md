@@ -30,8 +30,10 @@ to ionako `https://<domena>`).
 
 **Dijeljenje rezultata:** gumb „Share my result“ na ekranu rezultata stvara javni link
 `/r/<token>` (tablica `iq_tests.share_token`; stranica prikazuje IQ, bodove, datum i
-točnost po kategorijama — bez e-maila). „Rate PALLAS“ vodi na Play listing (env
-`PLAY_STORE_URL`, default je Play ID `com.vterzic.pallas`).
+točnost po kategorijama — bez e-maila). „Rate PALLAS“ i „Get PALLAS on Google Play“
+prikazuju se samo kad je postavljen env `PLAY_STORE_URL` (npr.
+`https://play.google.com/store/apps/details?id=com.vterzic.pallas`); dok je prazan, nema
+Play linkova (aplikacija još nije objavljena).
 
 **Praćenje / marketing:** anonimne posjete landingu bilježe se u `landing_views` (bez
 kolačića: `utm_source` ili domena preporuke). Izvještaj: `tools/funnel_report.py`

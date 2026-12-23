@@ -283,7 +283,9 @@
                 <div class="pt-2 space-y-2.5">
                     <button @click="shareResult()" :disabled="sharing" class="w-full bg-pink-500 hover:bg-pink-600 disabled:bg-gray-300 text-white py-3.5 rounded-2xl font-extrabold text-lg shadow-lg shadow-pink-500/30 transition-colors" x-text="sharing ? 'Creating link...' : 'Share my result'"></button>
                     <p x-show="shareCopied" class="text-sm text-green-600 font-bold">Share link copied to clipboard!</p>
+                    {% if play_url %}
                     <a href="{{ play_url }}" target="_blank" rel="noopener" class="block w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-2xl font-bold transition-colors">Rate PALLAS on Google Play</a>
+                    {% endif %}
                 </div>
                 <div x-show="planInfo && planInfo.paywall" class="bg-indigo-50 border border-indigo-100 rounded-2xl p-3 text-xs text-indigo-800 font-semibold text-center">
                     Unlock the Full test, unlimited practice and unlimited AI Coach with <b>PALLAS Pro</b>.

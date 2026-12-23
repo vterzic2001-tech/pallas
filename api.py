@@ -63,7 +63,8 @@ def _site_url():
 
 
 def _play_url():
-    return os.getenv("PLAY_STORE_URL", "https://play.google.com/store/apps/details?id=com.vterzic.pallas")
+    """Google Play link. Prazno = linkovi se ne prikazuju dok aplikacija nije objavljena na Playu."""
+    return (os.getenv("PLAY_STORE_URL") or "").strip()
 
 
 def _admin_emails():

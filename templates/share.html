@@ -76,7 +76,9 @@
 
     <div class="mt-5 space-y-2.5">
         <a href="/register" class="block w-full text-center bg-pink-500 hover:bg-pink-600 text-white font-extrabold text-lg py-4 rounded-2xl shadow-lg shadow-pink-500/30 transition-colors">Can you beat {{ test.estimated_iq }}? Take the free test</a>
+        {% if play_url %}
         <a href="{{ play_url }}" target="_blank" rel="noopener" class="block w-full text-center bg-white hover:bg-gray-50 text-gray-700 font-bold py-3.5 rounded-2xl border border-gray-200 transition-colors">Get PALLAS on Google Play</a>
+        {% endif %}
     </div>
 
     <p class="text-xs text-gray-400 font-medium text-center mt-5">PALLAS is a cognitive training and self-assessment tool. Estimated IQ scores are for entertainment and personal development only and are not a clinical, medical or certified intelligence assessment.</p>
