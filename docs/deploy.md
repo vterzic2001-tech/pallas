@@ -89,8 +89,11 @@ deploy ne treba ručnu intervenciju.
      nije zamjena za backup.
 5. Deploy → otvori `https://<ime>.onrender.com/health` → mora vratiti `{"status":"ok"}`.
 6. U Render → Environment provjeri da su postavljeni: `SESSION_COOKIE_SECURE=1`, `TRUST_PROXY=1`,
-   `DB_PATH=/var/data/pallas.db`, `FLASK_DEBUG=0`.
-7. Ako domena nije `pallas.onrender.com`, kopiraj stvarni URL – treba ti za TWA manifest.
+   `DB_PATH=/var/data/pallas.db`, `FLASK_DEBUG=0`. Dodatno za javni rad: `SITE_URL` (kad imas
+   domenu, npr. `https://pallas.app`), `ADMIN_EMAILS` (za `/admin`), `CONTACT_EMAIL`,
+   `DEEPSEEK_API_KEY`. `PLAY_STORE_URL`, `BILLING_ENABLED` i AdSense varijable ostaju
+   nepostavljene do Play launcha / naplate (vidi `docs/prelaunch.md`).
+7. Ako domena nije `pallas-35de.onrender.com`, kopiraj stvarni URL – treba ti za TWA manifest.
 
 ### Custom domena (opcionalno, preporučeno za brend)
 

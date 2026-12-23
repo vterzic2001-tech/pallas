@@ -28,13 +28,16 @@ Kratki operativni vodič: što je spremno u aplikaciji, kako mjeriti, koje kanal
 Link uvijek ide na landing s oznakom izvora, npr.:
 
 ```
-https://pallas.onrender.com/?utm_source=tiktok
-https://pallas.onrender.com/?utm_source=reddit&utm_campaign=launch
-https://pallas.onrender.com/?utm_source=producthunt
-https://pallas.onrender.com/?utm_source=youtube
-https://pallas.onrender.com/?utm_source=instagram
-https://pallas.onrender.com/?utm_source=play
+https://pallas-35de.onrender.com/?utm_source=tiktok
+https://pallas-35de.onrender.com/?utm_source=reddit&utm_campaign=launch
+https://pallas-35de.onrender.com/?utm_source=producthunt
+https://pallas-35de.onrender.com/?utm_source=youtube
+https://pallas-35de.onrender.com/?utm_source=instagram
+https://pallas-35de.onrender.com/?utm_source=hn
 ```
+
+(Zamijeni domenu svojom kad je postaviš — vidi `docs/prelaunch.md`. `utm_source=play` tek kad
+izlazi Play verzija.)
 
 Bez `utm_source` sustav upisuje domenu preporuke (npr. `reddit.com`, `t.co`) ili `direct`. Koristi jedan naziv po kanalu (malim slovima, bez razmaka) da izvještaj ostane čist.
 
@@ -69,7 +72,10 @@ Napomene: brojevi posjeta su pregledi (ne unikatni ljudi) jer nema kolačića; r
 
 ## 5. Plan prvih 30 dana
 
-- **Tjedan 1 – priprema:** snimiti 10 videa (3 pitanja, 3 objašnjenja, 2 AI Coach, 2 „Level 10"), napisati PH/Show HN/Reddit objave, postaviti `SITE_URL` i `PLAY_STORE_URL` na Renderu.
+- **Tjedan 1 – priprema:** odradi `docs/prelaunch.md` (Render env: `SITE_URL`, `ADMIN_EMAILS`;
+  domena; backup), snimi 10 videa po `docs/promo-scripts.md` (3 pitanja, 3 objašnjenja,
+  2 AI Coach, 2 „Level 10"), pripremi PH/Show HN/Reddit objave iz iste datoteke.
+  `PLAY_STORE_URL` i `BILLING_ENABLED` **ne** postavljati dok nema Play listinga / naplate.
 - **Tjedan 2 – launch:** 1 video/dan + Product Hunt + Show HN + 2–3 Reddit objave (svi s UTM-om).
 - **Tjedan 3–4 – iteracija:** svaki tjedan pokreni `funnel_report.py --days 7`; udvostruči format/kanal koji konvertira; kad Play odobri aplikaciju, uključi „Rate PALLAS" i ASO.
 
