@@ -13,13 +13,14 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="/static/icon-192.png">
     <style>
-        body { font-family: 'Nunito', sans-serif; }
+        html { height: 100%; }
+        body { font-family: 'Nunito', sans-serif; height: 100vh; height: 100dvh; }
         [x-cloak] { display: none !important; }
         .hide-scroll::-webkit-scrollbar { display: none; }
     </style>
     {% include "_ads_head.html" %}
 </head>
-<body class="bg-[#f7f8fa] text-gray-800 h-screen overflow-hidden flex justify-center lg:items-center lg:gap-6 lg:px-8 lg:py-5 lg:bg-gradient-to-br lg:from-pink-50 lg:via-[#f7f8fa] lg:to-rose-100" x-data="pallasApp()" x-init="init()" x-cloak>
+<body class="bg-[#f7f8fa] text-gray-800 overflow-hidden flex justify-center lg:items-center lg:gap-6 lg:px-8 lg:py-5 lg:bg-gradient-to-br lg:from-pink-50 lg:via-[#f7f8fa] lg:to-rose-100" x-data="pallasApp()" x-init="init()" x-cloak>
 
 <!-- DESKTOP BRAND PANEL (skriveno na mobitelu/tabletu) -->
 <aside class="hidden lg:flex flex-col justify-between w-[300px] xl:w-[380px] h-full max-h-[860px] flex-shrink-0 rounded-[2rem] bg-gradient-to-br from-pink-500 via-rose-500 to-pink-600 text-white p-8 shadow-2xl overflow-hidden relative">
