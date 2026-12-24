@@ -216,6 +216,14 @@ def index():
     return render_template("index.html", play_url=_play_url(), is_admin=_is_admin(), **_ads_context())
 
 
+@app.route("/get")
+def get_app():
+    """Link iz videa ("Get PALLAS"): Play gumb kad je listing ziv, inace uputa za instalaciju kao PWA."""
+    if "user_id" not in session:
+        _log_landing_view()
+    return render_template("get.html", site_url=_site_url(), play_url=_play_url(), logged_in=("user_id" in session))
+
+
 @app.route("/robots.txt")
 def robots_txt():
     body = (

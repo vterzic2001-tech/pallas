@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Get PALLAS – Open the app or add it to your home screen</title>
+    <meta name="description" content="Get PALLAS: open the adaptive IQ test and brain trainer in your browser or add it to your home screen. Google Play app coming soon.">
+    <link rel="canonical" href="{{ site_url }}{{ request.path }}">
+    <meta name="theme-color" content="#ec4899">
+    <link rel="icon" type="image/png" href="/static/icon-192.png">
+    <link rel="apple-touch-icon" href="/static/icon-192.png">
+    <link rel="stylesheet" href="/static/vendor/tailwind.css">
+    <link rel="stylesheet" href="/static/vendor/nunito.css">
+    <style>body { font-family: 'Nunito', sans-serif; }</style>
+</head>
+<body class="bg-white text-gray-800 antialiased">
+
+<header class="border-b border-gray-100">
+    <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
+        <a href="/" class="flex items-center gap-2.5">
+            <img src="/static/icon-192.png" alt="PALLAS" class="w-9 h-9 rounded-full shadow-sm">
+            <span class="text-xl font-extrabold tracking-tight text-gray-900">PALLAS</span>
+        </a>
+        <div class="flex items-center gap-3">
+            {% if logged_in %}
+            <a href="/" class="bg-pink-500 hover:bg-pink-600 text-white text-sm font-extrabold px-4 py-2.5 rounded-xl shadow-md shadow-pink-500/30 transition-colors">Open PALLAS</a>
+            {% else %}
+            <a href="/login" class="text-sm font-bold text-gray-600 hover:text-pink-500">Sign in</a>
+            <a href="/register" class="bg-pink-500 hover:bg-pink-600 text-white text-sm font-extrabold px-4 py-2.5 rounded-xl shadow-md shadow-pink-500/30 transition-colors">Start free test</a>
+            {% endif %}
+        </div>
+    </div>
+</header>
+
+<main class="max-w-2xl mx-auto px-5 py-10">
+    <div class="text-center">
+        <img src="/static/icon-192.png" alt="PALLAS" class="w-24 h-24 rounded-3xl shadow-lg mx-auto mb-5">
+        <h1 class="text-3xl md:text-4xl font-extrabold text-gray-900 mb-3">Get PALLAS</h1>
+        {% if play_url %}
+        <p class="text-gray-600 font-medium mb-6">Download the app on Google Play, or use PALLAS right here in your browser.</p>
+        <a href="{{ play_url }}" target="_blank" rel="noopener" class="inline-block bg-pink-500 hover:bg-pink-600 text-white font-extrabold text-lg px-8 py-4 rounded-2xl shadow-lg shadow-pink-500/30 transition-colors">Get it on Google Play</a>
+        <p class="mt-4"><a href="/" class="text-pink-500 font-bold hover:underline">or open PALLAS in your browser →</a></p>
+        {% else %}
+        <p class="text-gray-600 font-medium mb-6">PALLAS is a web app — nothing to download. Open it now and add it to your home screen so it works like an app.</p>
+        <a href="/" class="inline-block bg-pink-500 hover:bg-pink-600 text-white font-extrabold text-lg px-8 py-4 rounded-2xl shadow-lg shadow-pink-500/30 transition-colors">Open PALLAS</a>
+        <p class="mt-4 text-sm text-gray-500 font-medium">New here? <a href="/register" class="text-pink-500 font-bold hover:underline">Take the free IQ test →</a></p>
+        {% endif %}
+    </div>
+
+    {% if not play_url %}
+    <div class="mt-10 bg-gray-50 border border-gray-100 rounded-3xl p-6 space-y-5">
+        <h2 class="text-lg font-extrabold text-gray-900">Add PALLAS to your home screen</h2>
+        <div class="flex items-start gap-4">
+            <div class="text-2xl">🤖</div>
+            <div>
+                <p class="font-extrabold text-gray-900">Android (Chrome)</p>
+                <p class="text-sm text-gray-600 font-medium">Open PALLAS in Chrome, tap the <b>⋮</b> menu and choose <b>Add to Home screen</b> (or <b>Install app</b>).</p>
+            </div>
+        </div>
+        <div class="flex items-start gap-4">
+            <div class="text-2xl">🍎</div>
+            <div>
+                <p class="font-extrabold text-gray-900">iPhone / iPad (Safari)</p>
+                <p class="text-sm text-gray-600 font-medium">Open PALLAS in Safari, tap <b>Share</b> and choose <b>Add to Home Screen</b>.</p>
+            </div>
+        </div>
+        <p class="text-xs text-gray-400 font-medium">A Google Play app is coming soon — until then PALLAS runs as an installable web app.</p>
+    </div>
+    {% endif %}
+
+    <p class="mt-8 text-center text-sm text-gray-500 font-medium">15-question adaptive IQ test · 5 cognitive skills · 10 levels · 1,500+ questions · every answer explained</p>
+</main>
+
+<footer class="border-t border-gray-100 mt-10">
+    <div class="max-w-6xl mx-auto px-5 py-6 flex flex-wrap items-center justify-center gap-6 text-sm font-bold text-gray-500">
+        <a href="/" class="hover:text-pink-500">Home</a>
+        <a href="/practice" class="hover:text-pink-500">Free practice</a>
+        <a href="/pro" class="hover:text-pink-500">Pricing</a>
+        <a href="/privacy" class="hover:text-pink-500">Privacy</a>
+    </div>
+</footer>
+</body>
+</html>
