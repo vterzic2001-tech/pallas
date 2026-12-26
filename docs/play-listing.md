@@ -61,5 +61,5 @@ Start with your IQ Test, discover your baseline and take on the challenge: can y
 - [x] Feature graphic 1024×500: `store/feature-graphic-1024x500.jpg` (24-bit, bez prozirnosti; izvor `store/feature-graphic.html`, PNG verzija istog imena)
 - [x] Phone screenshots (1080×2400 JPEG × 8 s natpisima): `store/screenshots/01-iq-test-start.jpg` … `08-progress.jpg` (detalji i obnova: `store/screenshots/README.md`)
 - [ ] Short description ≤ 80 chars, full description ≤ 4000 chars (gore)
-- [ ] Privacy policy URL: `https://<domena>/privacy`
-- [ ] Account deletion URL: `https://<domena>/account`
+- [ ] Privacy policy URL: `https://pallasiq.com/privacy`
+- [ ] Account deletion URL: `https://pallasiq.com/account`

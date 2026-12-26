@@ -6,7 +6,7 @@ koja prikazuje web aplikaciju u punom ekranu, bez adresne trake.
 ## Prije builda
 
 1. Aplikacija mora biti objavljena na **HTTPS** domeni (vidi `../docs/deploy.md`).
-2. U `twa-manifest.json` zamijeni sva pojavljivanja `pallas.onrender.com` stvarnom domenom
+2. `twa-manifest.json` je već postavljen na `pallasiq.com` (provjeri da je `host` i URL-ovi točni; promijeni samo ako se domena mijenja)
    (`host`, `iconUrl`, `maskableIconUrl`, `webManifestUrl`, `fullScopeUrl`).
 3. Po želji promijeni `packageId` (mora biti jedinstven na Playu, npr. `com.tvojeime.pallas`;
    nakon prvog uploada na Play se više ne može mijenjati).
@@ -30,7 +30,7 @@ keytool -list -v -keystore android.keystore -alias android
 
 ## Digital Asset Links (bez ovoga TWA prikazuje adresnu traku)
 
-Na poslužitelju mora biti dostupno `https://<domena>/.well-known/assetlinks.json`:
+Na poslužitelju mora biti dostupno `https://pallasiq.com/.well-known/assetlinks.json`:
 
 ```json
 [{
@@ -51,7 +51,7 @@ Dvije opcije (Flask ruta `/.well-known/assetlinks.json` podržava obje):
 Provjera nakon deploya:
 
 ```powershell
-curl https://<domena>/.well-known/assetlinks.json
+curl https://pallasiq.com/.well-known/assetlinks.json
 ```
 
 ## Upload na Play
@@ -61,9 +61,9 @@ curl https://<domena>/.well-known/assetlinks.json
 2. Upload `app-release-bundle.aab` (Play App Signing se preporučuje).
 3. Ako uključiš Play App Signing, fingerprint iz Play Console → *App integrity* → *App signing key certificate*
    dodaj u `assetlinks.json` (uz fingerprint svog upload ključa).
-4. Postavi politiku privatnosti: `https://<domena>/privacy`.
+4. Postavi politiku privatnosti: `https://pallasiq.com/privacy`.
 5. Ispuni Data Safety prema `../docs/play-data-safety.md` i tekstove iz `../docs/play-listing.md`.
-6. **Važno:** u Play Console postavi i *web* brisanje računa (`https://<domena>/account`
+6. **Važno:** u Play Console postavi i *web* brisanje računa (`https://pallasiq.com/account`
    ili kontakt e-mail) – Play to traži za aplikacije s registracijom.
 
 ## Napomene
@@ -71,4 +71,4 @@ curl https://<domena>/.well-known/assetlinks.json
 - `android.keystore` i lozinke **ne** commitaj u git (dodani su u `.gitignore`).
 - Ikona za Play (512×512) je `../static/icon-512.png`; Play traži i *feature graphic* 1024×500.
 - Ako `bubblewrap init` ne prepozna manifest, može se pokrenuti i bez njega:
-  `bubblewrap init --manifest https://<domena>/static/manifest.json` pa prepiši vrijednosti.
+  `bubblewrap init --manifest https://pallasiq.com/static/manifest.json` pa prepiši vrijednosti.

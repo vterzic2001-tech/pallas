@@ -1,6 +1,6 @@
 # PALLAS – Deploy na produkciju (HTTPS)
 
-Cilj: javni HTTPS URL (npr. `https://pallas.onrender.com`) na kojem aplikacija radi s
+Cilj: javni HTTPS URL (produkcija: `https://pallasiq.com`) na kojem aplikacija radi s
 gunicornom, trajnom SQLite bazom i ispunjenim uvjetima za Google Play (privatnost, brisanje računa).
 
 ## 0. Što je već pripremljeno u repou
@@ -25,8 +25,8 @@ JSON-LD podacima i OG slikom `/static/og-image.jpg` (1200×630). Tu su i `/robot
 i `/sitemap.xml` (uključuje `/practice` i 4 SEO stranice s primjer-pitanjima:
 `/practice/matrix-reasoning`, `/practice/number-sequences`, `/practice/verbal-analogies`,
 `/practice/processing-speed`). Ako je domena poznata, možeš postaviti env `SITE_URL` (npr.
-`https://pallas.onrender.com`); bez njega se koristi domena iz zahtjeva (iza ProxyFixa je
-to ionako `https://<domena>`).
+`https://pallasiq.com`); bez njega se koristi domena iz zahtjeva (iza ProxyFixa je
+to ionako `https://pallasiq.com`).
 
 **Dijeljenje rezultata:** gumb „Share my result“ na ekranu rezultata stvara javni link
 `/r/<token>` (tablica `iq_tests.share_token`; stranica prikazuje IQ, bodove, datum i
@@ -90,15 +90,16 @@ deploy ne treba ručnu intervenciju.
 5. Deploy → otvori `https://<ime>.onrender.com/health` → mora vratiti `{"status":"ok"}`.
 6. U Render → Environment provjeri da su postavljeni: `SESSION_COOKIE_SECURE=1`, `TRUST_PROXY=1`,
    `DB_PATH=/var/data/pallas.db`, `FLASK_DEBUG=0`. Dodatno za javni rad: `SITE_URL` (kad imas
-   domenu, npr. `https://pallas.app`), `ADMIN_EMAILS` (za `/admin`), `CONTACT_EMAIL`,
+   domenu, npr. `https://pallasiq.com`), `ADMIN_EMAILS` (za `/admin`), `CONTACT_EMAIL`,
    `DEEPSEEK_API_KEY`. `PLAY_STORE_URL`, `BILLING_ENABLED` i AdSense varijable ostaju
    nepostavljene do Play launcha / naplate (vidi `docs/prelaunch.md`).
-7. Ako domena nije `pallas-35de.onrender.com`, kopiraj stvarni URL – treba ti za TWA manifest.
+7. Produkcijska domena je `pallasiq.com` (Cloudflare) — TWA manifest je već na njoj.
 
 ### Custom domena (opcionalno, preporučeno za brend)
 
-1. Render → Settings → Custom Domains → dodaj npr. `pallas.app` i `www.pallas.app`, pa kod
-   registrara postavi DNS zapise kako Render kaže; HTTPS certifikat Render izdaje automatski.
+1. Render → Settings → Custom Domains → dodaj `pallasiq.com` i `www.pallasiq.com`, pa u
+   Cloudflare → Websites → pallasiq.com → DNS upiši zapise koje Render pokaže (Proxy: DNS only);
+   HTTPS certifikat Render izdaje automatski.
 2. Ažuriraj novu domenu gdje se pojavljuje:
    - `android/twa-manifest.json` (`host`, `iconUrl`, `maskableIconUrl`, `webManifestUrl`,
      `fullScopeUrl`) – prije `bubblewrap build`,
@@ -111,10 +112,10 @@ deploy ne treba ručnu intervenciju.
 ### Provjera nakon deploya
 
 ```powershell
-curl https://<domena>/health
-curl https://<domena>/static/manifest.json
-curl https://<domena>/privacy           # 200, politika privatnosti
-curl https://<domena>/login             # 200
+curl https://pallasiq.com/health
+curl https://pallasiq.com/static/manifest.json
+curl https://pallasiq.com/privacy           # 200, politika privatnosti
+curl https://pallasiq.com/login             # 200
 # registriraj probni račun, odradi Quick test, provjeri da se rezultat pojavi u Progress
 ```
 
@@ -140,9 +141,9 @@ Slijedi `android/README.md`:
 1. zamijeni domenu u `android/twa-manifest.json`,
 2. `bubblewrap init` + `bubblewrap build` → `.aab`,
 3. SHA-256 fingerprint → `ANDROID_ASSETLINKS` env (ili `static/assetlinks.json`),
-4. provjeri `https://<domena>/.well-known/assetlinks.json`,
-5. Play Console: upload `.aab`, politika privatnosti `https://<domena>/privacy`,
-   brisanje računa `https://<domena>/account` (+ kontakt e-mail), Data Safety prema
+4. provjeri `https://pallasiq.com/.well-known/assetlinks.json`,
+5. Play Console: upload `.aab`, politika privatnosti `https://pallasiq.com/privacy`,
+   brisanje računa `https://pallasiq.com/account` (+ kontakt e-mail), Data Safety prema
    `docs/play-data-safety.md`, tekstovi iz `docs/play-listing.md`.
 
 ## 4. Frontend assete (bez CDN-a)

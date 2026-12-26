@@ -2,8 +2,10 @@
 
 10 kratkih videa (TikTok / Reels / Shorts, 20–35 s) i 3 objave za zajednice.
 Svi linkovi idu s UTM-om (`?utm_source=tiktok`, `instagram`, `youtube`, `reddit`,
-`producthunt`, `hn`). Zamijeni `<DOMENA>` stvarnom domenom (npr. `pallas.app` ili
-`pallas-35de.onrender.com`). Snimaj ekran telefona ili glasovni audio + snimka ekrana.
+`producthunt`, `hn`) i vode na `https://pallasiq.com`. Za javni link iz videa
+koristi `/get` (npr. `https://pallasiq.com/get?utm_source=tiktok`) — pokazuje Play gumb kad je
+listing živ, inače uputu za dodavanje na početni ekran. Snimaj ekran telefona ili glasovni audio
++ snimka ekrana.
 
 ## Video 1 – „Only 1 in 5 gets this" (number sequence)
 
@@ -13,7 +15,7 @@ Svi linkovi idu s UTM-om (`?utm_source=tiktok`, `instagram`, `youtube`, `reddit`
 - **Reveal (12–20 s):** `+7 every time → 48.` Then: `PALLAS explains the rule behind every answer.`
 - **CTA (20–25 s):** `Free adaptive IQ test — link in bio.` (or `Comment your answer.`)
 - **Caption:** `Most people guess. The rule is +7. Can you solve Level 7? #iqtest #brainteaser #puzzle #maths`
-- **Link:** `<DOMENA>/?utm_source=tiktok`
+- **Link:** `pallasiq.com/?utm_source=tiktok`
 
 ## Video 2 – Matrix puzzle (pattern reasoning)
 
@@ -23,7 +25,7 @@ Svi linkovi idu s UTM-om (`?utm_source=tiktok`, `instagram`, `youtube`, `reddit`
 - **Text:** `Each shape appears once per row and column.` → `The answer is the light triangle.`
 - **CTA:** `5 skills. 10 levels. One free test.`
 - **Caption:** `Matrix reasoning is the most trainable part of an IQ test. #matrixreasoning #iqtest #puzzle`
-- **Link:** `<DOMENA>/practice/matrix-reasoning?utm_source=tiktok`
+- **Link:** `pallasiq.com/practice/matrix-reasoning?utm_source=tiktok`
 
 ## Video 3 – „Why was I wrong?" (AI Coach)
 
@@ -33,7 +35,7 @@ Svi linkovi idu s UTM-om (`?utm_source=tiktok`, `instagram`, `youtube`, `reddit`
 - **Voiceover:** `This is the part most IQ tests skip — the explanation.`
 - **CTA:** `Free. Every answer explained.`
 - **Caption:** `An IQ test that actually explains every answer. #iqtest #study #learnontiktok`
-- **Link:** `<DOMENA>/?utm_source=tiktok`
+- **Link:** `pallasiq.com/?utm_source=tiktok`
 
 ## Video 4 – Working memory (the game show format)
 
@@ -43,7 +45,7 @@ Svi linkovi idu s UTM-om (`?utm_source=tiktok`, `instagram`, `youtube`, `reddit`
 - **Reveal:** answer with the app's explanation.
 - **CTA:** `How many can you hold in your head?`
 - **Caption:** `Working memory test — most adults hold 5–7 numbers. #memorytest #brain #iqtest`
-- **Link:** `<DOMENA>/?utm_source=tiktok`
+- **Link:** `pallasiq.com/?utm_source=tiktok`
 
 ## Video 5 – Level 10 „Mastered" (aspirational)
 
@@ -51,7 +53,7 @@ Svi linkovi idu s UTM-om (`?utm_source=tiktok`, `instagram`, `youtube`, `reddit`
 - **Show:** Level 10 task → correct answers → `🏆 Level 10 Mastered!` banner.
 - **Voiceover:** `People quit at Level 6. Getting to 10 means the training is working.`
 - **Caption:** `5 skills × 10 levels. Can you master any skill? #brainTraining #iqtest`
-- **Link:** `<DOMENA>/?utm_source=tiktok`
+- **Link:** `pallasiq.com/?utm_source=tiktok`
 
 ## Video 6 – Verbal analogies (quick-fire)
 
@@ -59,7 +61,7 @@ Svi linkovi idu s UTM-om (`?utm_source=tiktok`, `instagram`, `youtube`, `reddit`
 - **Reveal:** `dog — a puppy becomes a dog.`
 - **Then:** `Analogy questions are 1 of 5 skills in the PALLAS test.`
 - **Caption:** `Quick analogy check. Answer before the timer runs out. #analogies #wordpuzzle #iqtest`
-- **Link:** `<DOMENA>/?utm_source=tiktok`
+- **Link:** `pallasiq.com/?utm_source=tiktok`
 
 ## Video 7 – Processing speed („Quick math" challenge)
 
@@ -67,7 +69,7 @@ Svi linkovi idu s UTM-om (`?utm_source=tiktok`, `instagram`, `youtube`, `reddit`
 - **Reveal:** `40. Processing speed is about accuracy under time pressure.`
 - **CTA:** `Beat the 6-second clock at Level 10.`
 - **Caption:** `Speed + accuracy. Level 10 gives you 6 seconds. #quickmath #braintraining #iqtest`
-- **Link:** `<DOMENA>/?utm_source=tiktok`
+- **Link:** `pallasiq.com/?utm_source=tiktok`
 
 ## Video 8 – IQ test result + „Can you beat me?" (share loop)
 
@@ -76,7 +78,7 @@ Svi linkovi idu s UTM-om (`?utm_source=tiktok`, `instagram`, `youtube`, `reddit`
 - **Voiceover:** `15 questions, 15 minutes, adaptive — it gets harder when you're right.`
 - **CTA:** `Take the free test and share your score.`
 - **Caption:** `Estimated IQ, 15 minutes, free. Share your score and challenge a friend. #iqtest #challenge`
-- **Link:** `<DOMENA>/?utm_source=tiktok`
+- **Link:** `pallasiq.com/?utm_source=tiktok`
 
 ## Video 9 – Daily question / streak
 
@@ -85,7 +87,7 @@ Svi linkovi idu s UTM-om (`?utm_source=tiktok`, `instagram`, `youtube`, `reddit`
 - **Voiceover:** `One puzzle a day, same for everyone. No pressure.`
 - **CTA:** `Start your streak — it takes 60 seconds.`
 - **Caption:** `One daily puzzle is easier to keep than a 30-minute workout. #habits #brainteaser`
-- **Link:** `<DOMENA>/?utm_source=tiktok`
+- **Link:** `pallasiq.com/?utm_source=tiktok`
 
 ## Video 10 – „I built an IQ test that explains your mistakes" (founder story)
 
@@ -93,7 +95,7 @@ Svi linkovi idu s UTM-om (`?utm_source=tiktok`, `instagram`, `youtube`, `reddit`
 - **Show:** landing page → quick test → explanation → progress tab with IQ trend.
 - **Voiceover:** `So I made one that explains every answer, adapts to your level across 5 skills, and is free on the web. Feedback welcome.`
 - **Caption:** `Built a free adaptive IQ trainer — would love your feedback. #buildinpublic #sideproject #iqtest`
-- **Link:** `<DOMENA>/?utm_source=youtube`
+- **Link:** `pallasiq.com/?utm_source=youtube`
 
 ## Objave za zajednice
 
@@ -102,17 +104,17 @@ Svi linkovi idu s UTM-om (`?utm_source=tiktok`, `instagram`, `youtube`, `reddit`
 - **Tagline:** An adaptive IQ test and brain trainer that explains every answer.
 - **Description:** PALLAS measures five cognitive skills (sequences, analogies, matrices, working memory, processing speed) across 10 adaptive levels. Unlike most IQ tests, every answer comes with the rule behind it and an AI Coach that explains why a wrong answer was tempting. 1,500+ questions, daily puzzle, streaks, progress trend, free to start — no ads, no signup wall before your first test. *Estimated IQ for entertainment and self-development, not a clinical assessment.*
 - **First comment:** `Hi PH! I built this because every IQ test I tried only gave me a number — never the reasoning. Happy to answer anything about the adaptive ladder or the question bank.`
-- **Link:** `<DOMENA>/?utm_source=producthunt`
+- **Link:** `pallasiq.com/?utm_source=producthunt`
 
 ### Show HN
 - **Title:** `Show HN: PALLAS – an adaptive IQ trainer that explains every answer`
 - **Body:** `I built a web app that tests five cognitive skills (sequences, analogies, matrices, working memory, processing speed) at 10 adaptive levels, and — the part I missed in other tests — explains the rule behind every question and why the wrong option was tempting. 1,500+ questions, daily puzzle, streaks, PWA installable. It runs on Flask + SQLite; the test itself is server-adaptive. Free, no ads. Estimated IQ only — not a clinical assessment. Feedback very welcome.`
-- **Link:** `<DOMENA>/?utm_source=hn`
+- **Link:** `pallasiq.com/?utm_source=hn`
 
 ### Reddit (r/InternetIsBeautiful, r/SideProject, r/cognitivetesting – po pravilima suba)
 - **Title:** `I built a free adaptive IQ test that explains every answer (no ads, no signup wall)`
 - **Body:** `I got tired of IQ tests that just hand you a number, so I built PALLAS: 15-question adaptive test across 5 skills (sequences, analogies, matrices, memory, speed), 10 levels, 1,500+ questions. After every answer you see the rule, and an AI Coach explains why the wrong choice was tempting. There is a daily puzzle and a streak if you want to train. It's a PWA, works on mobile, free, no ads, no e-mail needed to try the test. It's an estimated score for fun/self-development, not a clinical test. I'd love feedback on the question difficulty and the explanations.`
-- **Link:** `<DOMENA>/?utm_source=reddit`
+- **Link:** `pallasiq.com/?utm_source=reddit`
 
 ## Pravila
 

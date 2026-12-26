@@ -9,7 +9,7 @@ Uskladi s `templates/privacy.html` i stvarnim radom aplikacije.
 - **Is all of the user data collected by your app encrypted in transit?** → Yes (HTTPS only in production).
 - **Do you provide a way for users to request that their data is deleted?** → Yes.
   - In-app: Account → Delete my account (`/account`).
-  - Web: `https://<domena>/account` + e-mail (`CONTACT_EMAIL`).
+  - Web: `https://pallasiq.com/account` + e-mail (`CONTACT_EMAIL`).
 
 ### Data types
 
@@ -34,7 +34,7 @@ Napomene:
 ## Prije objave obavezno provjeri
 
 - [ ] `CONTACT_EMAIL` je stvarna adresa koja prima poštu.
-- [ ] `https://<domena>/privacy` i `https://<domena>/account` su javno dostupni.
+- [ ] `https://pallasiq.com/privacy` i `https://pallasiq.com/account` su javno dostupni.
 - [ ] Brisanje računa je testirano na produkciji (registriraj probni račun, obriši ga, provjeri da se ne može prijaviti).
 - [ ] Aplikacija ne tvrdi da je "certified/official IQ test" – u opisu i politici stoji da su
       rezultati za zabavu i osobni razvoj (u Opisu je to već navedeno).

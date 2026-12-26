@@ -28,16 +28,16 @@ Kratki operativni vodič: što je spremno u aplikaciji, kako mjeriti, koje kanal
 Link uvijek ide na landing s oznakom izvora, npr.:
 
 ```
-https://pallas-35de.onrender.com/?utm_source=tiktok
-https://pallas-35de.onrender.com/?utm_source=reddit&utm_campaign=launch
-https://pallas-35de.onrender.com/?utm_source=producthunt
-https://pallas-35de.onrender.com/?utm_source=youtube
-https://pallas-35de.onrender.com/?utm_source=instagram
-https://pallas-35de.onrender.com/?utm_source=hn
+https://pallasiq.com/?utm_source=tiktok
+https://pallasiq.com/?utm_source=reddit&utm_campaign=launch
+https://pallasiq.com/?utm_source=producthunt
+https://pallasiq.com/?utm_source=youtube
+https://pallasiq.com/?utm_source=instagram
+https://pallasiq.com/?utm_source=hn
 ```
 
-(Zamijeni domenu svojom kad je postaviš — vidi `docs/prelaunch.md`. `utm_source=play` tek kad
-izlazi Play verzija.)
+(Domena je `pallasiq.com`; kad je na Renderu postavljen `SITE_URL`, canonical/OG idu na nju.
+`utm_source=play` tek kad izlazi Play verzija.)
 
 Bez `utm_source` sustav upisuje domenu preporuke (npr. `reddit.com`, `t.co`) ili `direct`. Koristi jedan naziv po kanalu (malim slovima, bez razmaka) da izvještaj ostane čist.
 

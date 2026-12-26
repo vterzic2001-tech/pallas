@@ -1177,7 +1177,7 @@ def assetlinks():
 
 @app.route("/privacy")
 def privacy():
-    return render_template("privacy.html", contact_email=os.getenv("CONTACT_EMAIL", "support@pallas.app"))
+    return render_template("privacy.html", contact_email=os.getenv("CONTACT_EMAIL", "support@pallasiq.com"))
 
 
 @app.route("/account")
@@ -1190,7 +1190,7 @@ def account():
     return render_template(
         "account.html",
         email=u["email"],
-        contact_email=os.getenv("CONTACT_EMAIL", "support@pallas.app"),
+        contact_email=os.getenv("CONTACT_EMAIL", "support@pallasiq.com"),
         plan=_plan_info(session["user_id"]),
         pro_interested=storage.is_pro_interested(session["user_id"]),
         pro_price=_pro_price(),

@@ -8,9 +8,9 @@ i `docs/play-listing.md`.
 
 | Varijabla | Vrijednost | Zašto |
 |---|---|---|
-| `SITE_URL` | `https://<tvoja-domena>` (ili prazno dok nema domene) | canonical/OG/sitemap/assetlinks linkovi |
+| `SITE_URL` | `https://pallasiq.com` | canonical/OG/sitemap/assetlinks linkovi |
 | `ADMIN_EMAILS` | tvoj e-mail (zarezom odvojeni za više) | `/admin` dashboard i `/api/admin/stats` |
-| `CONTACT_EMAIL` | e-mail za privatnost/brisanje računa | prikazuje se u `/privacy` i `/account` |
+| `CONTACT_EMAIL` | npr. `support@pallasiq.com` (Cloudflare Email Routing → tvoj inbox) | prikazuje se u `/privacy` i `/account` |
 | `DEEPSEEK_API_KEY` | tvoj ključ | AI objašnjenja i AI Coach |
 | `BILLING_ENABLED` | **ne postavljati** (default 0) | sve otvoreno, nema Pro ponuda do Play Billinga |
 | `ADSENSE_CLIENT` / `ADSENSE_SLOT_INLINE` / `ADSENSE_SLOT_BANNER` | ne postavljati | nema oglasa |
@@ -20,20 +20,24 @@ Nakon spremanja varijabli Render radi redeploy (~1 min).
 
 ## 2. Custom domena (preporučeno prije prometa)
 
-1. Render → servis → Settings → Custom Domains → dodaj npr. `pallas.app` i `www.pallas.app`
-   (ili svoju domenu), pa kod registrara postavi DNS zapise kako Render kaže; HTTPS certifikat
-   Render izdaje automatski.
-2. Render → Environment → `SITE_URL=https://pallas.app`.
-3. Provjeri:
-   - `https://pallas.app/` → canonical, `og:url`, `og:image` imaju novu domenu,
-   - `https://pallas.app/sitemap.xml` i `robots.txt` → svi URL-ovi na novoj domeni,
-   - `https://pallas.app/health` → `{"status":"ok"}`.
+Domena je kupljena na Cloudflareu: **`pallasiq.com`**.
+
+1. Render → servis → Settings → Custom Domains → dodaj `pallasiq.com` i `www.pallasiq.com`;
+   Render prikaže DNS zapise.
+2. Cloudflare → Websites → `pallasiq.com` → DNS → Records: upiši zapise koje Render pokaže
+   (A za `@`, CNAME za `www` → `pallas-35de.onrender.com`), Proxy status **DNS only** (sivi oblak)
+   dok Render ne izda certifikat; HTTPS Render izdaje automatski.
+3. Render → Environment → `SITE_URL=https://pallasiq.com` (+ `CONTACT_EMAIL`).
+4. Provjeri:
+   - `https://pallasiq.com/` → canonical, `og:url`, `og:image` imaju novu domenu,
+   - `https://pallasiq.com/sitemap.xml` i `robots.txt` → svi URL-ovi na novoj domeni,
+   - `https://pallasiq.com/health` → `{"status":"ok"}`.
 4. Za Play kasnije: `android/twa-manifest.json` (`host`, `iconUrl`, `maskableIconUrl`,
    `webManifestUrl`, `fullScopeUrl`) i `docs/play-listing.md` (Privacy/Account deletion URL)
    trebaju novu domenu. Zato je lakše odlučiti o domeni **prije** prvog TWA builda.
 
-Bez domene možeš krenuti s `https://pallas-35de.onrender.com` — sve radi, samo su linkovi
-ružniji za dijeljenje i kasnije mijenjaš host u TWA manifestu.
+Stari `https://pallas-35de.onrender.com` ostaje raditi (Render ga ne gasi), pa postojeći linkovi
+ne pucaju; novi linkovi u videima idu na `https://pallasiq.com`.
 
 ## 3. Provjera prije prometa (5 min)
 
@@ -52,7 +56,7 @@ ružniji za dijeljenje i kasnije mijenjaš host u TWA manifestu.
 Brza automatska provjera s lokalnog stroja (PowerShell, zamijeni domenu po želji):
 
 ```powershell
-$b = "https://pallas-35de.onrender.com"
+$b = "https://pallasiq.com"
 foreach ($p in "/", "/privacy", "/pro", "/practice", "/login", "/register", "/robots.txt", "/sitemap.xml", "/health") {
   $r = Invoke-WebRequest ($b + $p) -UseBasicParsing -TimeoutSec 30
   "{0} {1}" -f $r.StatusCode, $p
@@ -77,13 +81,13 @@ foreach ($p in "/", "/privacy", "/pro", "/practice", "/login", "/register", "/ro
 
 | Kanal | Link |
 |---|---|
-| TikTok | `https://<domena>/?utm_source=tiktok` |
-| Instagram Reels | `https://<domena>/?utm_source=instagram` |
-| YouTube Shorts | `https://<domena>/?utm_source=youtube` |
-| Reddit | `https://<domena>/?utm_source=reddit` |
-| Product Hunt | `https://<domena>/?utm_source=producthunt` |
-| Show HN | `https://<domena>/?utm_source=hn` |
-| SEO stranica (npr. matrice) | `https://<domena>/practice/matrix-reasoning?utm_source=tiktok` |
+| TikTok | `https://pallasiq.com/?utm_source=tiktok` |
+| Instagram Reels | `https://pallasiq.com/?utm_source=instagram` |
+| YouTube Shorts | `https://pallasiq.com/?utm_source=youtube` |
+| Reddit | `https://pallasiq.com/?utm_source=reddit` |
+| Product Hunt | `https://pallasiq.com/?utm_source=producthunt` |
+| Show HN | `https://pallasiq.com/?utm_source=hn` |
+| SEO stranica (npr. matrice) | `https://pallasiq.com/practice/matrix-reasoning?utm_source=tiktok` |
 
 ## 6. Redoslijed na dan puštanja
 
