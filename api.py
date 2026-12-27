@@ -8,6 +8,7 @@ import time
 import hashlib
 import threading
 import urllib.request
+import urllib.error
 from functools import wraps
 from urllib.parse import urlparse
 from dotenv import load_dotenv
@@ -344,6 +345,13 @@ def _send_email(to_email, subject, text):
             with urllib.request.urlopen(req, timeout=15) as resp:
                 print(f"[MAIL] resend to {to_email}: HTTP {resp.status}")
                 return True, "resend"
+        except urllib.error.HTTPError as e:
+            try:
+                body = e.read().decode("utf-8", "replace")[:400]
+            except Exception:
+                body = ""
+            print(f"[MAIL] resend failed to {to_email}: HTTP {e.code} {body}")
+            return False, f"resend_error:{e.code}:{body}"
         except Exception as e:
             print(f"[MAIL] resend failed to {to_email}: {e}")
             return False, f"resend_error:{e}"
