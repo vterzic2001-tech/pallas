@@ -45,6 +45,10 @@
         <a href="/" class="inline-block bg-pink-500 hover:bg-pink-600 text-white font-extrabold text-lg px-8 py-4 rounded-2xl shadow-lg shadow-pink-500/30 transition-colors">Open PALLAS</a>
         <p class="mt-4 text-sm text-gray-500 font-medium">New here? <a href="/register" class="text-pink-500 font-bold hover:underline">Take the free IQ test →</a></p>
         {% endif %}
+        <div id="inappBox" style="display:none" class="mt-6">
+            <a id="openChromeBtn" href="#" style="display:inline-block; background:#fff; color:#ec4899; border:2px solid #ec4899; font-weight:800; font-size:1.05rem; padding:14px 28px; border-radius:1rem;">Open in Chrome</a>
+            <p id="inappHint" class="mt-3 text-sm text-gray-500 font-medium"></p>
+        </div>
     </div>
 
     {% if not play_url %}
@@ -79,5 +83,28 @@
         <a href="/privacy" class="hover:text-pink-500">Privacy</a>
     </div>
 </footer>
+<script>
+(function () {
+    var ua = navigator.userAgent || '';
+    var isAndroid = /Android/i.test(ua);
+    var isIOS = /iPhone|iPad|iPod/i.test(ua);
+    var inApp = /(TikTok|Musical_ly|BytedanceWebview|Trill|FBAN|FBAV|Instagram|Messenger|Line\/|Snapchat|Viber|Twitter)/i.test(ua) || (isAndroid && /; wv\)/i.test(ua));
+    var box = document.getElementById('inappBox');
+    if (!box || !inApp) return;
+    var btn = document.getElementById('openChromeBtn');
+    var hint = document.getElementById('inappHint');
+    var url = location.href;
+    if (isAndroid) {
+        var rest = url.replace(/^https?:\/\//, '');
+        btn.href = 'intent://' + rest + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
+        hint.textContent = 'This in-app browser can\u2019t add PALLAS to your home screen. If the button does nothing, tap \u22ef (top right) \u2192 Open in browser.';
+        box.style.display = 'block';
+    } else if (isIOS) {
+        btn.href = 'googlechromes://' + url.replace(/^https?:\/\//, '');
+        hint.textContent = 'This in-app browser can\u2019t add PALLAS to your home screen. If nothing happens, tap \u22ef \u2192 Open in browser (Safari).';
+        box.style.display = 'block';
+    }
+})();
+</script>
 </body>
 </html>
