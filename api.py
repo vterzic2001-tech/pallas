@@ -1340,6 +1340,21 @@ def api_admin_mail_test():
     return jsonify({"ok": ok, "info": info, "to": to})
 
 
+@app.route("/api/admin/reset-stats", methods=["POST"])
+@login_required
+def api_admin_reset_stats():
+    """Admin maintenance: obrisi agregirane posjete landinga (landing_views)."""
+    if not _is_admin():
+        abort(404)
+    data = request.get_json(silent=True) or request.form
+    confirm = (data.get("confirm") or request.args.get("confirm") or "").strip().upper()
+    if confirm != "RESET":
+        return jsonify({"error": 'Send {"confirm": "RESET"} to confirm.'}), 400
+    removed = storage.reset_landing_stats()
+    print(f"[ADMIN] reset-stats: removed {removed} landing views")
+    return jsonify({"ok": True, "removed": removed})
+
+
 @app.route("/api/admin/purge-users", methods=["POST"])
 @login_required
 def api_admin_purge_users():

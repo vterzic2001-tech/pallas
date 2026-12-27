@@ -1209,6 +1209,13 @@ def delete_user(user_id):
         c.execute("DELETE FROM users WHERE id = ?", (user_id,))
 
 
+def reset_landing_stats():
+    """Obrisi agregirane posjete landinga (landing_views) da promet krene od nule. Vraca broj obrisanih redova."""
+    with get_conn() as c:
+        cur = c.execute("DELETE FROM landing_views")
+        return cur.rowcount or 0
+
+
 def purge_users_except(keep_emails):
     """Obrisi sve korisnike osim onih s e-mailom u keep_emails (lowercase) i sve njihove podatke.
     Banka pitanja, landing_views i app_meta ostaju. Vraca broj obrisanih korisnika."""
