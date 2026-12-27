@@ -315,6 +315,11 @@ def get_user_by_id(uid):
         r = c.execute("SELECT * FROM users WHERE id = ?", (uid,)).fetchone()
     return dict(r) if r else None
 
+
+def set_password(user_id, password_hash):
+    with get_conn() as c:
+        c.execute("UPDATE users SET password_hash = ? WHERE id = ?", (password_hash, user_id))
+
 def save_task(user_id, task):
     with get_conn() as c:
         cur = c.execute("INSERT INTO zadaci (user_id, category_slug, difficulty, stem, options_json, correct_index, rule, derivation, why_wrong_json, grid_json) VALUES (?,?,?,?,?,?,?,?,?,?)",

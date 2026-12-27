@@ -5,12 +5,16 @@ import re
 import secrets
 import sqlite3
 import time
+import hashlib
+import threading
+import urllib.request
 from functools import wraps
 from urllib.parse import urlparse
 from dotenv import load_dotenv
 from flask import Flask, abort, jsonify, redirect, render_template, request, send_file, session, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
+from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 load_dotenv()
 
 import storage
@@ -272,7 +276,7 @@ def register():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-    if request.method == "GET": return render_template("login.html")
+    if request.method == "GET": return render_template("login.html", reset_done=("reset" in request.args))
     data = request.get_json(silent=True) or request.form
     email = (data.get("email") or "").strip().lower()
     password = data.get("password") or ""
@@ -280,6 +284,164 @@ def login():
     if not user or not check_password_hash(user["password_hash"], password): return jsonify({"error": "Invalid credentials"}), 401
     session["user_id"] = user["id"]
     return jsonify({"ok": True})
+
+
+# ---------- password reset (forgot password) ----------
+_pw_reset_last = {}
+_pw_reset_lock = threading.Lock()
+
+def _pw_max_age():
+    try:
+        return max(300, int(os.getenv("PW_RESET_MAX_AGE", "3600")))
+    except ValueError:
+        return 3600
+
+def _pw_serializer():
+    return URLSafeTimedSerializer(app.secret_key, salt="pallas-pw-reset")
+
+def _pw_fragment(user):
+    return hashlib.sha256((user["password_hash"] or "").encode("utf-8")).hexdigest()[:16]
+
+def _make_reset_token(user):
+    return _pw_serializer().dumps({"uid": user["id"], "f": _pw_fragment(user)})
+
+def _check_reset_token(token):
+    """Vrati (user, None) ili (None, 'expired'|'invalid'). Token vrijedi nakon promjene lozinke? Ne - fragment hash-a ga ponistava."""
+    try:
+        data = _pw_serializer().loads(token, max_age=_pw_max_age())
+    except SignatureExpired:
+        return None, "expired"
+    except BadSignature:
+        return None, "invalid"
+    if not isinstance(data, dict):
+        return None, "invalid"
+    user = storage.get_user_by_id(data.get("uid"))
+    if not user or _pw_fragment(user) != data.get("f"):
+        return None, "invalid"
+    return user, None
+
+def _pw_reset_allowed(email):
+    now = time.time()
+    with _pw_reset_lock:
+        last = _pw_reset_last.get(email, 0)
+        if now - last < 60:
+            return False
+        _pw_reset_last[email] = now
+        return True
+
+def _send_email(to_email, subject, text):
+    """Salje e-mail preko Resend API (RESEND_API_KEY) ili SMTP (SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASSWORD/SMTP_FROM).
+    Vraca (ok, info). Bez konfiguracije vraca (False, 'not_configured')."""
+    key = (os.getenv("RESEND_API_KEY") or "").strip()
+    sender = (os.getenv("MAIL_FROM") or "PALLAS <noreply@pallasiq.com>").strip()
+    if key:
+        try:
+            payload = json.dumps({"from": sender, "to": [to_email], "subject": subject, "text": text}).encode("utf-8")
+            req = urllib.request.Request(
+                "https://api.resend.com/emails", data=payload, method="POST",
+                headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                print(f"[MAIL] resend to {to_email}: HTTP {resp.status}")
+                return True, "resend"
+        except Exception as e:
+            print(f"[MAIL] resend failed to {to_email}: {e}")
+            return False, f"resend_error:{e}"
+    host = (os.getenv("SMTP_HOST") or "").strip()
+    if host:
+        try:
+            import smtplib
+            from email.message import EmailMessage
+            from email.utils import parseaddr
+            msg = EmailMessage()
+            msg["Subject"] = subject
+            msg["From"] = sender
+            msg["To"] = to_email
+            msg.set_content(text)
+            port = int(os.getenv("SMTP_PORT", "587") or 587)
+            from_addr = parseaddr(sender)[1] or sender
+            with smtplib.SMTP(host, port, timeout=15) as s:
+                if os.getenv("SMTP_STARTTLS", "1") != "0":
+                    try:
+                        s.starttls()
+                    except Exception:
+                        pass
+                user = os.getenv("SMTP_USER") or ""
+                if user:
+                    s.login(user, os.getenv("SMTP_PASSWORD") or "")
+                s.send_message(msg, from_addr=from_addr, to_addrs=[to_email])
+            print(f"[MAIL] smtp to {to_email}")
+            return True, "smtp"
+        except Exception as e:
+            print(f"[MAIL] smtp failed to {to_email}: {e}")
+            return False, f"smtp_error:{e}"
+    return False, "not_configured"
+
+
+def _mail_contact():
+    return os.getenv("CONTACT_EMAIL", "support@pallasiq.com")
+
+
+@app.route("/forgot", methods=["GET", "POST"])
+def forgot_password():
+    generic = "If an account exists for that email, we've sent a password reset link. Check your inbox (and spam)."
+    if request.method == "GET":
+        return render_template("forgot.html", contact_email=_mail_contact())
+    data = request.get_json(silent=True) or request.form
+    email = (data.get("email") or "").strip().lower()
+    if email:
+        user = storage.get_user_by_email(email)
+        # rate limit i za postojece i za nepostojece e-mailove (isti odgovor, bez otkrivanja)
+        if user and _pw_reset_allowed(email):
+            token = _make_reset_token(user)
+            link = _site_url() + "/reset/" + token
+            text = (
+                "Hi,\n\n"
+                "We received a request to reset your PALLAS password. Open this link within 1 hour to choose a new one:\n\n"
+                f"{link}\n\n"
+                "If you didn't request this, you can ignore this email — your password stays unchanged.\n\n"
+                "— PALLAS\n"
+            )
+            ok, info = _send_email(user["email"], "Reset your PALLAS password", text)
+            if not ok:
+                # bez konfiguriranog slanja: link je u server logu (Render Logs), korisnik onda pise supportu
+                print(f"[PASSWORD RESET] mail not sent ({info}); reset link for {email}: {link}")
+        elif not user:
+            _pw_reset_allowed(email)  # ne otkrivaj postoji li racun
+    if request.is_json:
+        return jsonify({"ok": True, "message": generic})
+    return render_template("forgot.html", message=generic, contact_email=_mail_contact())
+
+
+@app.route("/reset/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    user, err = _check_reset_token(token)
+    if not user:
+        msg = "This reset link is invalid or has expired. Please request a new one."
+        if request.is_json:
+            return jsonify({"error": "invalid_token", "message": msg}), 400
+        return render_template("reset.html", invalid=True, message=msg, contact_email=_mail_contact()), 400
+    if request.method == "GET":
+        return render_template("reset.html", invalid=False, token=token)
+    data = request.get_json(silent=True) or request.form
+    pw = data.get("password") or ""
+    pw2 = data.get("password2")
+    if pw2 is None:
+        pw2 = pw
+    if len(pw) < 6:
+        emsg = "Password must be at least 6 characters."
+        if request.is_json:
+            return jsonify({"error": emsg}), 400
+        return render_template("reset.html", invalid=False, token=token, error=emsg), 400
+    if pw != pw2:
+        emsg = "Passwords do not match."
+        if request.is_json:
+            return jsonify({"error": emsg}), 400
+        return render_template("reset.html", invalid=False, token=token, error=emsg), 400
+    storage.set_password(user["id"], generate_password_hash(pw))
+    if request.is_json:
+        return jsonify({"ok": True})
+    return redirect(url_for("login") + "?reset=1")
 
 @app.route("/logout")
 def logout():
