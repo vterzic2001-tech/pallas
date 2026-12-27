@@ -1295,6 +1295,37 @@ def admin_dashboard():
     return render_template("admin.html", s=stats, site_url=_site_url())
 
 
+@app.route("/api/admin/mail-status")
+@login_required
+def api_admin_mail_status():
+    """Admin dijagnostika: je li slanje e-mailova konfigurirano."""
+    if not _is_admin():
+        return jsonify({"error": "Not found"}), 404
+    key = (os.getenv("RESEND_API_KEY") or "").strip()
+    host = (os.getenv("SMTP_HOST") or "").strip()
+    return jsonify({
+        "resend_configured": bool(key),
+        "resend_key_prefix": (key[:3] + "...") if key else "",
+        "smtp_configured": bool(host),
+        "mail_from": (os.getenv("MAIL_FROM") or "PALLAS <noreply@pallasiq.com>").strip(),
+        "pw_reset_max_age_s": _pw_max_age(),
+    })
+
+
+@app.route("/api/admin/mail-test")
+@login_required
+def api_admin_mail_test():
+    """Admin: posalji probni e-mail (?to=adresa) i vrati rezultat slanja."""
+    if not _is_admin():
+        return jsonify({"error": "Not found"}), 404
+    to = (request.args.get("to") or "").strip().lower()
+    if not to or "@" not in to:
+        return jsonify({"error": "Pass ?to=email"}), 400
+    ok, info = _send_email(to, "PALLAS test email",
+                           "This is a test email from your PALLAS server. If you received it, password reset emails work too.")
+    return jsonify({"ok": ok, "info": info, "to": to})
+
+
 @app.route("/api/admin/backup")
 @login_required
 def api_admin_backup():
