@@ -176,7 +176,7 @@ mix(END + 0.05, sine(1046.50, 1.1, attack=0.003, decay=0.85, harm=((2, 0.15),)),
 
 # ---------------- VOICE (TTS) ----------------
 VOICE_GAIN = 0.62
-for fname, start in (("vo1r.wav", 0.06), ("vo2r.wav", 2.02), ("vo3r.wav", REVEAL + 0.10), ("vo4r.wav", END + 0.12)):
+for fname, start in (("d1r.wav", 0.05), ("d2r.wav", 2.30), ("d3r.wav", REVEAL + 0.12), ("d4r.wav", END + 0.12)):
     p = os.path.join(HERE, fname)
     if os.path.exists(p):
         v = read_wav_mono(p)

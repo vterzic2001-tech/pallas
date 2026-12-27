@@ -23,8 +23,8 @@ v1 je imala uvodni tekst ~2,6 s prije pitanja: na plaćenoj promociji 11K pregle
 - **Frame 0 (odmah, bez uvodnog ekrana):** `Only 1 in 5 gets this.` + `WHAT COMES NEXT?` +
   `13, 20, 27, 34, 41, ?` + opcije A 47 / B 48 / C 46 / D 45 + brojač 7 s.
 - **Brojač:** 7 s, ring se vrti od prve sekunde.
-- **Glas (TTS, Zira):** 0,0 s „Only one in five gets this.", 2,0 s „What comes next?",
-  7,1 s „Forty-eight! Add seven, every time.", 11,3 s „Comment your answer!"
+- **Glas (TTS, Microsoft David, pitch −10 % — dublji glas uz bradati avatar):** 0,05 s „Only one in five gets this.", 2,3 s „What comes next?",
+  7,1 s „Forty-eight! Add seven, every time.", 11,3 s „Comment your answer!" (skripta: `promo/tts-video-2.ps1`)
 - **Reveal (7,0 s):** `48` + `The rule: +7 every time` + zeleni B 48; 8,3 s opcije nestaju;
   8,6 s kartica THE RULE.
 - **End card (11,2 s):** `Did you get it? 48 / Comment your answer 👇` + PALLAS +
