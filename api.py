@@ -1340,6 +1340,25 @@ def api_admin_mail_test():
     return jsonify({"ok": ok, "info": info, "to": to})
 
 
+@app.route("/api/admin/purge-users", methods=["POST"])
+@login_required
+def api_admin_purge_users():
+    """Admin maintenance: obrisi SVE korisnike osim admina (ADMIN_EMAILS) i trenutno prijavljenog admina."""
+    if not _is_admin():
+        abort(404)
+    data = request.get_json(silent=True) or request.form
+    confirm = (data.get("confirm") or request.args.get("confirm") or "").strip().upper()
+    if confirm != "DELETE":
+        return jsonify({"error": 'Send {"confirm": "DELETE"} to confirm.'}), 400
+    keep = sorted(_admin_emails())
+    me = storage.get_user_by_id(session["user_id"])
+    if me and me["email"].strip().lower() not in keep:
+        keep.append(me["email"].strip().lower())
+    removed = storage.purge_users_except(keep)
+    print(f"[ADMIN] purge-users: removed {removed}, kept {keep}")
+    return jsonify({"ok": True, "removed": removed, "kept": keep})
+
+
 @app.route("/api/admin/backup")
 @login_required
 def api_admin_backup():

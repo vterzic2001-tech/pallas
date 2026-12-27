@@ -208,6 +208,24 @@
         </section>
     </div>
 
+    <section class="bg-white rounded-3xl p-6 border border-red-100 shadow-sm">
+        <h2 class="text-lg font-extrabold text-gray-900">Maintenance</h2>
+        <p class="mt-1 text-sm text-gray-600 font-medium">Delete all user accounts and their data, except admin accounts (<code>ADMIN_EMAILS</code>). Question bank and landing stats stay. Cannot be undone — download a <a href="/api/admin/backup" class="text-pink-500 font-bold hover:underline">backup</a> first.</p>
+        <button onclick="purgeUsers()" class="mt-3 bg-red-500 hover:bg-red-600 text-white font-bold px-4 py-2.5 rounded-xl transition-colors">Delete all users except admins</button>
+        <span id="purge-result" class="ml-3 text-sm font-bold text-gray-600"></span>
+    </section>
+    <script>
+        async function purgeUsers() {
+            if (!confirm('Delete ALL users except admins? This cannot be undone.')) return;
+            const typed = prompt('Type DELETE to confirm');
+            if (typed !== 'DELETE') return;
+            const r = await fetch('/api/admin/purge-users', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ confirm: 'DELETE' }) });
+            const d = await r.json().catch(() => ({}));
+            document.getElementById('purge-result').textContent = r.ok ? ('Removed ' + d.removed + ' users. Kept: ' + (d.kept || []).join(', ')) : ('Error: ' + (d.error || r.status));
+            if (r.ok) setTimeout(() => location.reload(), 1500);
+        }
+    </script>
+
     <section class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
         <h2 class="text-lg font-extrabold text-gray-900">Kako čitati ove brojke</h2>
         <div class="mt-3 grid md:grid-cols-3 gap-4 text-sm font-medium text-gray-600">
