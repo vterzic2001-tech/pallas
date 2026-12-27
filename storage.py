@@ -7,6 +7,8 @@ import time
 
 DB_PATH = os.getenv("DB_PATH", "output/pallas.db")
 
+ALL_CATEGORIES = ["sequences", "analogies", "matrices", "working_memory", "processing_speed"]
+
 
 def _backup_dir():
     return os.path.join(os.path.dirname(os.path.abspath(DB_PATH)), "backups")
@@ -187,6 +189,7 @@ def init_db():
                 starting_level INTEGER NOT NULL,
                 current_level INTEGER NOT NULL,
                 is_calibrated INTEGER DEFAULT 0,
+                after_attempt_id INTEGER DEFAULT 0,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
             CREATE TABLE IF NOT EXISTS test_runs (
@@ -229,7 +232,7 @@ def init_db():
             "pokusaji": {"time_ms": "INTEGER", "explanation": "TEXT"},
             "iq_tests": {"task_ids_json": "TEXT", "user_answers_json": "TEXT", "share_token": "TEXT"},
             "question_bank": {"derivation": "TEXT", "why_wrong_json": "TEXT", "grid_json": "TEXT", "times_served": "INTEGER DEFAULT 0"},
-            "calibration_log": {"starting_level": "INTEGER", "current_level": "INTEGER", "is_calibrated": "INTEGER DEFAULT 0"},
+            "calibration_log": {"starting_level": "INTEGER", "current_level": "INTEGER", "is_calibrated": "INTEGER DEFAULT 0", "after_attempt_id": "INTEGER DEFAULT 0"},
             "test_runs": {"score": "INTEGER DEFAULT 0", "time_ms": "INTEGER DEFAULT 0", "finished_at": "TIMESTAMP"},
             "test_run_tasks": {"user_index": "INTEGER", "is_correct": "INTEGER", "time_ms": "INTEGER", "answered_at": "TIMESTAMP"},
             "level_mastery": {"announced": "INTEGER DEFAULT 0"},
@@ -420,25 +423,26 @@ def get_days_practiced(user_id):
     return r["d"] if r and r["d"] else 0
 
 def get_adaptive_difficulty(user_id, category):
-    """FER logika: pad samo ako su 3 netočna NA ISTOJ RAZINI."""
+    """FER logika: pad samo ako su 3 netocna NA ISTOJ RAZINI.
+    Postuje zadnju kalibraciju / rucno odabranu razinu: gledaju se samo pokusaji nakon nje."""
     with get_conn() as c:
+        cal = c.execute(
+            "SELECT current_level, after_attempt_id FROM calibration_log WHERE user_id = ? AND category_slug = ? AND is_calibrated = 1 ORDER BY id DESC LIMIT 1",
+            (user_id, category)
+        ).fetchone()
+        after_id = (cal["after_attempt_id"] or 0) if cal else 0
         rows = c.execute(
-            "SELECT difficulty, is_correct FROM pokusaji WHERE user_id = ? AND category_slug = ? ORDER BY id DESC LIMIT 5",
-            (user_id, category)
+            "SELECT difficulty, is_correct FROM pokusaji WHERE user_id = ? AND category_slug = ? AND id > ? ORDER BY id DESC LIMIT 5",
+            (user_id, category, after_id)
         ).fetchall()
-
         max_row = c.execute(
-            "SELECT MAX(difficulty) as max_lvl FROM pokusaji WHERE user_id = ? AND category_slug = ?",
-            (user_id, category)
+            "SELECT MAX(difficulty) as max_lvl FROM pokusaji WHERE user_id = ? AND category_slug = ? AND id > ?",
+            (user_id, category, after_id)
         ).fetchone()
 
     if not rows:
-        # Ako nema prakse, provjeri baseline iz testa
-        baseline = c.execute(
-            "SELECT current_level FROM calibration_log WHERE user_id = ? AND category_slug = ? AND is_calibrated = 1 ORDER BY id DESC LIMIT 1",
-            (user_id, category)
-        ).fetchone()
-        return baseline["current_level"] if baseline else 1
+        # Nema prakse nakon zadnje kalibracije -> baseline iz nje (ili 1)
+        return cal["current_level"] if cal else 1
 
     max_level = max_row["max_lvl"] if max_row and max_row["max_lvl"] else 1
     current_diff = rows[0]["difficulty"]
@@ -853,7 +857,7 @@ def get_all_calibrations(user_id):
     Ako kategorija nema kalibraciju, vraća level=None, calibrated=False."""
     with get_conn() as c:
         result = {}
-        for cat in ["sequences", "analogies", "matrices"]:
+        for cat in ALL_CATEGORIES:
             r = c.execute(
                 "SELECT * FROM calibration_log WHERE user_id = ? AND category_slug = ? ORDER BY id DESC LIMIT 1",
                 (user_id, cat)
@@ -872,13 +876,35 @@ def get_all_calibrations(user_id):
                 }
     return result
 
+def _max_attempt_id(c, user_id, category):
+    r = c.execute(
+        "SELECT COALESCE(MAX(id), 0) AS m FROM pokusaji WHERE user_id = ? AND category_slug = ?",
+        (user_id, category)
+    ).fetchone()
+    return int(r["m"] or 0) if r else 0
+
+
+def set_level_all(user_id, level):
+    """Rucno odabrana razina (Choose Practice Level) vrijedi za SVIH 5 kategorija.
+    Brise nezavrsene kalibracije i upisuje calibrated baseline za svaku kategoriju."""
+    level = max(1, min(10, int(level)))
+    with get_conn() as c:
+        c.execute("DELETE FROM calibration_log WHERE user_id = ? AND is_calibrated = 0", (user_id,))
+        for cat in ALL_CATEGORIES:
+            c.execute(
+                "INSERT INTO calibration_log (user_id, category_slug, starting_level, current_level, is_calibrated, after_attempt_id) VALUES (?, ?, ?, ?, 1, ?)",
+                (user_id, cat, level, level, _max_attempt_id(c, user_id, cat))
+            )
+    return level
+
+
 def start_calibration_clean(user_id, category, starting_level):
     """Brise SVE nezavrsene kalibracije i zapocinje novu za kategoriju."""
     with get_conn() as c:
         c.execute("DELETE FROM calibration_log WHERE user_id = ? AND is_calibrated = 0", (user_id,))
         c.execute(
-            "INSERT INTO calibration_log (user_id, category_slug, starting_level, current_level, is_calibrated) VALUES (?, ?, ?, ?, 0)",
-            (user_id, category, starting_level, starting_level)
+            "INSERT INTO calibration_log (user_id, category_slug, starting_level, current_level, is_calibrated, after_attempt_id) VALUES (?, ?, ?, ?, 0, ?)",
+            (user_id, category, starting_level, starting_level, _max_attempt_id(c, user_id, category))
         )
 
 

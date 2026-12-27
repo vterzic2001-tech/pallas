@@ -1053,10 +1053,25 @@ def api_calibration_start():
     category = data.get("category", "sequences")
     starting_level = int(data.get("starting_level", 5))
     starting_level = max(1, min(10, starting_level))
-    if category not in ("sequences", "analogies", "matrices"):
+    if category not in storage.ALL_CATEGORIES:
         return jsonify({"error": "Invalid category"}), 400
     storage.start_calibration_clean(session["user_id"], category, starting_level)
     return jsonify({"ok": True, "category": category, "starting_level": starting_level})
+
+
+@app.route("/api/practice/level", methods=["POST"])
+@login_required
+def api_practice_level():
+    """Rucni odabir razine (Choose Practice Level): vrijedi za svih 5 kategorija."""
+    data = request.get_json(silent=True) or {}
+    try:
+        level = int(data.get("level"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Invalid level"}), 400
+    if not (1 <= level <= 10):
+        return jsonify({"error": "Level must be 1-10"}), 400
+    level = storage.set_level_all(session["user_id"], level)
+    return jsonify({"ok": True, "level": level, "levels": {cat: level for cat in storage.ALL_CATEGORIES}})
 
 @app.route("/api/calibration/status")
 @login_required

@@ -199,7 +199,7 @@
                     </div>
 
                     <button x-show="lastCat" @click="continueLastPractice()" class="w-full bg-white border-2 border-pink-500 text-pink-600 py-3 rounded-2xl font-bold hover:bg-pink-50 transition-colors">▶ Continue: <span x-text="getCategoryName(lastCat)"></span></button>
-                    <button @click="view = 'train'; category = 'sequences'; mode = 'practice'; nextTask();" class="w-full bg-white border-2 border-gray-200 text-gray-700 py-3 rounded-2xl font-bold hover:bg-gray-50 transition-colors">Choose Manually</button>
+                    <button @click="view = 'practice_setup'" class="w-full bg-white border-2 border-gray-200 text-gray-700 py-3 rounded-2xl font-bold hover:bg-gray-50 transition-colors">Choose Manually</button>
                 </div>
             </template>
 
@@ -245,7 +245,7 @@
             <div class="text-center mb-2">
                 <img src="/static/avatars/male_think.jpg" class="w-20 h-20 rounded-full object-cover border-4 border-pink-100 shadow-md mx-auto mb-3">
                 <h2 class="text-2xl font-extrabold text-gray-800">Choose Practice Level</h2>
-                <p class="text-sm text-gray-500 mt-1">Which difficulty would you like to start with?</p>
+                <p class="text-sm text-gray-500 mt-1">Which difficulty would you like to start with? Applies to all 5 skills.</p>
             </div>
 
             <div class="grid grid-cols-5 gap-2">
@@ -259,7 +259,7 @@
                 </template>
             </div>
 
-            <button @click="view = 'welcome'" class="w-full text-gray-400 font-bold hover:text-gray-600 text-sm py-2">
+            <button @click="view = hasBaseline ? 'dashboard' : 'welcome'" class="w-full text-gray-400 font-bold hover:text-gray-600 text-sm py-2">
                 ← Back
             </button>
         </div>
@@ -1320,9 +1320,30 @@ function pallasApp() {
             await this.nextTask();
         },
 
-        startFromLevel() {
-            console.log('[CALIBRATION] startFromLevel called, level=' + this.setupLevel);
-            this.startCategoryCalibration('sequences');
+        async startFromLevel() {
+            // Rucno odabrana razina (Choose Practice Level) vrijedi za svih 5 kategorija.
+            try {
+                const r = await fetch('/api/practice/level', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ level: this.setupLevel })
+                });
+                if (!r.ok) {
+                    const err = await r.json().catch(() => ({}));
+                    alert('Could not set level: ' + (err.error || r.status));
+                    return;
+                }
+            } catch (e) {
+                alert('Network error: ' + e.message);
+                return;
+            }
+            this.pendingCalibrationModal = false;
+            this.showCalibrationModal = false;
+            this.mode = 'practice';
+            this.view = 'train';
+            this.category = this.lastCat || 'sequences';
+            await this.refreshProgress();
+            await this.nextTask();
         },
 
         async startCategoryCalibration(category) {
@@ -1418,7 +1439,7 @@ function pallasApp() {
                     <p class="text-sm text-gray-500 mt-3">Calibrate next category:</p>
                     <div class="space-y-2 mt-2">
                         <template x-for="cat in calibrationModalInfo.remaining" :key="cat">
-                            <button @click="continueCalibration(cat)" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold capitalize transition-colors" x-text="cat"></button>
+                            <button @click="continueCalibration(cat)" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-2xl font-bold capitalize transition-colors" x-text="getCategoryName(cat)"></button>
                         </template>
                     </div>
                     
@@ -1434,7 +1455,7 @@ function pallasApp() {
                     <div class="space-y-2 mt-3 text-left">
                         <template x-for="(info, cat) in calibrationStatus" :key="cat">
                             <div class="flex justify-between p-3 bg-gray-50 rounded-xl">
-                                <span class="capitalize font-bold text-gray-700" x-text="cat"></span>
+                                <span class="capitalize font-bold text-gray-700" x-text="getCategoryName(cat)"></span>
                                 <span class="text-pink-500 font-bold" x-text="'Level ' + info.level"></span>
                             </div>
                         </template>
