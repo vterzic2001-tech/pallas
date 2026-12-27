@@ -7,6 +7,14 @@ koristi `/get` (npr. `https://pallasiq.com/get?utm_source=tiktok`) — pokazuje 
 listing živ, inače uputu za dodavanje na početni ekran. Snimaj ekran telefona ili glasovni audio
 + snimka ekrana.
 
+**Cover (naslovna slika) — uvijek pitanje, nikad rješenje.** TikTok/Reels/Shorts cover se bira
+zasebno pri objavi (TikTok Studio → Posts → olovka → Cover → Upload). Ako se ne postavi, platforma
+često uzme kadar s najviše pokreta ili zadnji kadar — a to je kod kviz-videa upravo odgovor.
+Za Video 1 je gotov cover `promo/tiktok-video-1-cover.png` (1080×1920; izvor
+`promo/tiktok-video-1-cover.html`): hook „Only 1 in 5 gets this." + niz `13, 20, 27, 34, 41, ?`
++ opcije + pill „Free IQ test" i `pallasiq.com`. Za svaki sljedeći video napravi cover istim
+principom (hook + pitanje + opcije, bez otkrića).
+
 ## Video 1 – „Only 1 in 5 gets this" (number sequence)
 
 - **On screen (0–2 s):** `Only 1 in 5 gets this. 10 seconds.`
