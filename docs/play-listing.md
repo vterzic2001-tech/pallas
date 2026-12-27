@@ -23,7 +23,7 @@ Free adaptive IQ test & brain training. Challenge your mind — discover your IQ
 - Competitor titles for reference: *Lumosity: Brain Training*, *Elevate - Brain Training Games*, *Impulse - Brain Training*, *Peak - Brain Games & Training*, *Brain Test: Tricky Puzzles*.
 
 ## Full description (max 4000)
-Train your brain with PALLAS — your personal cognitive trainer.
+Train your brain with PALLAS — your personal cognitive trainer and free IQ test.
 
 PALLAS helps you measure, train and improve the core skills behind fluid intelligence: number sequences, verbal analogies, matrix reasoning, working memory and processing speed. Every question adapts to you, so you are always challenged — never bored and never overwhelmed.
 
@@ -49,7 +49,11 @@ A TRAINER THAT ADAPTS TO YOU
 AI COACH
 Not sure why your answer was wrong? Ask PALLAS! The built-in AI coach explains the correct rule in plain words, walks you through the reasoning step by step and can give you a similar example. Learn from every mistake — that is where improvement happens.
 
+FREE BRAIN TRAINING AND BRAIN GAMES
+PALLAS is free brain training you can start in seconds. Short daily sessions, brain teasers and logic puzzles keep your mind sharp, while memory training and math puzzles push the five core skills further. Every brain game is explained, so you always know why the answer is right — and how to beat it next time.
+
 WHY PALLAS?
+• Free to start — take the free IQ test right away
 • Clean, distraction-free design made for focus
 • Short sessions that fit into your day
 • Every question explained, not just scored
