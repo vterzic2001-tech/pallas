@@ -1,10 +1,26 @@
 # Play Store listing – PALLAS (English)
 
 ## App name (max 30)
-PALLAS: IQ Test & Training
+PALLAS: IQ & Brain Training
+
+> 27 chars. Google Play title is the strongest ranking signal, so it carries the brand + the head keyword
+> *brain training*. The exact phrase *IQ test* cannot fit together with *Brain Training* inside 30 chars
+> (`PALLAS: IQ Test & Brain Training` = 32), so it is carried by the short description and the full description.
+>
+> A/B alternatives (all ≤ 30):
+> - `PALLAS: IQ Test & Brain Games` (29) — keeps exact *IQ Test*, swaps *Brain Training* → *Brain Games*
+> - `PALLAS: IQ Test & Training` (26) — old title, weakest on keywords
 
 ## Short description (max 80)
-Adaptive IQ test & brain training. Challenge your mind — discover your IQ!
+Free adaptive IQ test & brain training. Challenge your mind — discover your IQ!
+
+> 79 chars. Adds *Free* (top search qualifier), keeps *IQ test* + *brain training*, ends with a hook.
+
+## ASO keywords — target phrases to keep covered in the copy
+- Head: `iq test`, `free iq test`, `brain training`, `brain games`, `intelligence test`, `cognitive training`
+- Feature: `number sequences`, `verbal analogies`, `matrix reasoning`, `working memory`, `processing speed`, `logic puzzles`, `memory training`, `mind games`, `brain teaser`, `math puzzles`, `aptitude test`
+- Rule: each phrase must appear naturally at least once (title / short description / full description); no keyword stuffing — Play penalises it and reads the whole page anyway.
+- Competitor titles for reference: *Lumosity: Brain Training*, *Elevate - Brain Training Games*, *Impulse - Brain Training*, *Peak - Brain Games & Training*, *Brain Test: Tricky Puzzles*.
 
 ## Full description (max 4000)
 Train your brain with PALLAS — your personal cognitive trainer.
