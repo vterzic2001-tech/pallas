@@ -15,15 +15,27 @@ Za Video 1 je gotov cover `promo/tiktok-video-1-cover.png` (1080×1920; izvor
 + opcije + pill „Free IQ test" i `pallasiq.com`. Za svaki sljedeći video napravi cover istim
 principom (hook + pitanje + opcije, bez otkrića).
 
-## Video 1 – „Only 1 in 5 gets this" (number sequence)
+## Video 1 – „Only 1 in 5 gets this" (number sequence) – v2 (koristi ovu)
 
-- **On screen (0–2 s):** `Only 1 in 5 gets this. 10 seconds.`
-- **Show:** sequence `13, 20, 27, 34, 41, ?` with four options (`48, 47, 46, 45`).
-- **Countdown** 10 → 0 while the viewer thinks.
-- **Reveal (12–20 s):** `+7 every time → 48.` Then: `PALLAS explains the rule behind every answer.`
-- **CTA (20–25 s):** `Free adaptive IQ test — link in bio.` (or `Comment your answer.`)
-- **Caption:** `Most people guess. The rule is +7. Can you solve Level 7? #iqtest #brainteaser #puzzle #maths`
-- **Link:** `pallasiq.com/?utm_source=tiktok`
+v1 je imala uvodni tekst ~2,6 s prije pitanja: na plaćenoj promociji 11K pregleda, prosječno gledanje
+1,6 s, 0,4 % do kraja — ljudi odu prije nego što vide zagonetku. v2 početak mijenja ovako:
+
+- **Frame 0 (odmah, bez uvodnog ekrana):** `Only 1 in 5 gets this.` + `WHAT COMES NEXT?` +
+  `13, 20, 27, 34, 41, ?` + opcije A 47 / B 48 / C 46 / D 45 + brojač 7 s.
+- **Brojač:** 7 s, ring se vrti od prve sekunde.
+- **Glas (TTS, Zira):** 0,0 s „Only one in five gets this.", 2,0 s „What comes next?",
+  7,1 s „Forty-eight! Add seven, every time.", 11,3 s „Comment your answer!"
+- **Reveal (7,0 s):** `48` + `The rule: +7 every time` + zeleni B 48; 8,3 s opcije nestaju;
+  8,6 s kartica THE RULE.
+- **End card (11,2 s):** `Did you get it? 48 / Comment your answer 👇` + PALLAS +
+  `Free test — link in bio` + meta.
+- **Trajanje:** 14,3 s, 1080×1920, H.264 + AAC.
+- **Datoteke:** `promo/tiktok-video-2.html` (generirani HTML), `promo/tiktok-video-2-build.py`
+  (generator HTML-a), `promo/audio-video-2.py` (glazba + SFX + TTS), `promo/tiktok-video-2-cover.png`
+  (cover = kadar 0).
+- **Caption:** `Only 1 in 5 gets this. Can you solve it in 10 seconds? #iqtest #brainteaser #puzzle #maths #quiz`
+  (bez otkrića u opisu!).
+- **Link:** `pallasiq.com/get?utm_source=tiktok`
 
 ## Video 2 – Matrix puzzle (pattern reasoning)
 
