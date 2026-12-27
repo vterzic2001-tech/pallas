@@ -14,10 +14,24 @@
     <link rel="apple-touch-icon" href="/static/icon-192.png">
     <style>
         html { height: 100%; }
-        body { font-family: 'Nunito', sans-serif; height: 100vh; height: 100dvh; }
+        body { font-family: 'Nunito', sans-serif; height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); }
         [x-cloak] { display: none !important; }
         .hide-scroll::-webkit-scrollbar { display: none; }
     </style>
+    <script>
+        (function () {
+            // Tocna vidljiva visina ekrana (i za starije mobilne preglednike bez dvh):
+            // sprijecuje da donja navigacija (Train/Progress) zavrsi ispod adresne trake.
+            function setAppH() {
+                var h = window.innerHeight || (window.visualViewport && window.visualViewport.height) || 0;
+                if (h > 0) document.documentElement.style.setProperty('--app-h', Math.round(h) + 'px');
+            }
+            setAppH();
+            window.addEventListener('resize', setAppH);
+            window.addEventListener('orientationchange', setAppH);
+            if (window.visualViewport) { try { window.visualViewport.addEventListener('resize', setAppH); } catch (e) {} }
+        })();
+    </script>
     {% include "_ads_head.html" %}
 </head>
 <body class="bg-[#f7f8fa] text-gray-800 overflow-hidden flex justify-center lg:items-center lg:gap-6 lg:px-8 lg:py-5 lg:bg-gradient-to-br lg:from-pink-50 lg:via-[#f7f8fa] lg:to-rose-100" x-data="pallasApp()" x-init="init()" x-cloak>
