@@ -99,18 +99,16 @@
         btn.href = 'intent://' + rest + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
         hint.textContent = 'Opens PALLAS in Chrome \u2014 add it to your home screen from there.';
         box.style.display = 'block';
+        btn.addEventListener('click', function () {
+            setTimeout(function () {
+                if (!document.hidden) hint.textContent = 'If nothing happened, tap \u22ef (top right) \u2192 Open in browser.';
+            }, 2500);
+        });
     } else if (isIOS) {
-        btn.href = 'googlechromes://' + url.replace(/^https?:\/\//, '');
-        hint.textContent = 'Opens PALLAS in Chrome \u2014 add it to your Home Screen from there.';
+        btn.style.display = 'none';
+        hint.textContent = 'To add PALLAS to your Home Screen: tap \u22ef (top right) \u2192 Open in browser (Safari), then Share \u2192 Add to Home Screen.';
         box.style.display = 'block';
     }
-    btn.addEventListener('click', function () {
-        setTimeout(function () {
-            if (!document.hidden) hint.textContent = isIOS
-                ? 'If nothing happened, tap \u22ef (top right) \u2192 Open in browser (Safari).'
-                : 'If nothing happened, tap \u22ef (top right) \u2192 Open in browser.';
-        }, 2500);
-    });
 })();
 </script>
 </body>
