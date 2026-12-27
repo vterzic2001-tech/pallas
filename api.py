@@ -340,7 +340,13 @@ def _send_email(to_email, subject, text):
             payload = json.dumps({"from": sender, "to": [to_email], "subject": subject, "text": text}).encode("utf-8")
             req = urllib.request.Request(
                 "https://api.resend.com/emails", data=payload, method="POST",
-                headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+                headers={
+                    "Authorization": "Bearer " + key,
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    # Cloudflare ispred Resendovog API-ja blokira zadani Python-urllib UA (error 1010)
+                    "User-Agent": "PALLAS-Mailer/1.0 (+https://pallasiq.com)",
+                },
             )
             with urllib.request.urlopen(req, timeout=15) as resp:
                 print(f"[MAIL] resend to {to_email}: HTTP {resp.status}")
