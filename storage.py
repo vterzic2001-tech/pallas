@@ -3,8 +3,47 @@ import os
 import re
 import sqlite3
 import random
+import time
 
 DB_PATH = os.getenv("DB_PATH", "output/pallas.db")
+
+
+def _backup_dir():
+    return os.path.join(os.path.dirname(os.path.abspath(DB_PATH)), "backups")
+
+
+def backup_db(keep=7):
+    """Konzistentna kopija baze (sqlite backup API) u <db_dir>/backups; cuva zadnjih `keep`."""
+    if not DB_PATH or not os.path.exists(DB_PATH):
+        return None
+    bdir = _backup_dir()
+    os.makedirs(bdir, exist_ok=True)
+    dest = os.path.join(bdir, f"pallas-{time.strftime('%Y%m%d-%H%M%S')}.db")
+    src = sqlite3.connect(DB_PATH, timeout=15)
+    dst = sqlite3.connect(dest)
+    try:
+        src.backup(dst)
+    finally:
+        dst.close()
+        src.close()
+    files = sorted(f for f in os.listdir(bdir) if f.startswith("pallas-") and f.endswith(".db"))
+    for old in files[:-max(1, keep)]:
+        try:
+            os.remove(os.path.join(bdir, old))
+        except OSError:
+            pass
+    return dest
+
+
+def maybe_daily_backup(keep=7):
+    """Jedna kopija dnevno (na prvom zahtjevu/startu toga dana), cuva zadnjih `keep`."""
+    if not DB_PATH or not os.path.exists(DB_PATH):
+        return None
+    bdir = _backup_dir()
+    today = time.strftime("%Y%m%d")
+    if os.path.isdir(bdir) and any(f.startswith(f"pallas-{today}") for f in os.listdir(bdir)):
+        return None
+    return backup_db(keep=keep)
 
 def get_conn():
     d = os.path.dirname(DB_PATH)

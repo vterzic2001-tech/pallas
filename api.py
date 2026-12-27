@@ -3,10 +3,12 @@ import os
 import json
 import re
 import secrets
+import sqlite3
+import time
 from functools import wraps
 from urllib.parse import urlparse
 from dotenv import load_dotenv
-from flask import Flask, abort, jsonify, redirect, render_template, request, session, url_for
+from flask import Flask, abort, jsonify, redirect, render_template, request, send_file, session, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 load_dotenv()
@@ -34,6 +36,12 @@ if os.getenv("TRUST_PROXY", "0") == "1":
 
 storage.init_db()
 storage.seed_db()
+try:
+    _bk = storage.maybe_daily_backup()
+    if _bk:
+        print(f"[BACKUP] daily snapshot: {_bk}")
+except Exception as _e:
+    print("[BACKUP] daily snapshot failed:", _e)
 
 # IQ test definition: number of questions, max score, reference mean/SD and time limit.
 # The score is the sum of the difficulty levels of correctly answered questions.
@@ -1099,11 +1107,40 @@ def admin_dashboard():
     if not _is_admin():
         abort(404)
     try:
+        storage.maybe_daily_backup()
+    except Exception:
+        pass
+    try:
         days = int(request.args.get("days", 14))
     except (TypeError, ValueError):
         days = 14
     stats = admin_stats.collect(storage.DB_PATH, days)
     return render_template("admin.html", s=stats, site_url=_site_url())
+
+
+@app.route("/api/admin/backup")
+@login_required
+def api_admin_backup():
+    """Preuzimanje konzistentne kopije SQLite baze (samo admin)."""
+    if not _is_admin():
+        abort(404)
+    tmp_path = os.path.join(os.path.dirname(os.path.abspath(storage.DB_PATH)), f".backup-dl-{time.strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(3)}.db")
+    try:
+        src = sqlite3.connect(storage.DB_PATH, timeout=15)
+        dst = sqlite3.connect(tmp_path)
+        try:
+            src.backup(dst)
+        finally:
+            dst.close()
+            src.close()
+        return send_file(tmp_path, as_attachment=True, download_name=f"pallas-backup-{time.strftime('%Y%m%d-%H%M%S')}.db", mimetype="application/octet-stream")
+    except Exception as e:
+        try:
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
+        except OSError:
+            pass
+        return jsonify({"error": str(e)}), 500
 
 
 @app.route("/api/admin/stats")
