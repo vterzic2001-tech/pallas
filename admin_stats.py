@@ -62,7 +62,7 @@ def collect(db_path, days=14):
     con.row_factory = sqlite3.Row
 
     views_d = _by_day(con, "SELECT substr(created_at,1,10) d, COUNT(*) n FROM landing_views WHERE substr(created_at,1,10) >= ? GROUP BY d", start_s)
-    signups_d = _by_day(con, "SELECT substr(created_at,1,10) d, COUNT(*) n FROM users WHERE substr(created_at,1,10) >= ? GROUP BY d", start_s)
+    signups_d = _by_day(con, "SELECT substr(created_at,1,10) d, COUNT(*) n FROM users WHERE substr(created_at,1,10) >= ? AND email NOT LIKE '%@guest.pallas.app' GROUP BY d", start_s)
     tests_d = _by_day(con, "SELECT substr(created_at,1,10) d, COUNT(*) n FROM iq_tests WHERE substr(created_at,1,10) >= ? GROUP BY d", start_s)
     attempts_d = _by_day(con, "SELECT substr(created_at,1,10) d, COUNT(*) n FROM pokusaji WHERE substr(created_at,1,10) >= ? GROUP BY d", start_s)
     interest_d = _by_day(con, "SELECT substr(created_at,1,10) d, COUNT(*) n FROM pro_interest WHERE substr(created_at,1,10) >= ? GROUP BY d", start_s)
@@ -98,21 +98,21 @@ def collect(db_path, days=14):
         })
 
     totals = {k: sum(x[k] for x in daily) for k in ("views", "signups", "tests", "practices", "pro_int")}
-    users_all = _scalar(con, "SELECT COUNT(*) FROM users")
+    users_all = _scalar(con, "SELECT COUNT(*) FROM users WHERE email NOT LIKE '%@guest.pallas.app'")
     tests_all = _scalar(con, "SELECT COUNT(*) FROM iq_tests")
     attempts_all = _scalar(con, "SELECT COUNT(*) FROM pokusaji")
     views_all = _scalar(con, "SELECT COUNT(*) FROM landing_views")
 
     signups_with_test = _scalar(
         con,
-        "SELECT COUNT(*) FROM users u WHERE substr(u.created_at,1,10) >= ? AND EXISTS ("
+        "SELECT COUNT(*) FROM users u WHERE substr(u.created_at,1,10) >= ? AND u.email NOT LIKE '%@guest.pallas.app' AND EXISTS ("
         " SELECT 1 FROM iq_tests t WHERE t.user_id = u.id AND t.created_at >= u.created_at AND t.created_at <= datetime(u.created_at, '+7 days'))",
         (start_s,),
     )
-    d1_den = _scalar(con, "SELECT COUNT(*) FROM users WHERE substr(created_at,1,10) >= ? AND substr(created_at,1,10) < ?", (start_s, today_s))
+    d1_den = _scalar(con, "SELECT COUNT(*) FROM users WHERE substr(created_at,1,10) >= ? AND substr(created_at,1,10) < ? AND email NOT LIKE '%@guest.pallas.app'", (start_s, today_s))
     d1_num = _scalar(
         con,
-        "SELECT COUNT(*) FROM users u WHERE substr(u.created_at,1,10) >= ? AND substr(u.created_at,1,10) < ? AND ("
+        "SELECT COUNT(*) FROM users u WHERE substr(u.created_at,1,10) >= ? AND substr(u.created_at,1,10) < ? AND u.email NOT LIKE '%@guest.pallas.app' AND ("
         " EXISTS (SELECT 1 FROM pokusaji p WHERE p.user_id = u.id AND substr(p.created_at,1,10) = date(substr(u.created_at,1,10), '+1 day'))"
         " OR EXISTS (SELECT 1 FROM iq_tests t WHERE t.user_id = u.id AND substr(t.created_at,1,10) = date(substr(u.created_at,1,10), '+1 day')))",
         (start_s, today_s),
@@ -144,7 +144,7 @@ def collect(db_path, days=14):
 
     plan_rows = {r["p"]: r["n"] for r in _rows(
         con,
-        "SELECT CASE WHEN plan = 'pro' AND (pro_expires_at IS NULL OR datetime(pro_expires_at) > datetime('now')) THEN 'pro' ELSE 'free' END p, COUNT(*) n FROM users GROUP BY p",
+        "SELECT CASE WHEN plan = 'pro' AND (pro_expires_at IS NULL OR datetime(pro_expires_at) > datetime('now')) THEN 'pro' ELSE 'free' END p, COUNT(*) n FROM users WHERE email NOT LIKE '%@guest.pallas.app' GROUP BY p",
     )}
     interest_total = _scalar(con, "SELECT COUNT(*) FROM pro_interest")
     pro_n, free_n = plan_rows.get("pro", 0), plan_rows.get("free", 0)

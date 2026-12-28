@@ -16,10 +16,12 @@
         html { height: 100%; }
         body { font-family: 'Nunito', sans-serif; height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); }
         [x-cloak] { display: none !important; }
+        html.guest-mode #testStartCard { display: none !important; }
         .hide-scroll::-webkit-scrollbar { display: none; }
     </style>
     <script>
         (function () {
+            {% if guest %}document.documentElement.classList.add('guest-mode');{% endif %}
             // Tocna vidljiva visina ekrana (i za starije mobilne preglednike bez dvh):
             // sprijecuje da donja navigacija (Train/Progress) zavrsi ispod adresne trake.
             function setAppH() {
@@ -75,13 +77,14 @@
                 <img src="/static/avatars/male.jpg" class="w-12 h-12 rounded-full object-cover border-2 border-white/50 shadow-md">
                 <div>
                     <h1 class="text-3xl font-extrabold text-white tracking-tight leading-none mb-1">PALLAS <span x-show="planInfo && planInfo.is_pro" x-cloak class="ml-1 text-[10px] font-extrabold bg-white/25 border border-white/40 px-2 py-0.5 rounded-full align-middle">PRO</span></h1>
-                    <p class="text-white/90 font-medium text-sm truncate max-w-[170px]" x-text="email"></p>
+                    <p class="text-white/90 font-medium text-sm truncate max-w-[170px]" x-text="isGuest ? 'Free IQ test — no signup needed' : email"></p>
                 </div>
             </div>
             <div class="flex flex-col items-end gap-1 mt-2">
                 {% if is_admin %}<a href="/admin" class="text-white text-sm font-extrabold hover:text-white">Admin</a>{% endif %}
-                <a href="/account" class="text-white/80 text-sm font-semibold hover:text-white">Account</a>
-                <a href="/logout" class="text-white/80 text-sm font-semibold hover:text-white">Sign out</a>
+                <a href="/account" x-show="!isGuest" class="text-white/80 text-sm font-semibold hover:text-white">Account</a>
+                <a href="/logout" x-show="!isGuest" class="text-white/80 text-sm font-semibold hover:text-white">Sign out</a>
+                <a href="/login" x-show="isGuest" class="text-white/80 text-sm font-semibold hover:text-white">Sign in</a>
             </div>
         </div>
     </header>
@@ -204,7 +207,8 @@
             </template>
 
             <!-- DAILY QUESTION -->
-            <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100" x-show="daily && daily.question">
+            <template x-if="daily && daily.question">
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
                 <div class="flex items-center justify-between mb-2">
                     <h3 class="font-extrabold text-gray-800 text-lg">🗓️ Daily question</h3>
                     <span class="text-[10px] font-bold px-2 py-1 rounded-full bg-pink-50 text-pink-600 uppercase" x-text="getCategoryName(daily.question.category) + ' · Level ' + daily.question.difficulty"></span>
@@ -237,6 +241,7 @@
                     <span class="block text-xs font-medium mt-1" x-text="daily.answered && daily.answered.rule"></span>
                 </div>
             </div>
+            </template>
         </div>
 
         <!-- PRACTICE SETUP -->
@@ -273,7 +278,7 @@
             </div>
 
             <!-- TEST START SCREEN -->
-            <div x-show="mode === 'test' && !testActive && !testFinished" class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 text-center space-y-4">
+            <div id="testStartCard" x-show="mode === 'test' && !testActive && !testFinished" class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 text-center space-y-4">
             <h3 class="font-extrabold text-gray-800 text-lg mb-2">Choose your test</h3>
             <p class="text-sm text-gray-500 font-medium mb-4">Quick: 15 questions / 15 min. Full: 30 questions / 30 min.</p>
             <div class="space-y-2">
@@ -295,7 +300,7 @@
                 <p class="font-bold text-gray-600">Estimated IQ Score</p>
                 <p x-show="testPercentile !== null" class="text-sm font-extrabold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-2xl px-3 py-2">Better than <span x-text="testPercentile"></span>% of PALLAS test takers<span x-show="testRank" class="block text-xs font-bold text-indigo-400 mt-0.5">#<span x-text="testRank"></span> of <span x-text="testRankedTotal"></span> test results</span></p>
                 <p class="text-sm text-gray-500 font-medium">Score: <span x-text="testScore" class="font-bold text-gray-800"></span> / <span x-text="testMaxScore" class="font-bold text-gray-800"></span> pts</p>
-                <div class="pt-2 space-y-2.5">
+                <div class="pt-2 space-y-2.5" x-show="!isGuest">
                     <button @click="shareResult()" :disabled="sharing" class="w-full bg-pink-500 hover:bg-pink-600 disabled:bg-gray-300 text-white py-3.5 rounded-2xl font-extrabold text-lg shadow-lg shadow-pink-500/30 transition-colors" x-text="sharing ? 'Creating link...' : 'Share my result'"></button>
                     <p x-show="shareCopied" class="text-sm text-green-600 font-bold">Share link copied to clipboard!</p>
                     <button @click="backToTrainingAfterTest()" class="w-full bg-pink-500 hover:bg-pink-600 text-white py-3.5 rounded-2xl font-extrabold text-lg shadow-lg shadow-pink-500/30 transition-colors">Back to Training</button>
@@ -303,7 +308,20 @@
                     <a href="{{ play_url }}" target="_blank" rel="noopener" class="block w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-2xl font-bold transition-colors">Rate PALLAS on Google Play</a>
                     {% endif %}
                 </div>
-                <div x-show="planInfo && planInfo.paywall" class="bg-indigo-50 border border-indigo-100 rounded-2xl p-3 text-xs text-indigo-800 font-semibold text-center">
+                <div x-show="isGuest" class="pt-2 space-y-3 text-left">
+                    <div class="bg-pink-50 border border-pink-100 rounded-2xl p-4 text-sm text-gray-700 font-medium">
+                        <b class="text-gray-900 block mb-1">Save your score</b>
+                        Create a free account to keep this result, track your progress and train all 5 skills. No card needed.
+                    </div>
+                    <input x-model="claimEmail" type="email" autocomplete="email" placeholder="Email address"
+                           class="w-full px-5 py-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-pink-500 outline-none font-medium placeholder-gray-400">
+                    <input x-model="claimPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Password (min 6 chars)"
+                           class="w-full px-5 py-4 rounded-2xl bg-gray-50 border-none focus:ring-2 focus:ring-pink-500 outline-none font-medium placeholder-gray-400">
+                    <button @click="claimAccount()" :disabled="claiming" class="w-full bg-pink-500 hover:bg-pink-600 disabled:bg-gray-300 text-white py-3.5 rounded-2xl font-extrabold text-lg shadow-lg shadow-pink-500/30 transition-colors" x-text="claiming ? 'Saving your score...' : 'Save my score →'"></button>
+                    <p x-show="claimError" class="text-sm text-red-600 font-bold" x-text="claimError"></p>
+                    <p class="text-xs text-gray-400 font-medium text-center">Already have an account? <a href="/login" class="text-pink-500 font-bold hover:underline">Sign in</a></p>
+                </div>
+                <div x-show="!isGuest && planInfo && planInfo.paywall" class="bg-indigo-50 border border-indigo-100 rounded-2xl p-3 text-xs text-indigo-800 font-semibold text-center">
                     Unlock the Full test, unlimited practice and unlimited AI Coach with <b>PALLAS Pro</b>.
                     <a href="/pro" class="block mt-1 font-extrabold text-pink-600 hover:underline">See PALLAS Pro →</a>
                 </div>
@@ -554,7 +572,7 @@
     {% endif %}
     </main>
 
-    <nav class="absolute bottom-0 w-full bg-white border-t border-gray-100 flex justify-around pt-3 pb-6 lg:pt-2 lg:pb-3 z-20">
+    <nav x-show="!isGuest" class="absolute bottom-0 w-full bg-white border-t border-gray-100 flex justify-around pt-3 pb-6 lg:pt-2 lg:pb-3 z-20">
         <button @click="handleNavClick('train')" class="flex flex-col items-center gap-1 w-20 transition-colors" :class="activeTab === 'train' ? 'text-pink-500' : 'text-gray-400'">
             <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
             <span class="text-xs font-bold">Train</span>
@@ -643,6 +661,8 @@ function pallasApp() {
         daily: null, dailyLoading: false, lastCat: (function(){ try { return localStorage.getItem('pallas_last_cat'); } catch(e) { return null; } })(),
         dailySummary: { streak: 0, active_today: false, best_streak: 0, goal_target: 10, goal_done: 0, goal_reached: false },
         hasBaseline: false,
+        isGuest: {{ 'true' if guest else 'false' }},
+        claimEmail: '', claimPassword: '', claiming: false, claimError: '',
         handleNavClick(tab) { if (tab === 'train' && this.mode === 'test' && (this.testFinished || !this.testActive)) { this.backToTrainingAfterTest(); return; } this.activeTab = tab; this.$nextTick(() => window.scrollTo({ top: 0, behavior: 'smooth' })); }, testHistory: [],
         selectedTest: null, showTestModal: false, testQuestions: [], loadingQuestions: false, testTimeLeft: 900, testTimerHandle: null,
         showChat: false, chatMessages: [], chatInput: '', chatLoading: false,
@@ -665,6 +685,13 @@ function pallasApp() {
             const hasVisited = localStorage.getItem('pallas_visited');
             if (me.total_attempts > 0 || hasVisited === 'true') {
                 this.view = 'dashboard';
+            }
+            if (this.isGuest) {
+                // Gost: odmah ide na quick IQ test (bez dashboarda, bez registracije)
+                this.activeTab = 'train';
+                this.mode = 'test';
+                this.view = 'train';
+                await this.startTest('quick');
             }
         },
 
@@ -1021,6 +1048,33 @@ function pallasApp() {
                 alert('Network error while creating the share link.');
             } finally {
                 this.sharing = false;
+            }
+        },
+
+        async claimAccount() {
+            if (this.claiming) return;
+            this.claimError = '';
+            if (!this.claimEmail || this.claimEmail.indexOf('@') < 1) { this.claimError = 'Enter a valid email address.'; return; }
+            if ((this.claimPassword || '').length < 6) { this.claimError = 'Password must be at least 6 characters.'; return; }
+            this.claiming = true;
+            try {
+                const r = await fetch('/api/guest/claim', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ email: this.claimEmail, password: this.claimPassword })
+                });
+                const d = await r.json().catch(() => ({}));
+                if (!r.ok) {
+                    this.claimError = (d.error === 'Email already registered')
+                        ? 'That email already has an account — sign in instead.'
+                        : (d.error || 'Could not save your score. Please try again.');
+                    return;
+                }
+                window.location.href = '/';
+            } catch (e) {
+                this.claimError = 'Network error. Please try again.';
+            } finally {
+                this.claiming = false;
             }
         },
 

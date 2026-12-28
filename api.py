@@ -67,6 +67,34 @@ def login_required(f):
         return f(*args, **kwargs)
     return wrapper
 
+
+def not_guest(f):
+    """Gost (bez racuna) smije samo rjesavati IQ test; ostalo trazi registraciju."""
+    @wraps(f)
+    def wrapper(*args, **kwargs):
+        if session.get("guest"):
+            return jsonify({"error": "signup_required", "message": "Create a free account to use this feature."}), 403
+        return f(*args, **kwargs)
+    return wrapper
+
+
+# ---------- guest quick test (bez registracije) ----------
+_guest_hits = {}
+_guest_lock = threading.Lock()
+
+
+def _guest_allowed(ip, limit=12, window=3600):
+    """Rate limit za stvaranje gostujucih sesija po IP adresi (sprijecava bottanje)."""
+    now = time.time()
+    with _guest_lock:
+        arr = [t for t in _guest_hits.get(ip, []) if now - t < window]
+        if len(arr) >= limit:
+            _guest_hits[ip] = arr
+            return False
+        arr.append(now)
+        _guest_hits[ip] = arr
+        return True
+
 @app.route("/health")
 def health(): return jsonify({"status": "ok"})
 
@@ -226,7 +254,43 @@ def index():
     if "user_id" not in session:
         _log_landing_view()
         return render_template("landing.html", site_url=_site_url())
-    return render_template("index.html", play_url=_play_url(), is_admin=_is_admin(), **_ads_context())
+    return render_template("index.html", play_url=_play_url(), is_admin=_is_admin(), guest=bool(session.get("guest")), **_ads_context())
+
+
+@app.route("/test")
+def guest_test():
+    """Gostuji quick IQ test: bez registracije, rezultat odmah; cuvanje rezultata trazi racun."""
+    if "user_id" in session and not session.get("guest"):
+        return redirect("/")
+    if "user_id" not in session:
+        ip = (request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.remote_addr or "?")
+        if not _guest_allowed(ip):
+            return redirect("/register")
+        email = "guest+%s@%s" % (secrets.token_hex(8), storage.GUEST_EMAIL_DOMAIN)
+        uid = storage.create_user(email, generate_password_hash(secrets.token_hex(16)))
+        if uid is None:
+            return redirect("/register")
+        session["user_id"] = uid
+        session["guest"] = True
+    return redirect("/")
+
+
+@app.route("/api/guest/claim", methods=["POST"])
+@login_required
+def api_guest_claim():
+    """Gost upise email + lozinku i njegov (vec rijeseni) test postaje njegov racun."""
+    if not session.get("guest"):
+        return jsonify({"error": "not_guest"}), 400
+    data = request.get_json(silent=True) or {}
+    email = (data.get("email") or "").strip().lower()
+    password = data.get("password") or ""
+    if not email or "@" not in email or len(password) < 6:
+        return jsonify({"error": "Email and password (min 6) required"}), 400
+    uid = session["user_id"]
+    if not storage.upgrade_guest_user(uid, email, generate_password_hash(password)):
+        return jsonify({"error": "Email already registered"}), 409
+    session.pop("guest", None)
+    return jsonify({"ok": True})
 
 
 @app.route("/get")
@@ -471,6 +535,7 @@ def api_me():
 
 @app.route("/api/task/new")
 @login_required
+@not_guest
 def api_task_new():
     category = request.args.get("category", "sequences")
     if category not in ("sequences", "analogies", "matrices", "working_memory", "processing_speed"):
@@ -731,6 +796,7 @@ def _explain_matrix(task, user_index, is_correct):
 
 @app.route("/api/task/answer", methods=["POST"])
 @login_required
+@not_guest
 def api_task_answer():
     data = request.get_json() or {}
     try:
@@ -908,6 +974,7 @@ def _daily_payload(uid):
 
 @app.route("/api/daily")
 @login_required
+@not_guest
 def api_daily():
     payload = _daily_payload(session["user_id"])
     if not payload:
@@ -917,6 +984,7 @@ def api_daily():
 
 @app.route("/api/daily/answer", methods=["POST"])
 @login_required
+@not_guest
 def api_daily_answer():
     uid = session["user_id"]
     data = request.get_json(silent=True) or {}
@@ -1179,6 +1247,7 @@ def api_test_details(test_id):
 
 @app.route("/api/task/chat", methods=["POST"])
 @login_required
+@not_guest
 def api_task_chat():
     data = request.get_json() or {}
     try:
@@ -1224,6 +1293,7 @@ def api_task_chat():
 
 @app.route("/api/calibration/start", methods=["POST"])
 @login_required
+@not_guest
 def api_calibration_start():
     data = request.get_json() or {}
     category = data.get("category", "sequences")
@@ -1237,6 +1307,7 @@ def api_calibration_start():
 
 @app.route("/api/practice/level", methods=["POST"])
 @login_required
+@not_guest
 def api_practice_level():
     """Rucni odabir razine (Choose Practice Level): vrijedi za svih 5 kategorija."""
     data = request.get_json(silent=True) or {}
@@ -1264,6 +1335,7 @@ def api_plan():
 
 @app.route("/api/pro/interest", methods=["POST"])
 @login_required
+@not_guest
 def api_pro_interest():
     storage.add_pro_interest(session["user_id"])
     return jsonify({"ok": True, "interested": True})

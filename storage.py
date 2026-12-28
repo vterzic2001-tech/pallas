@@ -305,6 +305,27 @@ def create_user(email, password_hash):
     except sqlite3.IntegrityError:
         return None
 
+
+GUEST_EMAIL_DOMAIN = "guest.pallas.app"
+
+
+def is_guest_email(email):
+    return bool(email) and email.lower().endswith("@" + GUEST_EMAIL_DOMAIN)
+
+
+def upgrade_guest_user(user_id, email, password_hash):
+    """Gost -> pravi racun (email + lozinka). False ako email vec postoji ili korisnik nije gost."""
+    try:
+        with get_conn() as c:
+            cur = c.execute(
+                "UPDATE users SET email = ?, password_hash = ? WHERE id = ? AND lower(email) LIKE ?",
+                (email, password_hash, user_id, "%@" + GUEST_EMAIL_DOMAIN),
+            )
+            c.commit()
+            return cur.rowcount > 0
+    except sqlite3.IntegrityError:
+        return False
+
 def get_user_by_email(email):
     with get_conn() as c:
         r = c.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
