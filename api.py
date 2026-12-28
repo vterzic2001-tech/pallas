@@ -327,6 +327,108 @@ def sitemap_xml():
     xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls + "</urlset>"
     return app.response_class(xml, mimetype="application/xml")
 
+
+@app.route("/llms.txt")
+def llms_txt():
+    """Kratki sazetak appa za AI asistente / AI pretrage (llmstxt.org)."""
+    base = _site_url()
+    hub = get_practice_hub()
+    lines = [
+        "# PALLAS - Adaptive IQ Test & Brain Trainer",
+        "",
+        "> PALLAS is a free adaptive IQ test and cognitive trainer. It gives an estimated IQ score in a 15-question,",
+        "> 15-minute Quick test (or a 30-question Full test) and trains five cognitive skills across 10 difficulty levels.",
+        "> Every answer is explained, and an AI Coach can explain mistakes in plain words.",
+        "",
+        "Key facts:",
+        "- Free to start. No account is needed to take the free Quick IQ test: %s/test" % base,
+        "- Results are an estimated IQ for entertainment and personal development - not a clinical or certified intelligence test.",
+        "- 5 skills: number sequences, verbal analogies, matrix reasoning, working memory, processing speed.",
+        "- 1,500+ questions, 10 adaptive levels; difficulty rises after a correct answer and drops after a mistake.",
+        "- Optional PALLAS Pro removes ads and daily limits.",
+        "- Runs in the browser on phone and desktop; installable as a progressive web app (PWA). A Google Play app is coming soon.",
+        "- Language: English.",
+        "",
+        "## Main pages",
+        "- [Free IQ test - start without signup](%s/test): Quick test (15 questions, 15 min) and Full test (30 questions, 30 min). Shows the estimated IQ, score review and a shareable result page." % base,
+        "- [Home](%s/): what PALLAS is, how the test works, FAQ." % base,
+        "- [Free practice questions](%s/practice): 10 sample questions per skill with answers and explanations, no account needed." % base,
+    ]
+    for item in hub:
+        lines.append("- [%s](%s/practice/%s): %s" % (item["nav"], base, item["slug"], item["description"]))
+    lines += [
+        "- [Get PALLAS](%s/get): open in browser or add to home screen." % base,
+        "- [PALLAS Pro](%s/pro): pricing of the ad-free plan." % base,
+        "- [Privacy policy](%s/privacy)" % base,
+        "- [Account deletion](%s/account)" % base,
+        "",
+        "## Optional",
+        "- [Full text version](%s/llms-full.txt): complete FAQ and all practice questions with answers and explanations." % base,
+        "",
+    ]
+    return app.response_class("\n".join(lines), mimetype="text/plain")
+
+
+@app.route("/llms-full.txt")
+def llms_full_txt():
+    """Puni tekstualni sadrzaj za AI asistente: opis, FAQ i sva practice pitanja s odgovorima i objasnjenjima."""
+    base = _site_url()
+    out = [
+        "# PALLAS - Adaptive IQ Test & Brain Trainer (full text)",
+        "",
+        "PALLAS is a free adaptive IQ test and cognitive trainer that explains every answer. ",
+        "It measures an estimated IQ with an adaptive test and trains the five core skills behind fluid intelligence:",
+        "number sequences, verbal analogies, matrix reasoning, working memory and processing speed.",
+        "Questions adapt to the user: difficulty rises after a correct answer and drops after a mistake.",
+        "There are 1,500+ questions across 10 difficulty levels, and each skill can be mastered by reaching Level 10",
+        "and answering three Level 10 questions correctly in a row in free practice.",
+        "",
+        "Free IQ test (no account needed): %s/test - Quick test: 15 questions, 15 minutes. Full test: 30 questions, 30 minutes." % base,
+        "An account is optional; it saves the score, test history and progress.",
+        "",
+        "PALLAS gives an estimated IQ score for entertainment and personal development. It is not a clinical or certified intelligence test.",
+        "",
+        "## Frequently asked questions",
+        "",
+        "Q: Is PALLAS an official IQ test?",
+        "A: No. PALLAS gives an estimated IQ score based on an adaptive test. It is a cognitive training and self-assessment tool for entertainment and personal development - not a clinical or certified intelligence test.",
+        "",
+        "Q: Is it free? Are there ads?",
+        "A: The core IQ test and daily practice are free. Free users may see ads; PALLAS Pro removes all ads and daily limits. You can start the free test right away without an account and create one afterwards only if you want to save your score and track progress.",
+        "",
+        "Q: How long does the test take?",
+        "A: The Quick test has 15 questions and a 15-minute time limit. The Full test has 30 questions and 30 minutes.",
+        "",
+        "Q: How does the AI Coach work?",
+        "A: After answering a question you can ask the AI Coach to explain why an answer was wrong, to simplify the explanation or to show a similar example.",
+        "",
+        "Q: Can I use it on my phone?",
+        "A: Yes. PALLAS is a progressive web app - open the site in the phone browser and add it to the home screen. A Google Play app is coming soon.",
+        "",
+        "Q: How do I delete my account and data?",
+        "A: In the app open Account and confirm deletion with your password. Account, answers, progress and test history are deleted permanently.",
+        "",
+    ]
+    for item in get_practice_hub():
+        page = get_practice_page(item["slug"])
+        if not page:
+            continue
+        out.append("## %s" % page["cfg"]["h1"])
+        out.append("")
+        out.append(page["cfg"]["description"])
+        out.append("")
+        out.append("URL: %s/practice/%s" % (base, item["slug"]))
+        out.append("")
+        for q in page["questions"]:
+            ans = q.get("answer_letter") or ""
+            if q.get("answer_text"):
+                ans += " (%s)" % q["answer_text"]
+            out.append("Q%d (Level %s): %s" % (int(q["n"]), q.get("level"), q.get("stem")))
+            out.append("Correct answer: %s" % ans)
+            out.append("Explanation: %s" % (q.get("rule") or ""))
+            out.append("")
+    return app.response_class("\n".join(out), mimetype="text/plain")
+
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "GET": return render_template("register.html")

@@ -37,6 +37,27 @@
       ]
     }
     </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Quiz",
+      "name": {{ page.cfg.h1 | tojson }},
+      "description": {{ page.cfg.description | tojson }},
+      "url": "{{ site_url }}/practice/{{ page.cfg.slug }}",
+      "educationalLevel": "Beginner to advanced",
+      "about": { "@type": "Thing", "name": {{ page.cfg.nav | tojson }} },
+      "hasPart": [
+        {% for item in page.questions %}
+        {
+          "@type": "Question",
+          "eduQuestionType": "Multiple choice",
+          "text": {{ (('Question ' ~ item.n ~ ' (Level ' ~ item.level ~ '): ') ~ item.stem) | tojson }},
+          "acceptedAnswer": { "@type": "Answer", "text": {{ (('Correct answer: ' ~ item.answer_letter ~ ((' (' ~ item.answer_text ~ ')') if item.answer_text else '') ~ '. ' ~ item.rule)) | tojson }} }
+        }{{ "," if not loop.last }}
+        {% endfor %}
+      ]
+    }
+    </script>
     {% include "_ads_head.html" %}
 </head>
 <body class="bg-[#f7f8fa] text-gray-800 antialiased">
