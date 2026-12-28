@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.vterzic.pallas",
+      "sha256_cert_fingerprints": [
+        "94:30:0C:A9:2F:D5:FF:E6:C2:19:22:77:DA:25:E0:B6:E1:32:06:6E:E9:D3:D8:31:84:ED:36:75:69:F6:D5:DA"
+      ]
+    }
+  }
+]
