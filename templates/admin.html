@@ -250,6 +250,7 @@
         <p class="mt-1 text-sm text-gray-600 font-medium">Delete all user accounts and their data, except admin accounts (<code>ADMIN_EMAILS</code>). Question bank and landing stats stay. Cannot be undone — download a <a href="/api/admin/backup" class="text-pink-500 font-bold hover:underline">backup</a> first.</p>
         <button onclick="purgeUsers()" class="mt-3 bg-red-500 hover:bg-red-600 text-white font-bold px-4 py-2.5 rounded-xl transition-colors">Delete all users except admins</button>
         <button onclick="resetStats()" class="mt-3 ml-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-4 py-2.5 rounded-xl transition-colors">Reset landing stats</button>
+        <button onclick="purgeGuests()" class="mt-3 ml-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-4 py-2.5 rounded-xl transition-colors">Delete guest test data</button>
         <span id="purge-result" class="ml-3 text-sm font-bold text-gray-600"></span>
     </section>
     <script>
@@ -260,6 +261,15 @@
             const r = await fetch('/api/admin/reset-stats', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ confirm: 'RESET' }) });
             const d = await r.json().catch(() => ({}));
             document.getElementById('purge-result').textContent = r.ok ? ('Removed ' + d.removed + ' landing views.') : ('Error: ' + (d.error || r.status));
+            if (r.ok) setTimeout(() => location.reload(), 1500);
+        }
+        async function purgeGuests() {
+            if (!confirm('Delete all GUEST (no-signup) data: guest accounts, their test runs and results? Real users are not affected.')) return;
+            const typed = prompt('Type GUESTS to confirm');
+            if (typed !== 'GUESTS') return;
+            const r = await fetch('/api/admin/purge-guests', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ confirm: 'GUESTS' }) });
+            const d = await r.json().catch(() => ({}));
+            document.getElementById('purge-result').textContent = r.ok ? ('Removed ' + d.removed + ' guest accounts (and their tests).') : ('Error: ' + (d.error || r.status));
             if (r.ok) setTimeout(() => location.reload(), 1500);
         }
         async function purgeUsers() {

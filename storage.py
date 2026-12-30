@@ -1256,6 +1256,24 @@ def purge_users_except(keep_emails):
     return len(victims)
 
 
+def purge_guest_data():
+    """Obrisi sve gostujuce korisnike (@guest.pallas.app) i njihove podatke (test runovi, odgovori...).
+    Pravi korisnici, banka pitanja, landing_views i app_meta ostaju. Vraca broj obrisanih gostujucih racuna."""
+    with get_conn() as c:
+        rows = c.execute("SELECT id FROM users WHERE lower(email) LIKE ?", ("%@" + GUEST_EMAIL_DOMAIN,)).fetchall()
+        victims = [r["id"] for r in rows]
+        if not victims:
+            return 0
+        user_tables = ["pokusaji", "iq_tests", "user_seen_tasks", "calibration_log", "level_mastery", "test_run_tasks",
+                       "zadaci", "daily_usage", "pro_interest", "entitlements", "user_activity", "daily_answers"]
+        for uid in victims:
+            for t in user_tables:
+                c.execute(f"DELETE FROM {t} WHERE user_id = ?", (uid,))
+            c.execute("DELETE FROM test_runs WHERE user_id = ?", (uid,))
+            c.execute("DELETE FROM users WHERE id = ?", (uid,))
+    return len(victims)
+
+
 def get_iq_test(test_id, user_id):
     with get_conn() as c:
         r = c.execute("SELECT * FROM iq_tests WHERE id = ? AND user_id = ?", (test_id, user_id)).fetchone()

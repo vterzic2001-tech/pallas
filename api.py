@@ -1562,6 +1562,21 @@ def api_admin_purge_users():
     return jsonify({"ok": True, "removed": removed, "kept": keep})
 
 
+@app.route("/api/admin/purge-guests", methods=["POST"])
+@login_required
+def api_admin_purge_guests():
+    """Admin maintenance: obrisi samo gostujuce racune (@guest.pallas.app) i njihove testove/odgovore."""
+    if not _is_admin():
+        abort(404)
+    data = request.get_json(silent=True) or request.form
+    confirm = (data.get("confirm") or request.args.get("confirm") or "").strip().upper()
+    if confirm != "GUESTS":
+        return jsonify({"error": 'Send {"confirm": "GUESTS"} to confirm.'}), 400
+    removed = storage.purge_guest_data()
+    print(f"[ADMIN] purge-guests: removed {removed} guest accounts")
+    return jsonify({"ok": True, "removed": removed})
+
+
 @app.route("/api/admin/backup")
 @login_required
 def api_admin_backup():
