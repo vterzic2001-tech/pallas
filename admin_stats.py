@@ -118,7 +118,10 @@ def collect(db_path, days=14):
     gs_inc_total = sum(r["n"] for r in gs_incomplete) or 0
     gs_avg_idx = round(sum(r["idx"] * r["n"] for r in gs_incomplete) / gs_inc_total, 1) if gs_inc_total else None
     gs_max_idx = max([r["idx"] for r in guest_stop_rows], default=0)
-    gs_stop_dist = [{"idx": r["idx"], "n": r["n"]} for r in gs_incomplete]
+    gs_dist_map = {}
+    for r in gs_incomplete:
+        gs_dist_map[r["idx"]] = gs_dist_map.get(r["idx"], 0) + r["n"]
+    gs_stop_dist = [{"idx": k, "n": gs_dist_map[k]} for k in sorted(gs_dist_map)]
     users_all = _scalar(con, "SELECT COUNT(*) FROM users WHERE email NOT LIKE '%@guest.pallas.app'")
     tests_all = _scalar(con, "SELECT COUNT(*) FROM iq_tests")
     attempts_all = _scalar(con, "SELECT COUNT(*) FROM pokusaji")
