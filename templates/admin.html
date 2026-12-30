@@ -112,6 +112,19 @@
         </div>
     </section>
 
+    <!-- Gost test: gdje su stali -->
+    <section class="bg-white rounded-3xl p-6 border border-indigo-100 shadow-sm">
+        <h2 class="text-lg font-extrabold text-gray-900">Gost testovi — gdje su stali</h2>
+        <p class="text-xs text-gray-500 font-semibold mt-1">Broj riješenih pitanja u trenutku odustajanja (u periodu: {{ s.funnel.guest_tests_started }} započetih, {{ s.funnel.guest_stop_completed }} dovršenih)</p>
+        <div class="mt-4 flex flex-wrap gap-2">
+            {% for b in s.funnel.guest_stop_dist %}
+            <span class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold">{{ b.idx }} pit. <span class="text-indigo-400">×</span> {{ b.n }}</span>
+            {% endfor %}
+            {% if not s.funnel.guest_stop_dist %}<span class="text-xs text-gray-400 font-semibold">Nema nedovršenih gost testova u periodu.</span>{% endif %}
+        </div>
+        <p class="text-xs text-gray-500 font-semibold mt-3">Prosjek riješenih kod nedovršenih: <b class="text-gray-800">{{ s.funnel.guest_stop_avg_answered if s.funnel.guest_stop_avg_answered is not none else 'n/a' }}</b> · najdalje stigao: <b class="text-gray-800">{{ s.funnel.guest_stop_max_answered }}</b> / 15</p>
+    </section>
+
     <!-- Dnevni graf -->
     <section class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">

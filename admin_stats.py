@@ -111,6 +111,14 @@ def collect(db_path, days=14):
     guest_sessions_all = _scalar(con, "SELECT COUNT(*) FROM users WHERE email LIKE '%@guest.pallas.app'")
     guest_runs_all = _scalar(con, "SELECT COUNT(*) FROM test_runs r JOIN users u ON u.id = r.user_id WHERE u.email LIKE '%@guest.pallas.app'")
     guest_tests_all = _scalar(con, "SELECT COUNT(*) FROM iq_tests t JOIN users u ON u.id = t.user_id WHERE u.email LIKE '%@guest.pallas.app'")
+    # Gdje gosti odustaju: distribucija broja rjesenih pitanja po runu (samo nezavrseni)
+    guest_stop_rows = _rows(con, "SELECT r.current_index idx, r.status st, COUNT(*) n FROM test_runs r JOIN users u ON u.id = r.user_id WHERE substr(r.started_at,1,10) >= ? AND u.email LIKE '%@guest.pallas.app' GROUP BY r.current_index, r.status ORDER BY r.current_index", (start_s,))
+    gs_completed = sum(r["n"] for r in guest_stop_rows if r["st"] == "completed")
+    gs_incomplete = [r for r in guest_stop_rows if r["st"] != "completed"]
+    gs_inc_total = sum(r["n"] for r in gs_incomplete) or 0
+    gs_avg_idx = round(sum(r["idx"] * r["n"] for r in gs_incomplete) / gs_inc_total, 1) if gs_inc_total else None
+    gs_max_idx = max([r["idx"] for r in guest_stop_rows], default=0)
+    gs_stop_dist = [{"idx": r["idx"], "n": r["n"]} for r in gs_incomplete]
     users_all = _scalar(con, "SELECT COUNT(*) FROM users WHERE email NOT LIKE '%@guest.pallas.app'")
     tests_all = _scalar(con, "SELECT COUNT(*) FROM iq_tests")
     attempts_all = _scalar(con, "SELECT COUNT(*) FROM pokusaji")
@@ -159,6 +167,10 @@ def collect(db_path, days=14):
         "guest_start_rate": pct(guest_runs, guest_sessions),
         "guest_finish_rate": pct(guest_tests, guest_runs),
         "guest_to_signup": pct(totals["signups"], guest_sessions),
+        "guest_stop_completed": gs_completed,
+        "guest_stop_avg_answered": gs_avg_idx,
+        "guest_stop_max_answered": gs_max_idx,
+        "guest_stop_dist": gs_stop_dist,
     }
 
     sources_rows = _rows(con, "SELECT COALESCE(source, 'direct') s, COUNT(*) n FROM landing_views WHERE substr(created_at,1,10) >= ? GROUP BY s ORDER BY n DESC LIMIT 12", (month_ago_s,))
