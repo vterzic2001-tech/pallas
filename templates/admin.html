@@ -88,6 +88,30 @@
         </div>
     </section>
 
+    <!-- Gost funnel (quick IQ test bez registracije) -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-3xl p-5 border border-indigo-100 shadow-sm">
+            <p class="text-[11px] font-extrabold text-indigo-500 uppercase tracking-widest">Gost: otvoren /test</p>
+            <p class="text-3xl font-black text-gray-900 mt-1">{{ s.funnel.guest_sessions }}</p>
+            <p class="text-xs text-gray-500 font-semibold mt-1">od posjeta: <b class="text-pink-600">{{ (s.funnel.views_to_guest ~ '%') if s.funnel.views_to_guest is not none else 'n/a' }}</b> · ukupno sve vrijeme: {{ s.funnel.guest_sessions_all }}</p>
+        </div>
+        <div class="bg-white rounded-3xl p-5 border border-indigo-100 shadow-sm">
+            <p class="text-[11px] font-extrabold text-indigo-500 uppercase tracking-widest">Gost: započet test</p>
+            <p class="text-3xl font-black text-gray-900 mt-1">{{ s.funnel.guest_tests_started }}</p>
+            <p class="text-xs text-gray-500 font-semibold mt-1">stopa od sesije: <b class="text-pink-600">{{ (s.funnel.guest_start_rate ~ '%') if s.funnel.guest_start_rate is not none else 'n/a' }}</b> · ukupno: {{ s.funnel.guest_runs_all }}</p>
+        </div>
+        <div class="bg-white rounded-3xl p-5 border border-indigo-100 shadow-sm">
+            <p class="text-[11px] font-extrabold text-indigo-500 uppercase tracking-widest">Gost: dovršen test</p>
+            <p class="text-3xl font-black text-gray-900 mt-1">{{ s.funnel.guest_tests_completed }}</p>
+            <p class="text-xs text-gray-500 font-semibold mt-1">stopa od započetih: <b class="text-pink-600">{{ (s.funnel.guest_finish_rate ~ '%') if s.funnel.guest_finish_rate is not none else 'n/a' }}</b> · ukupno: {{ s.funnel.guest_tests_all }}</p>
+        </div>
+        <div class="bg-white rounded-3xl p-5 border border-indigo-100 shadow-sm">
+            <p class="text-[11px] font-extrabold text-indigo-500 uppercase tracking-widest">Gost → registracija</p>
+            <p class="text-3xl font-black text-gray-900 mt-1">{{ (s.funnel.guest_to_signup ~ '%') if s.funnel.guest_to_signup is not none else 'n/a' }}</p>
+            <p class="text-xs text-gray-500 font-semibold mt-1">„Save my score“ (registracije / gost sesije)</p>
+        </div>
+    </section>
+
     <!-- Dnevni graf -->
     <section class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">

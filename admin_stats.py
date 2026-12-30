@@ -66,6 +66,10 @@ def collect(db_path, days=14):
     tests_d = _by_day(con, "SELECT substr(created_at,1,10) d, COUNT(*) n FROM iq_tests WHERE substr(created_at,1,10) >= ? GROUP BY d", start_s)
     attempts_d = _by_day(con, "SELECT substr(created_at,1,10) d, COUNT(*) n FROM pokusaji WHERE substr(created_at,1,10) >= ? GROUP BY d", start_s)
     interest_d = _by_day(con, "SELECT substr(created_at,1,10) d, COUNT(*) n FROM pro_interest WHERE substr(created_at,1,10) >= ? GROUP BY d", start_s)
+    # Gost funnel (quick IQ test bez registracije)
+    guest_d = _by_day(con, "SELECT substr(created_at,1,10) d, COUNT(*) n FROM users WHERE substr(created_at,1,10) >= ? AND email LIKE '%@guest.pallas.app' GROUP BY d", start_s)
+    guest_runs_d = _by_day(con, "SELECT substr(r.started_at,1,10) d, COUNT(*) n FROM test_runs r JOIN users u ON u.id = r.user_id WHERE substr(r.started_at,1,10) >= ? AND u.email LIKE '%@guest.pallas.app' GROUP BY d", start_s)
+    guest_tests_d = _by_day(con, "SELECT substr(t.created_at,1,10) d, COUNT(*) n FROM iq_tests t JOIN users u ON u.id = t.user_id WHERE substr(t.created_at,1,10) >= ? AND u.email LIKE '%@guest.pallas.app' GROUP BY d", start_s)
 
     active_d, returning_d = {}, {}
     try:
@@ -95,9 +99,18 @@ def collect(db_path, days=14):
             "active": active_d.get(d, 0),
             "returning": returning_d.get(d, 0),
             "pro_int": interest_d.get(d, 0),
+            "guest_sessions": guest_d.get(d, 0),
+            "guest_runs": guest_runs_d.get(d, 0),
+            "guest_tests": guest_tests_d.get(d, 0),
         })
 
     totals = {k: sum(x[k] for x in daily) for k in ("views", "signups", "tests", "practices", "pro_int")}
+    guest_sessions = sum(x["guest_sessions"] for x in daily)
+    guest_runs = sum(x["guest_runs"] for x in daily)
+    guest_tests = sum(x["guest_tests"] for x in daily)
+    guest_sessions_all = _scalar(con, "SELECT COUNT(*) FROM users WHERE email LIKE '%@guest.pallas.app'")
+    guest_runs_all = _scalar(con, "SELECT COUNT(*) FROM test_runs r JOIN users u ON u.id = r.user_id WHERE u.email LIKE '%@guest.pallas.app'")
+    guest_tests_all = _scalar(con, "SELECT COUNT(*) FROM iq_tests t JOIN users u ON u.id = t.user_id WHERE u.email LIKE '%@guest.pallas.app'")
     users_all = _scalar(con, "SELECT COUNT(*) FROM users WHERE email NOT LIKE '%@guest.pallas.app'")
     tests_all = _scalar(con, "SELECT COUNT(*) FROM iq_tests")
     attempts_all = _scalar(con, "SELECT COUNT(*) FROM pokusaji")
@@ -136,6 +149,16 @@ def collect(db_path, days=14):
         "tests_all": tests_all,
         "attempts_all": attempts_all,
         "views_all": views_all,
+        "guest_sessions": guest_sessions,
+        "guest_tests_started": guest_runs,
+        "guest_tests_completed": guest_tests,
+        "guest_sessions_all": guest_sessions_all,
+        "guest_runs_all": guest_runs_all,
+        "guest_tests_all": guest_tests_all,
+        "views_to_guest": pct(guest_sessions, totals["views"]),
+        "guest_start_rate": pct(guest_runs, guest_sessions),
+        "guest_finish_rate": pct(guest_tests, guest_runs),
+        "guest_to_signup": pct(totals["signups"], guest_sessions),
     }
 
     sources_rows = _rows(con, "SELECT COALESCE(source, 'direct') s, COUNT(*) n FROM landing_views WHERE substr(created_at,1,10) >= ? GROUP BY s ORDER BY n DESC LIMIT 12", (month_ago_s,))

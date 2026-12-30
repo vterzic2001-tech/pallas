@@ -95,6 +95,17 @@ def _guest_allowed(ip, limit=12, window=3600):
         _guest_hits[ip] = arr
         return True
 
+@app.before_request
+def _canonical_www_redirect():
+    """www.pallasiq.com -> pallasiq.com (301), da posjeti i refereri ne budu dupli."""
+    host = (request.host or "").lower()
+    if host.startswith("www."):
+        qs = request.query_string.decode("utf-8", "ignore")
+        target = "https://" + host[4:] + request.path + (("?" + qs) if qs else "")
+        return redirect(target, code=301)
+    return None
+
+
 @app.route("/health")
 def health(): return jsonify({"status": "ok"})
 
@@ -229,11 +240,13 @@ def _ads_context():
     }
 
 
-_BOT_RE = re.compile(r"bot|crawler|crawl|spider|slurp|bingpreview|headless|curl|wget|python-requests|httpclient|facebookexternalhit|whatsapp|telegram", re.I)
+_BOT_RE = re.compile(r"bot|crawler|crawl|spider|slurp|bingpreview|headless|curl|wget|python-requests|httpx|httpclient|okhttp|go-http-client|node-fetch|axios|undici|facebookexternalhit|facebookexternalua|whatsapp|telegram|chatgpt-user|claude-user|anthropic|openai|perplexity|phantomjs|lighthouse|pagespeed|gtmetrix|pingdom|uptimerobot|statuscake|datadog|feedfetcher|validator|w3c", re.I)
 
 
 def _log_landing_view():
     """Agregirano pracenje posjeta landingu (bez kolacica) radi funnel izvjestaja."""
+    if session.get("_landed"):
+        return  # jedna posjeta po sesiji (bez duplog brojanja /test -> / -> landing)
     ua = request.headers.get("User-Agent", "")
     if not ua or _BOT_RE.search(ua):
         return
@@ -244,6 +257,7 @@ def _log_landing_view():
         source = host if host and host != request.host.lower() else "direct"
     try:
         storage.log_landing_view(source[:60])
+        session["_landed"] = 1
     except Exception as e:
         print("[LANDING VIEW] log failed:", e)
 

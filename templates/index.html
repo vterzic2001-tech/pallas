@@ -557,7 +557,7 @@
                             </template>
                         </div>
                         <template x-if="q.rule">
-                            <div class="mt-2 rounded-lg bg-pink-50 border border-pink-100 p-2 text-[11px] text-gray-700">
+                            <div class="mt-2 rounded-xl bg-pink-50 border border-pink-100 p-2 text-[11px] text-gray-700">
                                 <span class="font-bold text-pink-600">The Rule:</span> <span x-text="q.rule"></span>
                                 <p x-show="q.derivation" class="mt-1 text-gray-600" x-text="q.derivation"></p>
                                 <p x-show="q.user_answer >= 0 && q.user_answer !== q.correct_index && q.why_wrong && q.why_wrong[q.user_answer]" class="mt-1 text-gray-500" x-text="'Why ' + String.fromCharCode(65 + (q.user_answer || 0)) + ' was tempting: ' + ((q.why_wrong && q.why_wrong[q.user_answer]) || '')"></p>
