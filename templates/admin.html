@@ -265,12 +265,14 @@
         }
         async function purgeGuests() {
             if (!confirm('Delete all GUEST (no-signup) data: guest accounts, their test runs and results? Real users are not affected.')) return;
-            const typed = prompt('Type GUESTS to confirm');
-            if (typed !== 'GUESTS') return;
-            const r = await fetch('/api/admin/purge-guests', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ confirm: 'GUESTS' }) });
-            const d = await r.json().catch(() => ({}));
-            document.getElementById('purge-result').textContent = r.ok ? ('Removed ' + d.removed + ' guest accounts (and their tests).') : ('Error: ' + (d.error || r.status));
-            if (r.ok) setTimeout(() => location.reload(), 1500);
+            const typed = (prompt('Type GUESTS to confirm') || '').trim().toUpperCase();
+            if (typed !== 'GUESTS') { alert('Cancelled — you did not type GUESTS.'); return; }
+            try {
+                const r = await fetch('/api/admin/purge-guests', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ confirm: 'GUESTS' }) });
+                const d = await r.json().catch(() => ({}));
+                if (r.ok) { alert('Removed ' + d.removed + ' guest accounts (and their tests).'); setTimeout(() => location.reload(), 800); }
+                else { alert('Error ' + r.status + ': ' + (d.error || 'unknown')); }
+            } catch (e) { alert('Network error: ' + e); }
         }
         async function purgeUsers() {
             if (!confirm('Delete ALL users except admins? This cannot be undone.')) return;

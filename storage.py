@@ -1268,7 +1268,10 @@ def purge_guest_data():
                        "zadaci", "daily_usage", "pro_interest", "entitlements", "user_activity", "daily_answers"]
         for uid in victims:
             for t in user_tables:
-                c.execute(f"DELETE FROM {t} WHERE user_id = ?", (uid,))
+                try:
+                    c.execute(f"DELETE FROM {t} WHERE user_id = ?", (uid,))
+                except sqlite3.OperationalError:
+                    pass
             c.execute("DELETE FROM test_runs WHERE user_id = ?", (uid,))
             c.execute("DELETE FROM users WHERE id = ?", (uid,))
     return len(victims)
