@@ -1,0 +1,66 @@
+REDDIT — r/iqtest i r/cognitiveTesting (pravila provjerena 31.12.2026.)
+
+PRAVILA UKRATKO
+- r/iqtest: 1 budi pristojan, 2 FAQ prije postanja, 3 bez dezinformacija, 4 SPOILER za sadržaj testa, 5 razradi svaki post, 6 bez copyright materijala, 7 bez suicidalnog sadržaja, 8 bez trgovine administriranjem testova, 9 bez altova.
+- r/cognitiveTesting: 3 "Do not spam", 5 "Elaborate on all your posts and comments", 7 spoiler za pitanja iz testova, 2 bez pitanja na koja FAQ odgovara.
+
+========================================================
+A) r/iqtest — s linkom u bodyju (jasno naznačeno da si autor)
+========================================================
+SUBREDDIT: https://www.reddit.com/r/iqtest/submit
+FLAIR (ako postoji): Discussion / General Question
+
+TITLE:
+I built a free adaptive IQ test that explains every answer — looking for feedback on the questions
+
+BODY:
+Hi everyone,
+
+I've been building PALLAS, a free adaptive IQ test and cognitive trainer, and I'd value feedback from people in this sub who have seen a lot of tests.
+
+What it does:
+- Quick test: 15 questions, 15 minutes, adaptive (difficulty rises after a correct answer and drops after a mistake).
+- Result: estimated IQ with a likely range (±8) and a breakdown across five skills — number sequences, verbal analogies, matrix reasoning, working memory and processing speed.
+- Every question is explained: the rule behind it, the steps, and why the wrong answer you picked was tempting. There's also an AI coach you can ask for a simpler explanation or a similar example.
+- No sign-up needed for the test; an account is only used to save the score. Free practice questions are here too.
+- Bank: ~1,900 questions across 10 difficulty levels.
+
+I'm not claiming it's a clinical test — it says clearly on the site that it's an estimate for fun / personal development.
+
+Link: https://pallasiq.com/test?utm_source=reddit
+
+What I'd like to know from you: are the adaptive steps (how quickly difficulty moves) sensible for an IQ-style test, and is the score range too wide or about right for 15 questions? Happy to answer questions about the implementation.
+
+(odgovori na komentare: ako kritiziraju točnost — složi se da je online estimacija, objasni adaptivni algoritam i range; ako pitaju zašto nije pravi test — reci da nije klinički i da to piše na stranici.)
+
+========================================================
+B) r/cognitiveTesting — rasprava, BEZ linka u objavi
+========================================================
+SUBREDDIT: https://www.reddit.com/r/cognitiveTesting/submit
+FLAIR: Discussion
+
+TITLE:
+Wrong answers: do you learn more from "the rule" or from "why your wrong answer was tempting"?
+
+BODY:
+When you review a missed question in a practice test, there are two common feedback styles:
+
+A) Just the rule / correct solution and the derivation.
+B) The correct rule and derivation, plus an explanation of why the specific wrong answer you chose was tempting (e.g. "64 is tempting because the last step was ×2, but the rule alternates +2, ×2").
+
+I've been building a free adaptive test (PALLAS) and I adopted option B, with a short "why it's tempting" note for each distractor, because my hunch was that naming the trap helps you avoid it next time. But I don't have data yet.
+
+For those who have used practice tests a lot: which style actually helps you, and is there any research or literature on error-based feedback in reasoning tests that you'd recommend? I'm also curious whether the "tempting answer" explanation can backfire by making the wrong answer more memorable.
+
+(I built the test, so I'm biased — happy to share a link only if someone asks.)
+
+KOMENTAR (SAMO ako netko pita za link):
+It's at https://pallasiq.com/test?utm_source=reddit — free, no sign-up for the 15-question test.
+
+========================================================
+PRAVILA OBJAVE
+========================================================
+- r/iqtest: čitaj FAQ prije postanja; ako stavljaš sliku pitanja — spoiler; razradi post (rule 5).
+- r/cognitiveTesting: bez ikakve promocije u objavi (link samo u komentaru ako pita); post mora biti razrađen i potkrijepljen (rule 5) — zato je pitanje o istraživanju dobrodošlo.
+- Ne objavljuj oba isti dan; najbolje: danas/jedan → sutra drugi.
+- Ako te uklone, zatraži obrazloženje preko "message the mods" i javi mi.
