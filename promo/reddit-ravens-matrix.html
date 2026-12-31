@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>PALLAS – r/ravensmatrices puzzle</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 900px; overflow: hidden; }
+  body { font-family: 'Nunito', 'Segoe UI', Arial, sans-serif; color: #fff;
+    background: radial-gradient(700px 500px at 85% 0%, rgba(236,72,153,.30), transparent 65%),
+                radial-gradient(700px 500px at 10% 100%, rgba(244,63,94,.25), transparent 65%), #12060d;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .kicker { font-size: 24px; font-weight: 900; letter-spacing: 2px; color: #f9a8d4; }
+  .grid { margin-top: 34px; display: grid; grid-template-columns: repeat(3, 176px); gap: 12px; padding: 12px;
+    background: rgba(255,255,255,.10); border-radius: 30px; }
+  .cell { width: 176px; height: 176px; border-radius: 22px; background: #1e1520; display: flex; align-items: center; justify-content: center; }
+  .cell.missing { border: 3px solid #ec4899; }
+  .cell.missing span { font-size: 96px; font-weight: 900; color: #ec4899; }
+  .opts { margin-top: 44px; display: flex; gap: 22px; }
+  .opt { display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,.06);
+    border: 2px solid rgba(255,255,255,.16); border-radius: 22px; padding: 16px 26px 16px 18px; }
+  .opt .letter { width: 50px; height: 50px; border-radius: 50%; background: rgba(236,72,153,.25);
+    color: #f9a8d4; font-size: 24px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  .note { margin-top: 34px; font-size: 22px; font-weight: 700; color: rgba(255,255,255,.55); }
+</style></head>
+<body>
+  <div class="kicker">What shape belongs in the missing cell?</div>
+  <div class="grid">
+    <!-- row 1 -->
+    <div class="cell"><svg viewBox="0 0 100 100" width="130" height="130"><polygon points="50,5 95,50 50,95 5,50" fill="#ffffff" stroke="#9ca3af" stroke-width="3"/></svg></div>
+    <div class="cell"><svg viewBox="0 0 100 100" width="130" height="130"><polygon points="50,5 93,38 75,95 25,95 7,38" fill="#374151" stroke="#374151" stroke-width="3"/></svg></div>
+    <div class="cell"><svg viewBox="0 0 100 100" width="130" height="130"><circle cx="50" cy="50" r="35" fill="#374151" stroke="#374151" stroke-width="3"/></svg></div>
+    <!-- row 2 -->
+    <div class="cell"><svg viewBox="0 0 100 100" width="130" height="130"><polygon points="50,5 93,38 75,95 25,95 7,38" fill="#374151" stroke="#374151" stroke-width="3"/></svg></div>
+    <div class="cell"><svg viewBox="0 0 100 100" width="130" height="130"><circle cx="50" cy="50" r="35" fill="#ffffff" stroke="#9ca3af" stroke-width="3"/></svg></div>
+    <div class="cell"><svg viewBox="0 0 100 100" width="130" height="130"><polygon points="50,5 95,50 50,95 5,50" fill="#374151" stroke="#374151" stroke-width="3"/></svg></div>
+    <!-- row 3 -->
+    <div class="cell"><svg viewBox="0 0 100 100" width="130" height="130"><circle cx="50" cy="50" r="35" fill="#374151" stroke="#374151" stroke-width="3"/></svg></div>
+    <div class="cell"><svg viewBox="0 0 100 100" width="130" height="130"><polygon points="50,5 95,50 50,95 5,50" fill="#374151" stroke="#374151" stroke-width="3"/></svg></div>
+    <div class="cell missing"><span>?</span></div>
+  </div>
+  <div class="opts">
+    <div class="opt"><div class="letter">A</div><svg viewBox="0 0 100 100" width="84" height="84"><polygon points="50,5 95,50 50,95 5,50" fill="#374151" stroke="#374151" stroke-width="3"/></svg></div>
+    <div class="opt"><div class="letter">B</div><svg viewBox="0 0 100 100" width="84" height="84"><polygon points="50,5 93,38 75,95 25,95 7,38" fill="#374151" stroke="#374151" stroke-width="3"/></svg></div>
+    <div class="opt"><div class="letter">C</div><svg viewBox="0 0 100 100" width="84" height="84"><circle cx="50" cy="50" r="35" fill="#ffffff" stroke="#9ca3af" stroke-width="3"/></svg></div>
+    <div class="opt"><div class="letter">D</div><svg viewBox="0 0 100 100" width="84" height="84"><polygon points="50,5 93,38 75,95 25,95 7,38" fill="#ffffff" stroke="#9ca3af" stroke-width="3"/></svg></div>
+  </div>
+  <div class="note">Two rules.</div>
+</body></html>
