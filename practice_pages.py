@@ -29,16 +29,16 @@ PAGES = {
         "nav": "Matrix Reasoning",
         "title": "Free Matrix Reasoning Practice Questions with Answers",
         "h1": "Free Matrix Reasoning Practice Questions",
-        "description": "Practice 10 free matrix reasoning questions with answers and explanations. Find the pattern in a 3x3 grid and prepare for IQ and psychometric tests.",
+        "description": "Practice 10 free matrix reasoning questions with answers and explanations — 3x3 grids, figural series and odd-one-out puzzles. Prepare for IQ and psychometric tests.",
         "intro": [
-            "Matrix reasoning tests your ability to spot patterns: each row and column of a 3x3 grid follows a rule, and one cell is missing. You have to work out the rule and choose the shape that completes it.",
+            "Matrix reasoning tests your ability to spot patterns: a 3x3 grid follows a rule and one cell is missing, a figural series changes step by step and asks what comes next, or four figures are shown and one does not belong (odd one out). You have to work out the rule and choose the figure that fits.",
             "Matrix questions are one of the most common tasks in IQ tests and in psychometric assessments used for job applications and school admissions. Below are 10 free practice questions that get progressively harder — try each one, then open the answer to see the rule.",
         ],
         "tips": [
             "Check the shapes first: does each shape appear exactly once in every row and every column?",
             "Then check the fill: does light and dark alternate like a checkerboard, or does one whole column have dark cells?",
-            "On harder matrices watch rotation: a shape can turn by a fixed angle as you move through the grid.",
-            "Eliminate options: cross out any option that breaks even one rule you have already found.",
+            "On harder matrices watch rotation: a shape can turn by a fixed angle as you move through the grid, and the same is true in figural series (90° steps are common).",
+            "For odd one out, test one property at a time — shape, fill, rotation — and find the one that three figures share and the fourth does not.",
         ],
         "levels": LEVELS,
     },
@@ -174,11 +174,14 @@ def _pick_questions(category, levels):
                 if category == "matrices":
                     if (r["grid_json"], r["options_json"]) in used_grids:
                         return False
-                    try:
-                        if not _options_visually_distinct(json.loads(r["options_json"] or "[]")):
+                    grid = json.loads(r["grid_json"] or "[]")
+                    is_strip = bool(grid) and isinstance(grid[0], str)
+                    if not is_strip:
+                        try:
+                            if not _options_visually_distinct(json.loads(r["options_json"] or "[]")):
+                                return False
+                        except ValueError:
                             return False
-                    except ValueError:
-                        return False
                 return True
 
             fresh = [r for r in ordered if ok(r)]
@@ -225,11 +228,17 @@ def get_practice_page(slug):
         }
         if is_matrix:
             grid = json.loads(q["grid_json"] or "[]")
-            cells = []
-            for row in grid:
-                for cell in row:
-                    cells.append(None if (not cell or cell == "?") else _svg_for_token(cell))
-            item["grid_cells"] = cells
+            is_strip = bool(grid) and isinstance(grid[0], str)
+            if is_strip:
+                item["grid_cells"] = None
+                item["grid_strip"] = [None if (not c or c == "?") else _svg_for_token(c) for c in grid]
+            else:
+                cells = []
+                for row in grid:
+                    for cell in row:
+                        cells.append(None if (not cell or cell == "?") else _svg_for_token(cell))
+                item["grid_cells"] = cells
+                item["grid_strip"] = None
             item["options"] = [_svg_for_token(o) for o in options]
         else:
             item["options"] = [fmt_numbers(str(o)) for o in options]

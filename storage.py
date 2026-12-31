@@ -395,8 +395,12 @@ def get_bank_task(user_id, category, difficulty):
             for r in rows:
                 options = json.loads(r["options_json"])
                 if category == "matrices" and len(set(options)) < 4:
-                    c.execute("DELETE FROM question_bank WHERE id = ?", (r["id"],))
-                    continue
+                    # Klasična 3x3 matrica mora imati 4 vizualno različite opcije. Odd-one-out figure smiju
+                    # imati 3 iste + 1 različitu (opcije su iste figure kao u traci), pa njih ne brišemo.
+                    grid = json.loads(r["grid_json"] or "[]")
+                    if not (grid and isinstance(grid[0], str)):
+                        c.execute("DELETE FROM question_bank WHERE id = ?", (r["id"],))
+                        continue
                 if avoid and _rule_sig(r["rule"]) in avoid:
                     continue
                 return r
@@ -1470,7 +1474,8 @@ def get_daily_question_row(day):
     with get_conn() as c:
         rows = c.execute(
             "SELECT id, category_slug, difficulty, stem, options_json, correct_index, rule, grid_json FROM question_bank "
-            "WHERE category_slug IN ('sequences', 'analogies', 'matrices') AND difficulty IN (5, 6) ORDER BY id"
+            "WHERE category_slug IN ('sequences', 'analogies', 'matrices') AND difficulty IN (5, 6) "
+            "AND COALESCE(grid_json, '') NOT LIKE '[\"%' ORDER BY id"  # bez ravnih traka (serije / odd-one-out) u dnevnom pitanju
         ).fetchall()
     if not rows:
         return None

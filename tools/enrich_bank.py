@@ -694,6 +694,267 @@ def gen_analogies(rng):
 
 
 # =====================================================================
+# MATRICES: FIGURAL SERIES + ODD ONE OUT (flat strips in grid_json)
+# =====================================================================
+# grid_json je za ove tipove RAVNA lista tokena (bez ugniježđenih redova):
+#   - figural series: [f1, f2, f3, f4, "?"]  (zadnja ćelija je upitnik)
+#   - odd one out:    [f1, f2, f3, f4]        (opcije su iste te četiri figure, istim redom)
+# Frontend prepoznaje traku po tome što je grid_json lista stringova (klasična matrica je 3x3).
+
+SERIES_STEM = "What comes next in the series?"
+ODD_STEM = "Which shape does not belong with the others?"
+_FLAT_SHAPES = ["circle", "square", "triangle", "pentagon", "diamond", "star", "hexagon"]
+
+
+def _strip_item(level, stem, shown, answer, distractors, rule, rng):
+    """Figural series: traka `shown` + 4 opcije (točan oblik + 3 distraktora s razlogom)."""
+    options = [answer] + [d[0] for d in distractors]
+    assert len(set(options)) == 4, options
+    assert len({_vis_key(o) for o in options}) == 4, ("vizualno iste opcije", options)
+    idx = list(range(4))
+    rng.shuffle(idx)
+    opts = [options[i] for i in idx]
+    reasons = [""] + [d[1] for d in distractors]
+    why = {str(k): reasons[i] for k, i in enumerate(idx) if i != 0}
+    return {
+        "category_slug": "matrices", "difficulty": level, "stem": stem,
+        "options_json": json.dumps(opts), "correct_index": opts.index(answer),
+        "rule": rule, "derivation": "", "why_wrong_json": json.dumps(why),
+        "grid_json": json.dumps(shown),
+    }
+
+
+def _odd_item(level, figs, odd_idx, rule, wrong_reason, rng):
+    """Odd one out: opcije su iste figure kao u traci (isti red), točan je indeks neparne figure."""
+    assert len(figs) == 4, figs
+    assert figs[odd_idx] not in [f for i, f in enumerate(figs) if i != odd_idx], figs
+    assert len(set(figs)) in (2, 4), figs
+    why = {str(i): wrong_reason for i in range(4) if i != odd_idx}
+    return {
+        "category_slug": "matrices", "difficulty": level, "stem": ODD_STEM,
+        "options_json": json.dumps(figs), "correct_index": odd_idx,
+        "rule": rule, "derivation": "", "why_wrong_json": json.dumps(why),
+        "grid_json": json.dumps(figs),
+    }
+
+
+def _shuffle_with_odd(three, odd, rng):
+    items = list(three) + [odd]
+    rng.shuffle(items)
+    return items, items.index(odd)
+
+
+# ---- figural series ------------------------------------------------
+def series_alt2(level, rng):
+    a, b, c = rng.sample(_FLAT_SHAPES, 3)
+    shown = [tok(a), tok(b), tok(a), tok(b), "?"]
+    rule = f"Figural series: the shape alternates between two shapes ({a}, {b}, {a}, {b}), so the next figure is the {a}."
+    dist = [
+        (tok(a, "dark"), "Right shape, wrong fill: every figure in this series is light."),
+        (tok(b), f"That is the shape from the previous step; the series alternates back to the {a}."),
+        (tok(c), "That shape never appears in the series."),
+    ]
+    return _strip_item(level, SERIES_STEM, shown, tok(a), dist, rule, rng)
+
+
+def series_fill_alt(level, rng):
+    a, b = rng.sample(_FLAT_SHAPES, 2)
+    f = rng.choice(["light", "dark"])
+    g = "dark" if f == "light" else "light"
+    shown = [tok(a, f), tok(a, g), tok(a, f), tok(a, g), "?"]
+    rule = f"Figural series: the shape stays the same and the fill alternates {f}, {g}, {f}, {g} — so the next figure is the {f} {a}."
+    dist = [
+        (tok(a, g), f"Right shape, wrong fill: the series alternates {f}, {g}, {f}, {g}, so the next fill is {f}."),
+        (tok(b, f), f"The shape never changes in this series — every figure is a {a}."),
+        (tok(b, g), f"The shape never changes in this series, and the next fill must be {f}."),
+    ]
+    return _strip_item(level, SERIES_STEM, shown, tok(a, f), dist, rule, rng)
+
+
+def series_rot90(level, rng):
+    s = rng.choice(ROT_SHAPES)
+    f = rng.choice(["light", "dark"])
+    other = rng.choice([x for x in _FLAT_SHAPES if x != s])
+    shown = [tok(s, f, 0), tok(s, f, 90), tok(s, f, 180), tok(s, f, 270), "?"]
+    rule = f"Figural series: the {s} turns 90° clockwise at every step (0°, 90°, 180°, 270°), so the next figure is the {s} back at 0°."
+    dist = [
+        (tok(s, f, 90), "That is the previous rotation; after 270° the next step turns the shape back to 0°."),
+        (tok(s, f, 180), "That rotation is two steps behind; after 270° comes 0°."),
+        (tok(other, f, 0), "The shape never changes in this series — only its rotation does."),
+    ]
+    return _strip_item(level, SERIES_STEM, shown, tok(s, f, 0), dist, rule, rng)
+
+
+def series_cycle3(level, rng):
+    a, b, c, d = rng.sample(_FLAT_SHAPES, 4)
+    shown = [tok(a), tok(b), tok(c), tok(a), "?"]
+    rule = f"Figural series: the shape repeats a cycle of three — {a}, {b}, {c}, {a} — so the next figure is the {b}."
+    dist = [
+        (tok(c), f"That shape came two steps ago; the cycle is {a}, {b}, {c}, so after {a} comes {b}."),
+        (tok(a), f"That is the previous shape — the cycle has already moved on to {b}."),
+        (tok(d), "That shape never appears in the series."),
+    ]
+    return _strip_item(level, SERIES_STEM, shown, tok(b), dist, rule, rng)
+
+
+def series_rot_fill(level, rng):
+    s = rng.choice(ROT_SHAPES)
+    f = rng.choice(["light", "dark"])
+    g = "dark" if f == "light" else "light"
+    other = rng.choice([x for x in _FLAT_SHAPES if x != s])
+    shown = [tok(s, f, 0), tok(s, g, 90), tok(s, f, 180), tok(s, g, 270), "?"]
+    rule = f"Figural series: two rules work together — the {s} turns 90° clockwise at every step, and the fill alternates {f} and {g}. Next: the {s} at 0° with a {f} fill."
+    dist = [
+        (tok(s, f, 90), "Right fill, wrong rotation: after 270° the next rotation is 0°."),
+        (tok(s, g, 0), f"Right rotation, wrong fill: the fill alternates, so the step after {g} is {f}."),
+        (tok(other, f, 0), "The shape never changes in this series."),
+    ]
+    return _strip_item(level, SERIES_STEM, shown, tok(s, f, 0), dist, rule, rng)
+
+
+def series_cycle3_rot(level, rng):
+    a, b, c = rng.sample(ROT_SHAPES, 3)
+    f = rng.choice(["light", "dark"])
+    shown = [tok(a, f, 0), tok(b, f, 90), tok(c, f, 180), tok(a, f, 270), "?"]
+    rule = f"Figural series: the shape cycles {a} → {b} → {c}, and the figure turns 90° clockwise at every step. The next figure is the {b} at 0°."
+    dist = [
+        (tok(b, f, 90), "Right shape, wrong rotation: after 270° the next rotation is 0°."),
+        (tok(c, f, 0), f"Wrong shape: the cycle is {a}, {b}, {c}, so after {a} comes {b}."),
+        (tok(a, f, 0), f"That is the previous shape — the cycle has moved on to {b}."),
+    ]
+    return _strip_item(level, SERIES_STEM, shown, tok(b, f, 0), dist, rule, rng)
+
+
+def series_fill_blocks(level, rng):
+    a, b = rng.sample(_FLAT_SHAPES, 2)
+    f = rng.choice(["light", "dark"])
+    g = "dark" if f == "light" else "light"
+    shown = [tok(a, f), tok(a, f), tok(a, g), tok(a, g), "?"]
+    rule = f"Figural series: the shape stays the same and the fill changes every two figures ({f}, {f}, {g}, {g}), so the next figure is {f}."
+    dist = [
+        (tok(a, g), f"One step too early for a fill change: the fill stays the same for two figures, so after two {g} figures comes {f}."),
+        (tok(b, f), f"The shape never changes in this series — every figure is a {a}."),
+        (tok(b, g), f"The shape never changes in this series, and the next fill is {f}."),
+    ]
+    return _strip_item(level, SERIES_STEM, shown, tok(a, f), dist, rule, rng)
+
+
+def series_rot_alt2(level, rng):
+    a, b = rng.sample(ROT_SHAPES, 2)
+    c = rng.choice([x for x in _FLAT_SHAPES if x not in (a, b)])
+    f = rng.choice(["light", "dark"])
+    shown = [tok(a, f, 0), tok(b, f, 90), tok(a, f, 180), tok(b, f, 270), "?"]
+    rule = f"Figural series: two rules work together — the shape alternates {a}, {b}, {a}, {b}, and the figure turns 90° clockwise at every step. The next figure is the {a} at 0°."
+    dist = [
+        (tok(a, f, 90), "Right shape, wrong rotation: after 270° the next rotation is 0°."),
+        (tok(b, f, 0), f"Wrong shape: the shapes alternate, so after the {b} comes the {a}."),
+        (tok(c, f, 0), "That shape never appears in the series."),
+    ]
+    return _strip_item(level, SERIES_STEM, shown, tok(a, f, 0), dist, rule, rng)
+
+
+def series_triple(level, rng):
+    a, b, c = rng.sample(ROT_SHAPES, 3)
+    f = rng.choice(["light", "dark"])
+    g = "dark" if f == "light" else "light"
+    shown = [tok(a, f, 0), tok(b, g, 90), tok(c, f, 180), tok(a, g, 270), "?"]
+    rule = f"Figural series: three rules combine — the shape cycles {a} → {b} → {c}, the figure turns 90° clockwise at every step, and the fill alternates {f} and {g}. Next: the {b} at 0° with a {f} fill."
+    dist = [
+        (tok(b, g, 0), f"Right shape and rotation, wrong fill: the fill alternates, so the step after {g} is {f}."),
+        (tok(b, f, 90), "Right shape and fill, wrong rotation: after 270° comes 0°."),
+        (tok(c, f, 0), f"Wrong shape: the cycle is {a}, {b}, {c}, so after {a} comes {b}."),
+    ]
+    return _strip_item(level, SERIES_STEM, shown, tok(b, f, 0), dist, rule, rng)
+
+
+# ---- odd one out ---------------------------------------------------
+def odd_shape(level, rng):
+    a, b = rng.sample(_FLAT_SHAPES, 2)
+    f = rng.choice(["light", "dark"])
+    figs, oi = _shuffle_with_odd([tok(a, f)] * 3, tok(b, f), rng)
+    rule = f"Odd one out: three figures are the same shape — the {a} — and one is a different shape. The {b} is the odd one out."
+    return _odd_item(level, figs, oi, rule, f"It is the same {a} as the other two, so it fits in.", rng)
+
+
+def odd_fill(level, rng):
+    a = rng.choice(_FLAT_SHAPES)
+    f = rng.choice(["light", "dark"])
+    g = "dark" if f == "light" else "light"
+    figs, oi = _shuffle_with_odd([tok(a, f)] * 3, tok(a, g), rng)
+    rule = f"Odd one out: three figures are the same {a} with the same fill; the {g} one has the opposite fill."
+    return _odd_item(level, figs, oi, rule, f"It has the same {f} fill as the other two, so nothing sets it apart.", rng)
+
+
+def odd_rotation(level, rng):
+    s = rng.choice(ROT_SHAPES)
+    f = rng.choice(["light", "dark"])
+    r = rng.choice([0, 90, 180, 270])
+    r2 = (r + rng.choice([90, 180, 270])) % 360
+    figs, oi = _shuffle_with_odd([tok(s, f, r)] * 3, tok(s, f, r2), rng)
+    rule = f"Odd one out: three {s} figures are rotated the same way ({r}°); the one rotated {r2}° does not belong."
+    return _odd_item(level, figs, oi, rule, f"It is rotated {r}° like the other two, so it matches them.", rng)
+
+
+def odd_shape_rotated(level, rng):
+    s = rng.choice(ROT_SHAPES)
+    other = rng.choice([x for x in _FLAT_SHAPES if x not in ROT_SHAPES])
+    f = rng.choice(["light", "dark"])
+    rots = rng.sample([0, 90, 180, 270], 3)
+    figs, oi = _shuffle_with_odd([tok(s, f, r) for r in rots], tok(other, f), rng)
+    rule = f"Odd one out: three figures are the same {s} (rotated differently); the {other} is a different shape and is the odd one out."
+    return _odd_item(level, figs, oi, rule, f"It is the same {s} as the other two, just rotated differently.", rng)
+
+
+def odd_fill_rotated(level, rng):
+    s = rng.choice(ROT_SHAPES)
+    f = rng.choice(["light", "dark"])
+    g = "dark" if f == "light" else "light"
+    rots = rng.sample([0, 90, 180, 270], 4)
+    figs, oi = _shuffle_with_odd([tok(s, f, rots[0]), tok(s, f, rots[1]), tok(s, f, rots[2])], tok(s, g, rots[3]), rng)
+    rule = f"Odd one out: the rotations differ, but three figures share the same {f} fill — the only {g} figure is the odd one out."
+    return _odd_item(level, figs, oi, rule, f"Its rotation is different, like the others, but its {f} fill matches the other two.", rng)
+
+
+SERIES_LEVELS = {
+    1: [series_alt2] * 6,
+    2: [series_alt2] * 3 + [series_fill_alt] * 3,
+    3: [series_fill_alt] * 3 + [series_rot90] * 3,
+    4: [series_rot90] * 3 + [series_cycle3] * 3,
+    5: [series_cycle3] * 3 + [series_rot_fill] * 3,
+    6: [series_rot_fill] * 3 + [series_cycle3_rot] * 3,
+    7: [series_cycle3_rot] * 3 + [series_fill_blocks] * 3,
+    8: [series_fill_blocks] * 3 + [series_rot_alt2] * 3,
+    9: [series_rot_alt2] * 3 + [series_triple] * 3,
+    10: [series_triple] * 6,
+}
+
+ODD_LEVELS = {
+    1: [odd_shape] * 6,
+    2: [odd_shape] * 3 + [odd_fill] * 3,
+    3: [odd_fill] * 3 + [odd_shape] * 3,
+    4: [odd_fill] * 6,
+    5: [odd_rotation] * 6,
+    6: [odd_rotation] * 4 + [odd_fill] * 2,
+    7: [odd_shape_rotated] * 6,
+    8: [odd_shape_rotated] * 4 + [odd_rotation] * 2,
+    9: [odd_fill_rotated] * 6,
+    10: [odd_fill_rotated] * 4 + [odd_shape_rotated] * 2,
+}
+
+
+def gen_matrix_variants(rng):
+    """60 figural series + 60 odd-one-out (6 po razini, L1-L10), sve u kategoriji matrices."""
+    items = []
+    for level, gens in SERIES_LEVELS.items():
+        for g in gens:
+            items.append(g(level, rng))
+    for level, gens in ODD_LEVELS.items():
+        for g in gens:
+            items.append(g(level, rng))
+    return items
+
+
+# =====================================================================
 # INSERT + EXPORT
 # =====================================================================
 

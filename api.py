@@ -735,6 +735,12 @@ def _explain_matrix(task, user_index, is_correct):
     rule = task["rule"]
     correct = _pretty_option(task["options"][task["correct_index"]])
     user_choice = _pretty_option(task["options"][user_index])
+    grid = task.get("grid")
+    if isinstance(grid, list) and grid and isinstance(grid[0], str):
+        # Figural series / odd one out: rule vec opisuje pravilo korak po korak
+        if is_correct:
+            return f"Correct! {rule} The answer is {correct}."
+        return f"Not quite. {rule} You chose {user_choice}, but the correct answer is {correct}."
 
     if "turns its shapes 90" in rule and "Three patterns combine" in rule:
         # L10: tri pravila (Latin + redovi se izmjenjuju + rotacija po redovima)

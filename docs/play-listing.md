@@ -21,7 +21,7 @@ Free IQ test: an AI Coach explains every answer. Brain training for 5 skills.
 
 ## ASO keywords — target phrases to keep covered in the copy
 - Head: `iq test`, `free iq test`, `brain training`, `brain games`, `intelligence test`, `cognitive training`
-- Feature: `number sequences`, `verbal analogies`, `matrix reasoning`, `working memory`, `processing speed`, `logic puzzles`, `memory training`, `mind games`, `brain teaser`, `math puzzles`, `aptitude test`
+- Feature: `number sequences`, `verbal analogies`, `matrix reasoning`, `figural series`, `odd one out`, `working memory`, `processing speed`, `logic puzzles`, `memory training`, `mind games`, `brain teaser`, `math puzzles`, `aptitude test`
 - Rule: each phrase must appear naturally at least once (title / short description / full description); no keyword stuffing — Play penalises it and reads the whole page anyway.
 - Competitor titles for reference: *Lumosity: Brain Training*, *Elevate - Brain Training Games*, *Impulse - Brain Training*, *Peak - Brain Games & Training*, *Brain Test: Tricky Puzzles*.
 
@@ -42,7 +42,7 @@ TAKE THE IQ TEST
 TRAIN 5 COGNITIVE SKILLS
 • Number Sequences — find the hidden rule behind the numbers
 • Verbal Analogies — discover the relationship between word pairs
-• Matrix Reasoning — detect the pattern in a 3x3 grid
+• Matrix Reasoning — 3x3 grids, figural series and odd-one-out puzzles
 • Working Memory — hold and manipulate information in your head
 • Processing Speed — solve simple problems quickly and accurately
 

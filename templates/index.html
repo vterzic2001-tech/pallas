@@ -371,7 +371,7 @@
                 </div>
                 </div>
 
-                <div class="flex gap-3 items-start mb-4" :class="task && task.category === 'matrices' ? 'min-h-[200px]' : ''">
+                <div class="flex gap-3 items-start mb-4" :class="task && task.category === 'matrices' && !isStrip(task) ? 'min-h-[200px]' : ''">
                     <img src="/static/avatars/male.jpg" class="w-10 h-10 rounded-full object-cover border-2 border-white shadow-md mt-1 shrink-0">
                     
                     <!-- Working Memory - READY phase -->
@@ -402,11 +402,19 @@
                          class="text-xl leading-relaxed font-bold text-gray-800" 
                          x-text="task && task.stem"></div>
                     <div x-show="task && task.category === 'matrices'" class="w-full flex flex-col items-center">
-                        <p class="font-bold text-gray-800 mb-4">What shape belongs in the missing cell?</p>
-                        <div class="grid grid-cols-3 gap-1 bg-gray-300 p-1 rounded-xl shadow-inner" x-show="task && task.grid">
+                        <p class="font-bold text-gray-800 mb-4" x-text="(task && task.stem) || 'What shape belongs in the missing cell?'"></p>
+                        <div class="grid grid-cols-3 gap-1 bg-gray-300 p-1 rounded-xl shadow-inner" x-show="task && task.grid && !isStrip(task)">
                             <template x-for="i in 9" :key="i">
                                 <div class="bg-white w-16 h-16 flex items-center justify-center rounded-md">
                                     <div x-html="renderShape((task && task.grid && task.grid.flat()) ? task.grid.flat()[i-1] : '?')"></div>
+                                </div>
+                            </template>
+                        </div>
+                        <!-- Figural series / odd one out: ravna traka figura (grid je lista stringova) -->
+                        <div class="flex flex-wrap justify-center gap-1 bg-gray-300 p-1 rounded-xl shadow-inner" x-show="task && isStrip(task)">
+                            <template x-for="(cell, ci) in (task && task.grid ? task.grid : [])" :key="'strip' + ci">
+                                <div class="bg-white w-12 h-12 flex items-center justify-center rounded-md">
+                                    <div x-html="renderShape(cell)"></div>
                                 </div>
                             </template>
                         </div>
@@ -555,6 +563,11 @@
                 <template x-for="(q, i) in testQuestions" :key="i">
                     <div class="bg-gray-50 rounded-xl p-3 text-xs">
                         <div class="font-bold text-gray-800 mb-1" x-text="'Q' + (i+1) + ': ' + q.stem"></div>
+                        <div x-show="q.category === 'matrices' && isStrip(q)" class="flex flex-wrap gap-1 bg-gray-200 p-1 rounded-xl w-fit mb-1">
+                            <template x-for="(cell, ci) in (q.grid || [])" :key="'rv' + i + '_' + ci">
+                                <div class="bg-white w-10 h-10 flex items-center justify-center rounded-md" x-html="renderShape(cell)"></div>
+                            </template>
+                        </div>
                         <div class="flex flex-wrap gap-1 mt-2">
                             <template x-for="(opt, j) in q.options" :key="j">
                                 <div class="px-2 py-1 rounded text-[10px] font-bold flex items-center gap-1"
@@ -1171,6 +1184,10 @@ function pallasApp() {
                     }
                 });
             }
+        },
+
+        isStrip(t) {
+            return !!(t && Array.isArray(t.grid) && t.grid.length && typeof t.grid[0] === 'string');
         },
 
         renderShape(cell) {
