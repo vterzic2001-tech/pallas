@@ -1211,7 +1211,21 @@ def _finalize_test_run(run_id):
     test_id = storage.save_iq_test(run["user_id"], score, cfg["max_score"], elapsed_ms, estimated_iq, task_ids, user_answers)
     storage.mark_activity(run["user_id"])
     stats = _visible_iq_stats(estimated_iq, exclude_test_id=test_id)
+    # razrada po vjestinama (prikaz na ekranu rezultata)
+    by_cat = {}
+    for r in answered:
+        slug = r.get("category_slug") or "other"
+        d = by_cat.setdefault(slug, {"category": slug, "correct": 0, "total": 0})
+        d["total"] += 1
+        if r.get("is_correct"):
+            d["correct"] += 1
+    _order = ["sequences", "analogies", "matrices", "working_memory", "processing_speed"]
+    by_category = [by_cat[c] for c in _order if c in by_cat] + [v for k, v in by_cat.items() if k not in _order]
+    # priblizni raspon pouzdanosti (SEM ~ 8 bodova na ljestvici 15 SD)
+    iq_low = max(70, estimated_iq - 8)
+    iq_high = min(145, estimated_iq + 8)
     return {"ok": True, "test_id": test_id, "score": score, "total": cfg["max_score"], "estimated_iq": estimated_iq,
+            "iq_low": iq_low, "iq_high": iq_high, "by_category": by_category,
             "percentile": stats["percentile"], "rank": stats["rank"], "ranked_total": stats["total"]}
 
 

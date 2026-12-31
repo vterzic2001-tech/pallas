@@ -298,8 +298,23 @@
                 <div class="flex justify-center my-4"><img src="/static/avatars/male_happy.jpg" class="w-24 h-24 rounded-full object-cover border-4 border-pink-200 shadow-xl"></div>
                 <div class="text-6xl font-black text-pink-500 py-2" x-text="estimatedIQ"></div>
                 <p class="font-bold text-gray-600">Estimated IQ Score</p>
+                <p x-show="iqLow && iqHigh" class="text-xs font-bold text-gray-500">Likely range: <span x-text="iqLow"></span>–<span x-text="iqHigh"></span></p>
                 <p x-show="testPercentile !== null" class="text-sm font-extrabold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-2xl px-3 py-2">Better than <span x-text="testPercentile"></span>% of PALLAS test takers<span x-show="testRank" class="block text-xs font-bold text-indigo-400 mt-0.5">#<span x-text="testRank"></span> of <span x-text="testRankedTotal"></span> test results</span></p>
                 <p class="text-sm text-gray-500 font-medium">Score: <span x-text="testScore" class="font-bold text-gray-800"></span> / <span x-text="testMaxScore" class="font-bold text-gray-800"></span> pts</p>
+                <div x-show="byCategory.length" x-cloak class="text-left bg-gray-50 rounded-2xl p-4 space-y-2">
+                    <p class="text-xs font-extrabold uppercase tracking-wider text-gray-400">By skill</p>
+                    <template x-for="c in byCategory" :key="c.category">
+                        <div>
+                            <div class="flex justify-between text-xs font-bold text-gray-700">
+                                <span x-text="getCategoryName(c.category)"></span>
+                                <span x-text="c.correct + ' / ' + c.total"></span>
+                            </div>
+                            <div class="h-2 bg-gray-200 rounded-full mt-1">
+                                <div class="h-2 bg-pink-500 rounded-full" :style="'width:' + (c.total ? Math.round(100 * c.correct / c.total) : 0) + '%'"></div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
                 <div class="pt-2 space-y-2.5" x-show="!isGuest">
                     <button @click="shareResult()" :disabled="sharing" class="w-full bg-pink-500 hover:bg-pink-600 disabled:bg-gray-300 text-white py-3.5 rounded-2xl font-extrabold text-lg shadow-lg shadow-pink-500/30 transition-colors" x-text="sharing ? 'Creating link...' : 'Share my result'"></button>
                     <p x-show="shareCopied" class="text-sm text-green-600 font-bold">Share link copied to clipboard!</p>
@@ -664,7 +679,7 @@ function pallasApp() {
         testActive: false, testFinished: false, testIndex: 0, testScore: 0, estimatedIQ: 100,
         testRunId: null, testFinishing: false, testTotalTime: 0, testTotalQuestions: 15, showTestPicker: false,
         lastTestId: null, sharing: false, shareCopied: false,
-        testPercentile: null, testRank: null, testRankedTotal: 0,
+        testPercentile: null, testRank: null, testRankedTotal: 0, iqLow: null, iqHigh: null, byCategory: [],
         planInfo: null, proModal: { show: false, title: '', message: '' },
         overallIQ: 100, officialIQ: null, mastered: {},
         daily: null, dailyLoading: false, lastCat: (function(){ try { return localStorage.getItem('pallas_last_cat'); } catch(e) { return null; } })(),
@@ -765,7 +780,7 @@ function pallasApp() {
             this.testTotalTime = 0;
             this.testRunId = null;
             this.estimatedIQ = 100;
-            this.testPercentile = null; this.testRank = null; this.testRankedTotal = 0;
+            this.testPercentile = null; this.testRank = null; this.testRankedTotal = 0; this.iqLow = null; this.iqHigh = null; this.byCategory = [];
             this.lastTestId = null;
             this.sharing = false;
             this.shareCopied = false;
@@ -1005,6 +1020,9 @@ function pallasApp() {
                     this.testPercentile = (result.percentile !== undefined && result.percentile !== null) ? result.percentile : null;
                     this.testRank = result.rank || null;
                     this.testRankedTotal = result.ranked_total || 0;
+                    this.iqLow = result.iq_low || null;
+                    this.iqHigh = result.iq_high || null;
+                    this.byCategory = Array.isArray(result.by_category) ? result.by_category : [];
                     this.lastTestId = result.test_id || null;
                     this.testActive = false;
                     this.testFinished = true;
