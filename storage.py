@@ -227,7 +227,7 @@ def init_db():
         # Migracija starijih baza: CREATE TABLE IF NOT EXISTS ne dira postojece tablice,
         # pa svaki put provjeri da sve kolone koje kod ocekuje postoje (npr. stara Render baza).
         expected_cols = {
-            "users": {"plan": "TEXT DEFAULT 'free'", "pro_expires_at": "TEXT"},
+            "users": {"plan": "TEXT DEFAULT 'free'", "pro_expires_at": "TEXT", "from_guest": "INTEGER DEFAULT 0", "claimed_at": "TEXT"},
             "zadaci": {"derivation": "TEXT", "why_wrong_json": "TEXT", "grid_json": "TEXT"},
             "pokusaji": {"time_ms": "INTEGER", "explanation": "TEXT"},
             "iq_tests": {"task_ids_json": "TEXT", "user_answers_json": "TEXT", "share_token": "TEXT"},
@@ -318,7 +318,7 @@ def upgrade_guest_user(user_id, email, password_hash):
     try:
         with get_conn() as c:
             cur = c.execute(
-                "UPDATE users SET email = ?, password_hash = ? WHERE id = ? AND lower(email) LIKE ?",
+                "UPDATE users SET email = ?, password_hash = ?, from_guest = 1, claimed_at = datetime('now') WHERE id = ? AND lower(email) LIKE ?",
                 (email, password_hash, user_id, "%@" + GUEST_EMAIL_DOMAIN),
             )
             c.commit()

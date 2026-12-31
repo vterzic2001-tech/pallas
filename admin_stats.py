@@ -109,6 +109,11 @@ def collect(db_path, days=14):
     guest_runs = sum(x["guest_runs"] for x in daily)
     guest_tests = sum(x["guest_tests"] for x in daily)
     guest_sessions_all = _scalar(con, "SELECT COUNT(*) FROM users WHERE email LIKE '%@guest.pallas.app'")
+    try:
+        guest_claims = _scalar(con, "SELECT COUNT(*) FROM users WHERE from_guest = 1 AND claimed_at IS NOT NULL AND substr(claimed_at,1,10) >= ?", (start_s,))
+        guest_claims_all = _scalar(con, "SELECT COUNT(*) FROM users WHERE from_guest = 1")
+    except sqlite3.OperationalError:
+        guest_claims = guest_claims_all = 0
     guest_runs_all = _scalar(con, "SELECT COUNT(*) FROM test_runs r JOIN users u ON u.id = r.user_id WHERE u.email LIKE '%@guest.pallas.app'")
     guest_tests_all = _scalar(con, "SELECT COUNT(*) FROM iq_tests t JOIN users u ON u.id = t.user_id WHERE u.email LIKE '%@guest.pallas.app'")
     # Gdje gosti odustaju: distribucija broja rjesenih pitanja po runu (samo nezavrseni)
@@ -169,7 +174,9 @@ def collect(db_path, days=14):
         "views_to_guest": pct(guest_sessions, totals["views"]),
         "guest_start_rate": pct(guest_runs, guest_sessions),
         "guest_finish_rate": pct(guest_tests, guest_runs),
-        "guest_to_signup": pct(totals["signups"], guest_sessions),
+        "guest_claims": guest_claims,
+        "guest_claims_all": guest_claims_all,
+        "guest_to_signup": pct(guest_claims, guest_runs),
         "guest_stop_completed": gs_completed,
         "guest_stop_avg_answered": gs_avg_idx,
         "guest_stop_max_answered": gs_max_idx,

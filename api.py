@@ -243,12 +243,17 @@ def _ads_context():
 _BOT_RE = re.compile(r"bot|crawler|crawl|spider|slurp|bingpreview|headless|curl|wget|python-requests|httpx|httpclient|okhttp|go-http-client|node-fetch|axios|undici|facebookexternalhit|facebookexternalua|whatsapp|telegram|chatgpt-user|claude-user|anthropic|openai|perplexity|phantomjs|lighthouse|pagespeed|gtmetrix|pingdom|uptimerobot|statuscake|datadog|feedfetcher|validator|w3c", re.I)
 
 
+def _is_bot_ua():
+    """True za crawlere/botove/link-preview agente (ili prazan UA) - ne smiju stvarati guest racune ni brojati posjete."""
+    ua = request.headers.get("User-Agent", "")
+    return (not ua) or bool(_BOT_RE.search(ua))
+
+
 def _log_landing_view():
     """Agregirano pracenje posjeta landingu (bez kolacica) radi funnel izvjestaja."""
     if session.get("_landed"):
         return  # jedna posjeta po sesiji (bez duplog brojanja /test -> / -> landing)
-    ua = request.headers.get("User-Agent", "")
-    if not ua or _BOT_RE.search(ua):
+    if _is_bot_ua():
         return
     source = (request.args.get("utm_source") or "").strip()
     if not source:
@@ -277,6 +282,9 @@ def guest_test():
     if "user_id" in session and not session.get("guest"):
         return redirect("/")
     if "user_id" not in session:
+        # Botovi/crawleri (link preview, SEO alati) navigiraju bez JS-a: ne smiju stvarati guest racun
+        if _is_bot_ua():
+            return redirect("/")
         ip = (request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.remote_addr or "?")
         if not _guest_allowed(ip):
             return redirect("/register")
