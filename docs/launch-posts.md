@@ -10,13 +10,14 @@ Link za mjerenje: `https://pallasiq.com/test?utm_source=reddit`, `...?utm_source
 
 **Body:**
 > Hi all, I've been working on PALLAS, a small web app that tests and trains five cognitive skills:
-> number sequences, verbal analogies, matrix reasoning, working memory and processing speed.
+> number sequences, verbal analogies, matrix reasoning (3x3 grids, figural series and odd-one-out puzzles), working memory and processing speed.
 >
 > What makes it a bit different:
 > - The test is adaptive — difficulty rises after a correct answer and drops after a mistake.
-> - Every question has a short explanation of the rule, and an AI coach can explain a mistake in plain words.
+> - Every question has a short explanation of the rule behind it, plus why the wrong answer you picked was tempting — and an AI coach can explain a mistake in plain words.
 > - You can take the Quick IQ test (15 questions, 15 min) **without creating an account** — a free account is only needed to save your score and progress.
 > - It works in the browser and can be added to the home screen like an app.
+> - 1,900+ questions across 10 difficulty levels.
 >
 > Free to start. It's an estimated IQ score for fun / personal development, not a clinical test.
 > I'd love feedback on the questions and the explanations: https://pallasiq.com/test?utm_source=reddit
