@@ -61,7 +61,7 @@
         { "@type": "Question", "name": "How long does the test take?",
           "acceptedAnswer": { "@type": "Answer", "text": "The Quick test has 15 questions and a 15-minute time limit. The Full test has 30 questions and 30 minutes. Practice sessions are untimed (except the quick Processing Speed round)." } },
         { "@type": "Question", "name": "How does the AI Coach work?",
-          "acceptedAnswer": { "@type": "Answer", "text": "After you answer a question, you can ask the AI Coach to explain why an answer was wrong, to simplify the explanation or to show a similar example. The question, your answer and your message are sent to our AI model provider only to generate the reply." } },
+          "acceptedAnswer": { "@type": "Answer", "text": "Every question in the test review already shows the correct answer, the rule and the reasoning step by step. You can also ask the AI Coach to explain why an answer was wrong, to simplify the explanation or to show a similar example. The question, your answer and your message are sent to our AI model provider only to generate the reply." } },
         { "@type": "Question", "name": "Can I use it on my phone?",
           "acceptedAnswer": { "@type": "Answer", "text": "Yes. PALLAS is a progressive web app — open the site in your phone browser and add it to your home screen for an app-like experience. A Google Play app is coming soon." } },
         { "@type": "Question", "name": "How do I delete my account and data?",
@@ -87,10 +87,11 @@
             <img src="/static/icon-192.png" alt="PALLAS" class="w-9 h-9 rounded-full shadow-sm">
             <span class="text-xl font-extrabold tracking-tight text-gray-900">PALLAS</span>
         </a>
-        <nav class="hidden md:flex items-center gap-8 text-sm font-bold text-gray-500">
+        <nav class="hidden md:flex items-center gap-6 text-sm font-bold text-gray-500">
             <a href="/practice" class="text-pink-500 hover:text-pink-600">Free practice</a>
             <a href="/pro" class="hover:text-pink-500">Pricing</a>
             <a href="#how" class="hover:text-pink-500">How it works</a>
+            <a href="#ai-coach" class="hover:text-pink-500">AI Coach</a>
             <a href="#skills" class="hover:text-pink-500">Skills</a>
             <a href="#screens" class="hover:text-pink-500">Screenshots</a>
             <a href="#iq-score" class="hover:text-pink-500">IQ scores</a>
@@ -219,6 +220,81 @@
     </div>
 </section>
 
+<!-- AI COACH: HOW AN ANSWER IS EXPLAINED -->
+<section id="ai-coach" class="max-w-6xl mx-auto px-5 py-16 md:py-20">
+    <h2 class="text-3xl md:text-4xl font-extrabold text-center text-gray-900">How the AI Coach explains an answer</h2>
+    <p class="mt-3 text-center text-gray-500 font-semibold max-w-2xl mx-auto">Every question in the PALLAS test review comes with the correct answer, the rule behind it and the reasoning step by step. And when a wrong answer looks tempting, the AI Coach explains why it was a trap. Here is a real number-sequence question from the <a href="/practice/number-sequences" class="text-pink-500 font-bold hover:underline">free practice set</a>.</p>
+
+    <div class="mt-10 grid lg:grid-cols-2 gap-5 items-start">
+        <!-- Question -->
+        <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+            <div class="flex items-center justify-between gap-3 mb-4">
+                <span class="inline-flex items-center rounded-full bg-pink-50 text-pink-600 px-3 py-1 text-xs font-extrabold tracking-widest uppercase">Number sequences</span>
+                <span class="text-xs font-extrabold text-gray-400 uppercase tracking-wider">Level 4 &middot; Example</span>
+            </div>
+            <p class="font-extrabold text-gray-800 text-lg md:text-xl">What number comes next in the sequence: 5, 7, 14, 16, 32, ?</p>
+            <div class="mt-4 grid grid-cols-2 gap-2">
+                <div class="flex items-center gap-3 bg-gray-50 border border-gray-100 rounded-xl px-4 py-2.5">
+                    <span class="text-xs font-extrabold text-gray-400">A</span>
+                    <span class="font-bold text-gray-800">32</span>
+                </div>
+                <div class="flex items-center gap-3 bg-gray-50 border border-gray-100 rounded-xl px-4 py-2.5">
+                    <span class="text-xs font-extrabold text-gray-400">B</span>
+                    <span class="font-bold text-gray-800">35</span>
+                </div>
+                <div class="flex items-center gap-3 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5">
+                    <span class="text-xs font-extrabold text-red-500">C</span>
+                    <span class="font-bold text-red-600">64</span>
+                </div>
+                <div class="flex items-center gap-3 bg-green-50 border border-green-200 rounded-xl px-4 py-2.5">
+                    <span class="text-xs font-extrabold text-green-600">D</span>
+                    <span class="font-bold text-green-600">34</span>
+                </div>
+            </div>
+            <div class="mt-4 flex flex-col sm:flex-row gap-2">
+                <p class="flex-1 text-sm font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3">Your answer: C (64) &mdash; not quite.</p>
+                <p class="flex-1 text-sm font-bold text-green-600 bg-green-50 border border-green-200 rounded-xl px-4 py-3">Correct answer: D (34)</p>
+            </div>
+        </div>
+
+        <!-- Explanation + AI Coach -->
+        <div class="space-y-5">
+            <div class="bg-pink-50 rounded-3xl p-6 border border-pink-100">
+                <span class="text-xs font-extrabold tracking-widest uppercase text-pink-600">The Rule</span>
+                <p class="mt-2 font-extrabold text-gray-900 text-lg">Add 2, then multiply by 2 &mdash; alternating.</p>
+                <div class="mt-4 space-y-1 text-sm font-semibold text-gray-700">
+                    <p>5 <span class="text-pink-600 font-extrabold">+ 2</span> &rarr; 7</p>
+                    <p>7 <span class="text-pink-600 font-extrabold">&times; 2</span> &rarr; 14</p>
+                    <p>14 <span class="text-pink-600 font-extrabold">+ 2</span> &rarr; 16</p>
+                    <p>16 <span class="text-pink-600 font-extrabold">&times; 2</span> &rarr; 32</p>
+                    <p>32 <span class="text-pink-600 font-extrabold">+ 2</span> &rarr; 34</p>
+                </div>
+                <div class="mt-4 bg-white rounded-2xl p-4 border border-pink-100">
+                    <p class="text-xs font-extrabold tracking-widest uppercase text-red-500">Why C (64) was tempting</p>
+                    <p class="mt-1 text-sm text-gray-700 font-medium">The last step was &times;2 (16 &rarr; 32), so another &times;2 &mdash; 32 &times; 2 = 64 &mdash; feels natural. But the rule alternates: after &times;2 always comes +2, and 32 + 2 = 34.</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">&#128172;</span>
+                    <h3 class="font-extrabold text-gray-900">Ask the AI Coach</h3>
+                </div>
+                <div class="mt-4 space-y-3">
+                    <p class="bg-pink-500 text-white rounded-2xl px-4 py-3 text-sm font-semibold">Why not 64?</p>
+                    <p class="bg-gray-50 border border-gray-100 rounded-2xl px-4 py-3 text-sm text-gray-700 font-medium">Because the pattern alternates: add 2, then multiply by 2. The step before the gap was 16 &rarr; 32 (&times;2), so the next step must be +2: 32 + 2 = 34. 64 would only be right if two &times;2 steps came in a row. Want a similar example to practise?</p>
+                </div>
+                <p class="mt-3 text-xs text-gray-400 font-semibold">Sample from the PALLAS test review and AI Coach.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-10 flex flex-col sm:flex-row gap-3 justify-center">
+        <a href="/test" class="bg-pink-500 hover:bg-pink-600 text-white text-center font-extrabold text-lg px-7 py-4 rounded-2xl shadow-md shadow-pink-500/30 transition-colors">Start free IQ test</a>
+        <a href="/practice" class="bg-white border border-pink-100 hover:border-pink-200 text-pink-500 text-center font-extrabold text-lg px-7 py-4 rounded-2xl transition-colors">Try free practice questions</a>
+    </div>
+</section>
+
 <!-- IQ SCORE GUIDE -->
 <section id="iq-score" class="max-w-6xl mx-auto px-5 py-16 md:py-20">
     <h2 class="text-3xl md:text-4xl font-extrabold text-center text-gray-900">What your IQ score means</h2>
@@ -278,7 +354,7 @@
             <details class="bg-white rounded-2xl border border-gray-100 p-5">
                 <summary class="flex justify-between items-center gap-4 font-extrabold text-gray-900">How does the AI Coach work?
                     <span class="chev text-pink-500 transition-transform">▾</span></summary>
-                <p class="mt-3 text-gray-600 font-medium">After you answer a question, you can ask the AI Coach to explain why an answer was wrong, to simplify the explanation or to show a similar example. The question, your answer and your message are sent to our AI model provider only to generate the reply. See our <a href="/privacy" class="text-pink-500 font-bold hover:underline">Privacy Policy</a>.</p>
+                <p class="mt-3 text-gray-600 font-medium">Every question in the test review already shows the correct answer, the rule and the reasoning step by step. You can also ask the AI Coach to explain why an answer was wrong, to simplify the explanation or to show a similar example. The question, your answer and your message are sent to our AI model provider only to generate the reply. See our <a href="/privacy" class="text-pink-500 font-bold hover:underline">Privacy Policy</a>.</p>
             </details>
             <details class="bg-white rounded-2xl border border-gray-100 p-5">
                 <summary class="flex justify-between items-center gap-4 font-extrabold text-gray-900">Can I use it on my phone?
