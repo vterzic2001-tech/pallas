@@ -574,6 +574,25 @@ def create_test_run(user_id, mode, total_questions, start_difficulty):
         )
         return cur.lastrowid
 
+def get_latest_active_test_run(user_id, mode=None):
+    """Vrati najnoviji aktivni test run korisnika (opcionalno za odredjeni mode), s proteklim sekundama."""
+    with get_conn() as c:
+        if mode:
+            r = c.execute("SELECT * FROM test_runs WHERE user_id = ? AND status = 'active' AND mode = ? ORDER BY id DESC LIMIT 1", (user_id, mode)).fetchone()
+        else:
+            r = c.execute("SELECT * FROM test_runs WHERE user_id = ? AND status = 'active' ORDER BY id DESC LIMIT 1", (user_id,)).fetchone()
+        if not r:
+            return None
+        d = dict(r)
+        d["elapsed_s"] = 0
+        try:
+            el = c.execute("SELECT (julianday('now') - julianday(?)) * 86400.0 AS s", (d.get("started_at"),)).fetchone()["s"]
+            d["elapsed_s"] = max(0, int(el or 0))
+        except Exception:
+            pass
+        return d
+
+
 def get_test_run(run_id):
     with get_conn() as c:
         r = c.execute("SELECT * FROM test_runs WHERE id = ?", (run_id,)).fetchone()

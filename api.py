@@ -1266,6 +1266,25 @@ def api_test_start():
     if mode not in IQ_TEST_MODES:
         return jsonify({"error": "Invalid test mode"}), 400
     uid = session["user_id"]
+    cfg = IQ_TEST_MODES[mode]
+    # Resume: auto-start (npr. gost nakon reloada) nastavlja postojeci aktivni run umjesto da otvori novi
+    # (prije je svaki reload stvarao novi run, a stari ostajao 'abandoned' s 0 odgovora).
+    if bool(data.get("resume")):
+        run = storage.get_latest_active_test_run(uid, mode)
+        if run and run["current_index"] < run["total_questions"]:
+            cfg_r = IQ_TEST_MODES.get(run["mode"], cfg)
+            remaining = cfg_r["time_limit_ms"] // 1000 - int(run.get("elapsed_s") or 0)
+            if remaining > 5:
+                return jsonify({
+                    "ok": True,
+                    "run_id": run["id"],
+                    "mode": run["mode"],
+                    "total_questions": run["total_questions"],
+                    "time_limit_s": remaining,
+                    "resumed": True,
+                    "answered": run["current_index"],
+                })
+            storage.finish_test_run(run["id"], "abandoned")
     plan = _plan_info(uid)
     if plan["paywall"]:
         if mode == "full":
@@ -1273,7 +1292,6 @@ def api_test_start():
         blocked = _plan_blocked(uid, "tests_per_day")
         if blocked:
             return jsonify(blocked), 403
-    cfg = IQ_TEST_MODES[mode]
     run_id = storage.create_test_run(uid, mode, cfg["questions"], 3 if mode == "full" else 2)
     return jsonify({
         "ok": True,

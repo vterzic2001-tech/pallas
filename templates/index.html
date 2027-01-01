@@ -729,7 +729,7 @@ function pallasApp() {
                 this.mode = 'test';
                 this.view = 'train';
                 if (!this.testRunId && !this.testActive) {
-                    await this.startTest('quick');
+                    await this.startTest('quick', true);
                 }
             }
         },
@@ -780,7 +780,7 @@ function pallasApp() {
             await this.nextTask();
         },
 
-        async startTest(mode) {
+        async startTest(mode, resume) {
             mode = mode || 'quick';
             this.testMode = mode;
             this.mode = 'test';
@@ -803,7 +803,7 @@ function pallasApp() {
                 const r = await fetch('/api/test/start', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ mode: mode })
+                    body: JSON.stringify({ mode: mode, resume: resume === true })
                 });
                 const d = await r.json().catch(() => ({}));
                 if (!r.ok) {
@@ -817,6 +817,10 @@ function pallasApp() {
                 this.testRunId = d.run_id;
                 this.testTotalQuestions = d.total_questions;
                 this.testTimeLeft = d.time_limit_s;
+                if (d.resumed) {
+                    this.testIndex = d.answered || 0;
+                    console.log('[TEST] Resumed run', d.run_id, 'at question', this.testIndex + 1);
+                }
             } catch (e) {
                 console.error('[TEST] Start failed:', e);
                 alert('Network error while starting the test.');
