@@ -29,7 +29,7 @@ PAGES = {
         "nav": "Matrix Reasoning",
         "title": "Free Matrix Reasoning Practice Questions with Answers",
         "h1": "Free Matrix Reasoning Practice Questions",
-        "description": "Practice 10 free matrix reasoning questions with answers and explanations — 3x3 grids, figural series and odd-one-out puzzles. Prepare for IQ and psychometric tests.",
+        "description": "Practice 10 free matrix reasoning questions with answers and explanations: 3x3 grids, figural series and odd-one-out puzzles. Prepare for IQ tests now.",
         "intro": [
             "Matrix reasoning tests your ability to spot patterns: a 3x3 grid follows a rule and one cell is missing, a figural series changes step by step and asks what comes next, or four figures are shown and one does not belong (odd one out). You have to work out the rule and choose the figure that fits.",
             "Matrix questions are one of the most common tasks in IQ tests and in psychometric assessments used for job applications and school admissions. Below are 10 free practice questions that get progressively harder — try each one, then open the answer to see the rule.",
@@ -46,7 +46,7 @@ PAGES = {
         "slug": "number-sequences",
         "category": "sequences",
         "nav": "Number Sequences",
-        "title": "Free Number Sequence Test: Practice Questions with Answers",
+        "title": "Free Number Sequence Test: Practice Questions & Answers",
         "h1": "Free Number Sequence Practice Questions",
         "description": "Practice 10 free number sequence questions with answers and explanations. Learn to spot arithmetic, geometric, alternating, square and Fibonacci-style rules.",
         "intro": [
@@ -65,7 +65,7 @@ PAGES = {
         "slug": "verbal-analogies",
         "category": "analogies",
         "nav": "Verbal Analogies",
-        "title": "Free Verbal Analogy Test: Practice Questions with Answers",
+        "title": "Free Verbal Analogy Test: Practice Questions & Answers",
         "h1": "Free Verbal Analogy Practice Questions",
         "description": "Practice 10 free verbal analogy questions with answers and explanations. Identify word relationships and prepare for verbal reasoning and IQ tests.",
         "intro": [
@@ -84,7 +84,7 @@ PAGES = {
         "slug": "processing-speed",
         "category": "processing_speed",
         "nav": "Processing Speed",
-        "title": "Free Processing Speed Practice: Quick Math Questions with Answers",
+        "title": "Processing Speed Test: Free Quick Math Questions",
         "h1": "Free Processing Speed (Quick Math) Practice Questions",
         "description": "Practice 10 free quick math and processing speed questions with answers. Train how quickly and accurately you solve simple arithmetic under time pressure.",
         "intro": [
