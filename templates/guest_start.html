@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>PALLAS – Starting your free IQ test…</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { font-family: 'Nunito', 'Segoe UI', Arial, sans-serif; background: linear-gradient(135deg, #ec4899, #f43f5e);
+    color: #fff; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+  .box { max-width: 420px; }
+  .spinner { width: 44px; height: 44px; border-radius: 50%; border: 4px solid rgba(255,255,255,.35);
+    border-top-color: #fff; margin: 0 auto 18px; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  p { font-size: 15px; opacity: .9; margin: 0 0 16px; }
+  a { color: #fff; font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="spinner" id="sp"></div>
+  <h1>Preparing your free IQ test…</h1>
+  <p id="msg">15 questions &middot; 15 minutes &middot; no sign-up needed.</p>
+  <noscript><p>Please enable JavaScript, or <a href="/">start from the home page</a>.</p></noscript>
+</div>
+<script>
+(function () {
+  var msg = document.getElementById('msg');
+  function go(url) { window.location.replace(url || '/'); }
+  fetch('/api/guest/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: '{}',
+    credentials: 'same-origin'
+  }).then(function (r) {
+    return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; });
+  }).then(function (x) {
+    go((x.d && x.d.redirect) || '/');
+  }).catch(function () {
+    msg.textContent = 'We could not start the test. ';
+    var a = document.createElement('a');
+    a.href = '/';
+    a.textContent = 'Back to home';
+    msg.appendChild(a);
+  });
+})();
+</script>
+</body>
+</html>

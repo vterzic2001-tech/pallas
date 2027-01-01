@@ -278,23 +278,35 @@ def index():
 
 @app.route("/test")
 def guest_test():
-    """Gostuji quick IQ test: bez registracije, rezultat odmah; cuvanje rezultata trazi racun."""
-    if "user_id" in session and not session.get("guest"):
+    """Gostuji quick IQ test: bez registracije, rezultat odmah; cuvanje rezultata trazi racun.
+
+    Guest racun se NE stvara ovdje: crawleri/link-preview agenti bez JS-a bi stalno ulazili u
+    'gost otvorio /test'. Stvara se tek kad stranica ucita JS i pozove POST /api/guest/start.
+    """
+    if "user_id" in session:
         return redirect("/")
-    if "user_id" not in session:
-        # Botovi/crawleri (link preview, SEO alati) navigiraju bez JS-a: ne smiju stvarati guest racun
-        if _is_bot_ua():
-            return redirect("/")
-        ip = (request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.remote_addr or "?")
-        if not _guest_allowed(ip):
-            return redirect("/register")
-        email = "guest+%s@%s" % (secrets.token_hex(8), storage.GUEST_EMAIL_DOMAIN)
-        uid = storage.create_user(email, generate_password_hash(secrets.token_hex(16)))
-        if uid is None:
-            return redirect("/register")
-        session["user_id"] = uid
-        session["guest"] = True
-    return redirect("/")
+    if _is_bot_ua():
+        return redirect("/")
+    return render_template("guest_start.html")
+
+
+@app.route("/api/guest/start", methods=["POST"])
+def api_guest_start():
+    """Stvara guest sesiju (zove je JS sa stranice /test) i vraca kamo dalje (redirect)."""
+    if "user_id" in session:
+        return jsonify({"ok": True, "redirect": "/"})
+    if _is_bot_ua():
+        return jsonify({"ok": False, "error": "bot", "redirect": "/"}), 403
+    ip = (request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.remote_addr or "?")
+    if not _guest_allowed(ip):
+        return jsonify({"ok": False, "error": "rate_limited", "redirect": "/register"}), 429
+    email = "guest+%s@%s" % (secrets.token_hex(8), storage.GUEST_EMAIL_DOMAIN)
+    uid = storage.create_user(email, generate_password_hash(secrets.token_hex(16)))
+    if uid is None:
+        return jsonify({"ok": False, "error": "create_failed", "redirect": "/register"}), 500
+    session["user_id"] = uid
+    session["guest"] = True
+    return jsonify({"ok": True, "redirect": "/"})
 
 
 @app.route("/api/guest/claim", methods=["POST"])
