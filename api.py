@@ -287,6 +287,9 @@ def guest_test():
         return redirect("/")
     if _is_bot_ua():
         return redirect("/")
+    # Evidentiraj posjetu odmah (utm_source iz linkova kao /test?utm_source=reddit inace bi se
+    # izgubio na redirectu i posjeta bi pala u 'direct'); _landed flag sprecava duplo brojanje na '/'. 
+    _log_landing_view()
     return render_template("guest_start.html")
 
 
