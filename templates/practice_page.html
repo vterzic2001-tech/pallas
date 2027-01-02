@@ -58,6 +58,19 @@
       ]
     }
     </script>
+    {% if page.cfg.faq %}
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {% for qa in page.cfg.faq %}
+        { "@type": "Question", "name": {{ qa[0] | tojson }}, "acceptedAnswer": { "@type": "Answer", "text": {{ qa[1] | tojson }} } }{{ "," if not loop.last }}
+        {% endfor %}
+      ]
+    }
+    </script>
+    {% endif %}
     {% include "_ads_head.html" %}
 </head>
 <body class="bg-[#f7f8fa] text-gray-800 antialiased">
@@ -171,6 +184,20 @@
             {% endfor %}
         </ul>
     </section>
+
+    {% if page.cfg.faq %}
+    <section class="mt-8 bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+        <h2 class="text-xl md:text-2xl font-extrabold text-gray-900">{{ page.cfg.nav }} questions: FAQ</h2>
+        <div class="mt-4 space-y-3">
+            {% for qa in page.cfg.faq %}
+            <details class="bg-gray-50 rounded-2xl border border-gray-100 p-4"{% if loop.first %} open{% endif %}>
+                <summary class="flex justify-between items-center gap-4 font-extrabold text-gray-900">{{ qa[0] }}<span class="chev text-pink-500 transition-transform">▾</span></summary>
+                <p class="mt-2 text-sm text-gray-600 font-medium">{{ qa[1] }}</p>
+            </details>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
 
     <section class="mt-8 bg-gradient-to-r from-pink-500 to-rose-500 rounded-3xl p-8 text-center text-white shadow-xl shadow-pink-500/20">
         <h2 class="text-2xl md:text-3xl font-extrabold">Want your estimated IQ and level in all five skills?</h2>

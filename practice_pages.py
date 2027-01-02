@@ -101,6 +101,49 @@ PAGES = {
     },
 }
 
+FAQ = {
+    "matrix-reasoning": [
+        ("What is a matrix reasoning question?",
+         "A matrix reasoning question shows a grid of figures (usually 3x3) that follows one or more rules - shape, fill or rotation - with one cell missing. You work out the rule from the completed rows and columns and choose the figure that fits the empty cell."),
+        ("What types of matrices are in this practice set?",
+         "The 10 questions include classic 3x3 grids, figural series (what comes next?) and odd-one-out puzzles (which figure does not belong?). Each answer comes with the rule behind it."),
+        ("Are matrix reasoning tests a good measure of intelligence?",
+         "Matrix reasoning is one of the most common non-verbal tasks in IQ tests and psychometric assessments because it measures fluid reasoning without relying on language or vocabulary. One score is only an estimate - practice, fatigue and test conditions all matter."),
+        ("How can I improve at matrix reasoning?",
+         "Check one property at a time: first the shapes (is each used once per row and column?), then the fill (alternating or by row), then rotation (often 90 degree steps). PALLAS practice adapts to your level across 10 difficulty levels and explains every answer."),
+    ],
+    "number-sequences": [
+        ("What is a number sequence test?",
+         "A number sequence test gives you a list of numbers that follow a rule and asks for the next number. The rule can be an arithmetic step (+3 each time), a multiplication, two alternating patterns, squares or a combination."),
+        ("How do I find the rule in a number sequence?",
+         "Start with the differences between consecutive terms; if they are not constant, look at the ratio (x2, x3) or split the sequence into odd and even positions. On harder items, check differences of differences or square and cube numbers."),
+        ("How hard are these number sequence practice questions?",
+         "The 10 questions go from easy (Level 1) to hard (Level 10), so you can see exactly where you start to struggle. Each answer shows the rule and the reasoning."),
+        ("Where can I practise more number sequences?",
+         "The free PALLAS Quick IQ test has 15 adaptive questions across five skills, including number sequences, and the trainer has 10 levels with hundreds of sequence items. Every answer is explained, and an AI Coach can walk you through a mistake."),
+    ],
+    "verbal-analogies": [
+        ("What is a verbal analogy question?",
+         "A verbal analogy takes the form A : B :: C : ? and asks for the word that relates to C in the same way B relates to A. The relationship can be category (a duck is a bird), part-to-whole, function, tool or degree."),
+        ("How do I solve verbal analogy questions quickly?",
+         "Say the relationship as a full sentence (a hammer is used to hit) and test each option against it. Also watch the direction: A : B is not the same as B : A."),
+        ("Which relationships appear in these verbal analogy questions?",
+         "The set covers types and categories, functions, parts of a whole, professions and tools, and precise synonyms and antonyms. Levels 1-10 add harder vocabulary and subtler relations."),
+        ("Why do IQ tests use verbal analogies?",
+         "Analogies measure verbal reasoning - how well you see relationships between concepts and apply them to a new pair. They are common in school entrance exams and aptitude tests as well as in general IQ tests."),
+    ],
+    "processing-speed": [
+        ("What is a processing speed test?",
+         "A processing speed test measures how quickly and accurately you solve simple mental tasks under time pressure - usually quick arithmetic such as 9 x 3 - 6."),
+        ("What counts as a good processing speed score?",
+         "There is no single good score: what matters is the number of correct answers within the time limit. Accuracy comes first - a wrong answer costs more than a few extra seconds."),
+        ("How can I get faster at quick math?",
+         "Practise simple drills daily: break multiplication apart (7 x 12 = 7 x 10 + 7 x 2), work left to right for additions, and commit to your first answer instead of re-reading the question."),
+        ("Does processing speed matter for IQ?",
+         "Processing speed is one of the skills measured in cognitive ability tests - it reflects how efficiently you can do simple mental work. In the PALLAS IQ test, it is one of five categories scored alongside number sequences, verbal analogies, matrix reasoning and working memory."),
+    ],
+}
+
 HUB_ORDER = ["matrix-reasoning", "number-sequences", "verbal-analogies", "processing-speed"]
 
 _SYM_SHAPES = {"circle", "square", "diamond"}
@@ -210,6 +253,8 @@ def get_practice_page(slug):
     cfg = PAGES.get(slug)
     if not cfg:
         return None
+    cfg = dict(cfg)
+    cfg["faq"] = FAQ.get(slug, [])
     questions = _pick_questions(cfg["category"], cfg["levels"])
     letters = "ABCD"
     items = []
